@@ -67,6 +67,7 @@ which a package for another format with schemas in it would too.
 | `defaultDialectFor` | A media type plugin finding `defaultDialects`' dialect for a document's URL |
 | `toId`, `resolveId`, `iriProblem`, `noUrl`, and `Id` | A document's URI kept the way resources are, and messages about one that isn't valid |
 | `propertyAlternatives` in `./lint` | Rules about which properties an object has to have |
+| `toSchema: false` on a `reference` node | A reference of the format's own, which isn't to a schema, like a Reference Object to a Parameter (see the [schema AST](../../specs/schema-ast.md)) |
 | Each dialect's `keywords` and `formats` | A dialect that uses the built-in keywords, like `draft04Dialect.keywords.maximum` |
 
 - Keyword and format modules aren't exported. A dialect that uses a

@@ -31,7 +31,7 @@ const misplacedDialect = lintRule({ origin: "json-schema-lint:misplaced-dialect"
   /** @type (node: Node, dialectUri: string | undefined) => void */
   const walk = (node, dialectUri) => {
     const schemaNode = /** @type JsonSchemaNode */ (/** @type unknown */ (node));
-    const isSchema = schemaNode.type === "json-schema" || schemaNode.type === "reference";
+    const isSchema = schemaNode.type === "json-schema" || (schemaNode.type === "reference" && schemaNode.toSchema !== false);
     // A schema that no schema is around, like a Schema Object in an OpenAPI
     // document, is in the dialect it was read in, unless it starts a
     // resource, which OpenAPI allows `$schema` in

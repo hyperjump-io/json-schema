@@ -4,6 +4,7 @@ import { availableDefinitions } from "../kernel/definitions.js";
 import { lowerKeywords, nodeReader, targetReader } from "../kernel/lower.js";
 import { keywordDefinitionUri } from "../keywords/unknown.js";
 import { findSchema } from "./find-schema.js";
+import { isSchemaDocument } from "../schema/schema-nodes.js";
 import { getDialect } from "../session.js";
 import { definitionsOf } from "../definition-of.js";
 import { loadAhead } from "../load-ahead.js";
@@ -150,14 +151,16 @@ const gatherLoadingAhead = async (session, tree, ahead) => {
 
     const result = await findSchema(session, uri, { from });
     found.set(uri, result);
-    if (result.status !== "found") {
+    if (result.status !== "found" && result.status !== "not-a-schema") {
       continue;
     }
 
-    if (!documents.has(result.document)) {
+    // Something that isn't a schema can have schemas in it, like an OpenAPI
+    // Parameter Object, so its document is reached too
+    if (isSchemaDocument(result.document) && !documents.has(result.document)) {
       await addDocument(result.document);
     }
-    if (fromTree.has(uri)) {
+    if (result.status === "found" && fromTree.has(uri)) {
       // A location ends with `#` at a resource's root, which is the same
       // resource without it
       const { location } = result.node;

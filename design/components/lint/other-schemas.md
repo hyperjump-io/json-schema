@@ -43,17 +43,33 @@ document finds something. They can see what's in registries and what
   `documentForLint` finds references with, and isn't part of the API, so a
   rule can't retrieve anything. A rule that needs a URI no reference names
   gets it by `documentForLint` finding it too, like the identifiers above. Its result is
-  `found` with the node, or `missing` or `unknown` with the reason as an
-  error, so a rule can say why.
+  `found` with the node, `not-a-schema` with the node and the reason, or
+  `missing` or `unknown` with the reason as an error, so a rule can say
+  why.
 - Only a definite absence is `missing`: a file that doesn't exist, an HTTP
-  404 or 410, a document that isn't a schema, a fragment that doesn't point
-  to anything, an anchor that doesn't exist, or something that isn't a
-  schema. Anything else that keeps it from telling is `unknown`: a refused
-  URL, an unsupported URI scheme (like `urn:`), any other retrieval
+  404 or 410, a fragment that doesn't point to anything, or an anchor that
+  doesn't exist. Anything else that keeps it from telling is `unknown`: a
+  refused URL, an unsupported URI scheme (like `urn:`), any other retrieval
   failure, or a document with problems. A rule reports `missing` and not
   `unknown`. Otherwise every reference to a published schema would be
   reported, and so would every one to a schema that's already reported as
   having problems.
+- Something that's there and isn't a schema is `not-a-schema`, with what
+  it is: a value that isn't a schema, or anything in a document that isn't
+  one. A result is by URI, and says what's there, not what a reference
+  expected, because a reference to a schema and one that isn't
+  (`toSchema: false` in the [schema AST](../../specs/schema-ast.md)) can
+  refer to the same URI. To a reference to a schema, it's as good as
+  missing. To the other kind, it's what it was looking for, like an
+  OpenAPI Parameter Object, and its format's rules read the node. Its
+  document is reached like a found schema's, so the schemas in it are
+  lowered. Before 2026-11-27 it was `missing`, without the node.
+- A reference that isn't to a schema is found like any other, so its
+  format's rules read `found` and retrieve nothing. `reference-without-target`,
+  `reference-by-location`, `ignored-ref-siblings`, and `misplaced-dialect`
+  leave it alone. Rejected: `reference-without-target` reporting one that
+  finds nothing. Its message is about a schema, and whether what it finds
+  is the right thing is the format's to say, so the format has the rule.
 - A document that's linted isn't retrieved. The engine reads the file and
   the processor resolves it, so the session doesn't have it. A reference
   is followed from its own target, `findSchema`'s `from` option. A
@@ -82,12 +98,13 @@ document finds something. They can see what's in registries and what
   `href` is already resolved). Following one is `findSchema` on its URI.
   Dynamic references aren't visited, because what they find depends on
   evaluation.
-- `reference-without-target` reports a static reference whose target is
-  `missing`, with `findSchema`'s reason (from `found`). It covers references within the
+- `reference-without-target` reports a static reference to a schema whose
+  target is `missing` or `not-a-schema`, with `findSchema`'s reason (from
+  `found`). It covers references within the
   document as well as to other documents, because both are a schema that
   can't be compiled. It's an error in the recommended preset, where every
   other rule is a warning, because `compile` fails on the same reference.
-  A target that isn't a schema is `missing` too, such as `#/definitions/foo`
+  A target that isn't a schema is reported too, such as `#/definitions/foo`
   in 2020-12, where `definitions` isn't a keyword, which `compile` also
   can't find. A reference that's `unknown` isn't reported.
 - `reference-by-location` reports a static reference that finds a schema

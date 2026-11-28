@@ -1,6 +1,7 @@
 import { describe, test, expect } from "vitest";
 import { VFile } from "vfile";
 import { linter } from "../test-linter.js";
+import { otherReferences } from "../../schema/test-other-references.js";
 import ignoredRefSiblings from "./ignored-ref-siblings.js";
 
 const draft07 = "http://json-schema.org/draft-07/schema#";
@@ -58,6 +59,18 @@ describe("ignored-ref-siblings", () => {
 
   test("$ref is evaluated with its siblings after draft-07", async () => {
     expect(await reasons(`{ "$schema": "https://json-schema.org/draft/2019-09/schema", "$defs": { "a": {} }, "$ref": "#/$defs/a", "type": "string" }`)).to.eql([]);
+  });
+
+  test("what's next to a reference that isn't to a schema is its format's to say", async () => {
+    const file = new VFile({
+      path: "/schemas/a.schema.json",
+      value: `{ "$schema": "${draft07}", "x-uses": { "$ref": "#/x-things/a", "description": "A thing" }, "x-things": { "a": {} } }`
+    });
+    await linter()
+      .use(otherReferences)
+      .use(ignoredRefSiblings)
+      .process(file);
+    expect(file.messages).to.eql([]);
   });
 });
 

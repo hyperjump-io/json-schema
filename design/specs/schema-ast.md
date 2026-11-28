@@ -23,6 +23,26 @@ its position.
   - Rejected: a keyword's reference as a `json` node with an `href`.
     Browser didn't know it was a reference, so what walked a schema found
     references itself and followed them one at a time.
+- A reference that isn't to a schema is a `reference` node with
+  `toSchema: false`. A format with schemas in it can have references of
+  its own, like an OpenAPI Reference Object where a Parameter Object is
+  expected, and browser follows those too. The resolver never makes one.
+  It isn't part of a schema, so what's about schemas leaves it alone:
+  - Compiling and bundling don't retrieve what it refers to, and a bundle
+    doesn't include it.
+  - Lint finds what it refers to, like any reference (see
+    [Other schemas](../components/lint/other-schemas.md)), and the rules
+    about references don't report it. What it has to find, and what's
+    allowed next to it, is its format's to say.
+  - It isn't a schema that a reference to a schema can find.
+  - Rejected: telling them apart by where they are. A 3.0 Schema Object
+    that's a `$ref` is a reference to a schema with data around it, like
+    a Reference Object to a Parameter.
+  - Rejected: a mark on the references the resolver makes, like their
+    dialect, and none on the others. A reference made by hand, in a test
+    or by a tool, would stop being one to a schema without saying so.
+  - Rejected: a node type of its own. Browser follows `reference` nodes,
+    and what a format's reference finds is found the way a schema's is.
 - A node's `location` is its canonical URI: relative to the schema resource
   that contains it, not the document. A resource's URI, a `location`, and
   a `href` are normalized, so a `href` is the same string as the `location`

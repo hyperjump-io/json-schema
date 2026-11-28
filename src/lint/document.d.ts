@@ -37,7 +37,8 @@ export type LintDocument = {
   /**
    * What each static reference in these documents finds (`findSchema`), by
    * the URI it refers to, and what the identifier of the schema each of this
-   * document's references finds finds, by a reference node's `href`.
+   * document's references finds finds, by a reference node's `href`. A
+   * reference that isn't to a schema (`toSchema`) is in it too.
    */
   found: ReadonlyMap<string, FindSchemaResult>;
 

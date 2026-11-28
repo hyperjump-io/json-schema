@@ -78,15 +78,22 @@ describe("findSchema", () => {
       const result = await findSchema(session, iri("https://example.com/schema#baz"));
       expect(result).toMatchObject({ status: "missing", reason: { message: "There's no 'baz' anchor in 'https://example.com/schema'" } });
     });
+  });
 
+  describe("not-a-schema", () => {
     test("something that isn't a schema", async () => {
       const result = await findSchema(session, iri("https://example.com/schema#/properties"));
-      expect(result).toMatchObject({ status: "missing", reason: { message: "'https://example.com/schema#/properties' isn't a schema" } });
+      expect(result).toMatchObject({
+        status: "not-a-schema",
+        node: { type: "json", location: "https://example.com/schema#/properties" },
+        document: { type: "json-schema-document" },
+        reason: { message: "'https://example.com/schema#/properties' isn't a schema", cause: { code: "ERR_NOT_A_SCHEMA" } }
+      });
     });
 
     test("a document that isn't a schema", async () => {
       const result = await findSchema(session, iri("test:/json"));
-      expect(result).toMatchObject({ status: "missing", reason: { message: "'test:/json' isn't a schema" } });
+      expect(result).toMatchObject({ status: "not-a-schema", reason: { message: "'test:/json' isn't a schema" } });
     });
   });
 

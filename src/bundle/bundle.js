@@ -222,7 +222,10 @@ const referencedDocumentsLoadingAhead = async (session, main, externalSchemas, a
     const references = /** @type ReferenceTarget[] */ (await jrefFindAll(session, /** @type any */ (documents[index]), "reference", { reference: "manual", maxDepth: Infinity }));
     for (const reference of references) {
       const uri = toAbsoluteIri(/** @type NormalizedIri */ (jrefHref(reference)));
-      if (resources.has(uri) || externalSchemas.has(uri)) {
+      // What a reference that isn't to a schema finds isn't part of a schema
+      const node = /** @type JsonSchemaNode */ (reference.node);
+      const isToSchema = node.type !== "reference" || node.toSchema !== false;
+      if (!isToSchema || resources.has(uri) || externalSchemas.has(uri)) {
         continue;
       }
 

@@ -46,6 +46,10 @@ There are two phases:
      retrieved then.
    - What each document's references find is loaded ahead
      (`src/load-ahead.js`), so documents are retrieved at the same time.
+     A reference that isn't to a schema (`toSchema: false` in the
+     [schema AST](../../specs/schema-ast.md)) isn't loaded ahead, because
+     compiling never follows one. Lint finds what it refers to one at a
+     time.
      When a document is first reached, the documents its references
      find, and the ones theirs find, are browsed at `low` priority. A
      reference is still followed when it's reached, and waits for it.

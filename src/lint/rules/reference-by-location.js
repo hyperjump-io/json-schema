@@ -19,7 +19,8 @@ const referenceByLocation = lintRule({ origin: "json-schema-lint:reference-by-lo
   visit(tree, "reference", (node) => {
     const uri = node.href;
     const result = /** @type FindSchemaResult */ (document.found.get(uri));
-    if (result.status !== "found") {
+    // A reference that isn't to a schema is its format's to say how to write
+    if (node.toSchema === false || result.status !== "found") {
       return;
     }
 

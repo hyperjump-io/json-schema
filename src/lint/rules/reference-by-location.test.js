@@ -8,6 +8,7 @@ import { rejsonParse, Hyperjump } from "@hyperjump/browser";
 import { jsonSchemaConfig } from "../../json-schema.js";
 import { SchemaRegistry } from "../../registry/schema-registry.js";
 import { jsonSchemaResolve } from "../../schema/resolve.js";
+import { otherReferences } from "../../schema/test-other-references.js";
 import { v1Dialect } from "../../dialects/v1/index.js";
 import { draft07Dialect } from "../../dialects/draft-07/index.js";
 import referenceByLocation from "./reference-by-location.js";
@@ -138,5 +139,24 @@ describe("reference-by-location", () => {
   test("it can be turned off with a configuration comment", async () => {
     const file = await lint(`{ "$schema": "${v1}", "$comment": "json-schema-lint-disable reference-by-location", "$ref": "common.schema.json" }`);
     expect(file.messages).to.eql([]);
+  });
+
+  test("how a reference that isn't to a schema is written is its format's to say", async () => {
+    const json = `{
+      "$schema": "${v1}",
+      "$ref": "#/$defs/a",
+      "x-uses": { "$ref": "#/$defs/a" },
+      "$defs": { "a": { "$id": "https://example.com/a" } }
+    }`;
+    const file = new VFile({ path: join(directory, "a.schema.json"), value: json });
+    const processor = unified()
+      .use(rejsonParse)
+      .use(jsonSchemaResolve, { session: new Hyperjump(jsonSchemaConfig({ dialects: [v1Dialect] })) })
+      .use(otherReferences)
+      .use(referenceByLocation);
+    await processor.run(processor.parse(file), file);
+
+    // Only the schema's own reference
+    expect(file.messages.map((message) => message.place)).toMatchObject([{ start: { line: 3 } }]);
   });
 });

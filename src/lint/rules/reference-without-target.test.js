@@ -4,6 +4,7 @@ import { cwd } from "node:process";
 import { describe, test, beforeAll, afterAll, expect } from "vitest";
 import { VFile } from "vfile";
 import { linter } from "../test-linter.js";
+import { otherReferences } from "../../schema/test-other-references.js";
 import referenceWithoutTarget from "./reference-without-target.js";
 
 const v1 = "https://json-schema.org/v1";
@@ -151,5 +152,53 @@ describe("reference-without-target", () => {
   test("it can be turned off with a configuration comment", async () => {
     const file = await lint(`{ "$schema": "${v1}", "$comment": "json-schema-lint-disable reference-without-target", "$ref": "#/$defs/bar" }`);
     expect(file.messages).to.eql([]);
+  });
+
+  describe("a reference that isn't to a schema", () => {
+    /** @type (json: string) => Promise<VFile> */
+    const lintOther = async (json) => {
+      const file = new VFile({ path: join(directory, "a.schema.json"), value: json });
+      await linter()
+        .use(otherReferences)
+        .use(referenceWithoutTarget)
+        .process(file);
+      return file;
+    };
+
+    test("isn't reported, whatever it finds", async () => {
+      const file = await lintOther(`{
+        "$schema": "${v1}",
+        "x-uses": [
+          { "$ref": "#/x-things/a" },
+          { "$ref": "#/x-things/nope" },
+          { "$ref": "plain.json" },
+          { "$ref": "missing.json" },
+          { "$ref": "#" }
+        ],
+        "x-things": { "a": {} }
+      }`);
+      expect(file.messages).to.eql([]);
+    });
+
+    test("a reference to a schema that finds the same thing is reported", async () => {
+      const file = await lintOther(`{
+        "$schema": "${v1}",
+        "$ref": "#/x-things/a",
+        "x-uses": { "$ref": "#/x-things/a" },
+        "x-things": { "a": {} }
+      }`);
+      expect(reasons(file)).toEqual([expect.stringContaining("isn't a schema")]);
+      expect(file.messages[0].place).toMatchObject({ start: { line: 3 } });
+    });
+
+    test("it isn't a schema that a reference to a schema can find", async () => {
+      const file = await lintOther(`{
+        "$schema": "${v1}",
+        "$ref": "#/x-uses",
+        "x-uses": { "$ref": "#/x-things/a" },
+        "x-things": { "a": {} }
+      }`);
+      expect(reasons(file)).toEqual([expect.stringContaining("isn't a schema")]);
+    });
   });
 });

@@ -4,13 +4,19 @@ import type { Hyperjump, Target } from "@hyperjump/browser";
 import type { JsonSchemaConfig } from "../json-schema.d.ts";
 
 /**
- * What a reference finds. A rule reports `missing`, and not `unknown`.
+ * What a reference finds. A rule about a reference to a schema reports
+ * `missing` and `not-a-schema`, and not `unknown`.
  *
  * - `found`: There's a schema there, in `document`. It may be a reference
  *   itself, which isn't followed.
- * - `missing`: There's no schema there. The file or HTTP resource doesn't
- *   exist (404 or 410), the document isn't a schema, the fragment doesn't
- *   point to anything, or it points to something that isn't a schema.
+ * - `not-a-schema`: There's something there, `node` in `document`, and it
+ *   isn't a schema: a value that isn't one, or anything in a document that
+ *   isn't a schema. It's what a reference that isn't to a schema finds
+ *   (`toSchema` in the schema AST), like one to an OpenAPI Parameter
+ *   Object. `reason` says it isn't a schema, for a reference that is to
+ *   one.
+ * - `missing`: There's nothing there. The file or HTTP resource doesn't
+ *   exist (404 or 410), or the fragment doesn't point to anything.
  * - `unknown`: Whether there's a schema there can't be told.
  *   `allowRetrieval` refused it, its URI scheme isn't supported, it
  *   couldn't be retrieved for another reason, or the document has problems
@@ -21,6 +27,12 @@ export type FindSchemaResult = {
   status: "found";
   node: JsonSchemaNode;
   document: JsonSchemaDocumentNode;
+} | {
+  status: "not-a-schema";
+  node: Target["node"];
+  document: Target["document"];
+  /** That it isn't a schema, as an error that can be shown to the schema's author */
+  reason: Error;
 } | {
   status: "missing" | "unknown";
   /** Why, as an error that can be shown to the schema's author */

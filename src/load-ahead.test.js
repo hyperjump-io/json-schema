@@ -5,6 +5,7 @@ import { v1Dialect, v1DialectUri } from "./dialects/v1/index.js";
 import { compile } from "./operations/compile.js";
 import { lint } from "./operations/lint.js";
 import { bundle } from "./operations/bundle.js";
+import { otherReferencesMediaType } from "./schema/test-other-references.js";
 
 /**
  * @import { Json } from "@hyperjump/browser"
@@ -31,9 +32,12 @@ const slowServer = (schemas) => {
     if (!(pathname in schemas)) {
       return new Response("", { status: 404 });
     }
-    return new Response(JSON.stringify(schemas[pathname]), { headers: { "content-type": "application/schema+json" } });
+    // A schema with `x-` keywords is in a format with references of its own
+    const body = JSON.stringify(schemas[pathname]);
+    const contentType = body.includes(`"x-`) ? otherReferencesMediaType.mediaType : "application/schema+json";
+    return new Response(body, { headers: { "content-type": contentType } });
   });
-  const config = jsonSchemaConfig({ dialects: [v1Dialect], stack, allowRetrieval: ["https://slow.test/"] });
+  const config = jsonSchemaConfig({ dialects: [v1Dialect], stack, allowRetrieval: ["https://slow.test/"], mediaTypes: [otherReferencesMediaType] });
   return { config, mostAtOnce: () => mostAtOnce, answered };
 };
 
@@ -115,5 +119,32 @@ describe("Loading references ahead", () => {
     });
     await bundle(server.config, "https://slow.test/main", { externalSchemas: ["https://slow.test/external"] });
     expect(server.answered.has("/external")).to.equal(false);
+  });
+
+  describe("a reference that isn't to a schema", () => {
+    const schemas = {
+      "/main": { "$schema": v1DialectUri, "properties": { a: { $ref: "/a" } }, "x-uses": [{ $ref: "/other" }, { $ref: "/nothing" }] },
+      "/a": string,
+      "/other": string
+    };
+
+    test("compiling doesn't retrieve what it refers to", async () => {
+      const server = slowServer(schemas);
+      await compile(server.config, "https://slow.test/main");
+      expect(server.answered).to.deep.equal(new Set(["/main", "/a"]));
+    });
+
+    test("bundling doesn't retrieve what it refers to, or include it", async () => {
+      const server = slowServer(schemas);
+      const bundled = /** @type {{ $defs: Record<string, Json> }} */ (await bundle(server.config, "https://slow.test/main"));
+      expect(server.answered).to.deep.equal(new Set(["/main", "/a"]));
+      expect(Object.keys(bundled.$defs)).to.eql(["https://slow.test/a"]);
+    });
+
+    test("linting finds what it refers to", async () => {
+      const server = slowServer(schemas);
+      await lint(server.config, "https://slow.test/main");
+      expect(server.answered).to.deep.equal(new Set(["/main", "/a", "/other", "/nothing"]));
+    });
   });
 });

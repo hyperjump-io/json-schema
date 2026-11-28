@@ -77,7 +77,10 @@ function* referencesIn(node) {
     return;
   }
   if (node.type === "reference") {
-    yield node.href;
+    // What a reference that isn't to a schema finds isn't part of a schema
+    if (node.toSchema !== false) {
+      yield node.href;
+    }
   } else if (node.jsonType === "array") {
     for (const item of node.children) {
       yield* referencesIn(item);

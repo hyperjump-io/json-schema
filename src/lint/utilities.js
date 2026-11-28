@@ -37,14 +37,15 @@ const schemaUri = "https://json-schema.org/keyword/schema";
 export const visitDialectUris = (tree, visitor) => {
   visit(tree, (node) => {
     const schemaNode = /** @type JsonSchemaNode */ (/** @type unknown */ (node));
-    if ((schemaNode.type !== "json-schema" && schemaNode.type !== "reference") || schemaNode.jsonType !== "object") {
+    const isSchema = schemaNode.type === "json-schema" || (schemaNode.type === "reference" && schemaNode.toSchema !== false);
+    if (!isSchema || schemaNode.jsonType !== "object") {
       return;
     }
 
     for (const property of /** @type JsonSchemaKeywordNode[] */ (schemaNode.children)) {
-      const isSchema = schemaNode.type === "reference" ? property.children[0].value === "$schema" : property.keywordUri === schemaUri;
+      const isDialect = schemaNode.type === "reference" ? property.children[0].value === "$schema" : property.keywordUri === schemaUri;
       const valueNode = property.children[1];
-      if (isSchema && valueNode.jsonType === "string") {
+      if (isDialect && valueNode.jsonType === "string") {
         visitor(valueNode);
       }
     }

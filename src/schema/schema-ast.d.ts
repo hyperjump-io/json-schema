@@ -22,8 +22,9 @@ import type { DialectDefinition } from "../dialect.d.ts";
  *   schema is a {@link JsonSchemaKeywordNode}. A value where a keyword's
  *   shape expects a schema is a schema even if it isn't an object or boolean.
  *   It's invalid, and the resolver reports it.
- * - `reference`: A reference to a schema, with the URI it resolves to as
- *   `href`, which `@hyperjump/browser` follows. It's one of two things. A
+ * - `reference`: A reference, with the URI it resolves to as `href`, which
+ *   `@hyperjump/browser` follows. It's to a schema, unless it says it isn't
+ *   (`toSchema`). One to a schema is one of two things. A
  *   string is a value where a keyword's shape expects a reference, like
  *   `$ref` since 2019-09. An object is a `$ref` in a dialect where `$ref`
  *   replaces the whole object, such as draft-04 through draft-07. It
@@ -54,6 +55,15 @@ export type JsonSchemaAnnotations = { location: NormalizedIri } & ({
   type: "reference";
   /** The resolved URI of the reference, normalized like a `json` node's */
   href: NormalizedIri;
+  /**
+   * `false` on a reference that isn't to a schema, in a format with
+   * references of its own, like an OpenAPI Reference Object where a
+   * Parameter Object is expected. The resolver never makes one. Whatever
+   * it finds is followed like any reference, but it isn't part of a
+   * schema: lint's rules about references leave it to the format's, and
+   * compiling and bundling don't retrieve what it refers to.
+   */
+  toSchema?: false;
 });
 
 /**

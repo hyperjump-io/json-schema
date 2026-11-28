@@ -8,6 +8,7 @@ import { resolveSchemaAt } from "../../schema/resolve.js";
 import { toId, noUrl } from "../../identifiers.js";
 import { draft07Dialect } from "../../dialects/draft-07/index.js";
 import { draft202012Dialect } from "../../dialects/draft-2020-12/index.js";
+import { otherReferences } from "../../schema/test-other-references.js";
 import misplacedDialect from "./misplaced-dialect.js";
 
 /**
@@ -118,6 +119,23 @@ describe("misplaced-dialect", () => {
         "'$schema' is only allowed at the root of a schema resource. It's ignored."
       ]);
     });
+  });
+
+  test("$schema next to a reference that isn't to a schema isn't a dialect", async () => {
+    const file = new VFile({
+      path: "/schemas/a.schema.json",
+      value: `{
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "properties": {
+          "a": { "x-uses": { "$ref": "#/x-things/a", "$schema": "http://json-schema.org/draft-07/schema#" } }
+        }
+      }`
+    });
+    await linter()
+      .use(otherReferences)
+      .use(misplacedDialect)
+      .process(file);
+    expect(file.messages).to.eql([]);
   });
 });
 

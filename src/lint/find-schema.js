@@ -17,8 +17,11 @@ export const findSchema = async (session, uri, options = {}) => {
     // because lint reports on references as they're written.
     const { document, node } = /** @type Target */ (await browse(session, uri, { referencedFrom: options.from, reference: "manual" }));
     const schemaNode = /** @type JsonSchemaNode */ (node);
-    if (!isSchemaDocument(document) || (schemaNode.type !== "json-schema" && !isReferenceSchema(schemaNode))) {
-      throw Error(`'${relativeFileUrl(uri)}' isn't a schema`, { cause: { code: "ERR_NOT_A_SCHEMA" } });
+    const isSchema = schemaNode.type === "json-schema" || (isReferenceSchema(schemaNode) && schemaNode.toSchema !== false);
+    if (!isSchemaDocument(document) || !isSchema) {
+      // What's there is still what a reference that isn't to a schema finds
+      const reason = Error(`'${relativeFileUrl(uri)}' isn't a schema`, { cause: { code: "ERR_NOT_A_SCHEMA" } });
+      return { status: "not-a-schema", document, node, reason };
     }
 
     return { status: "found", document, node: schemaNode };
@@ -49,15 +52,14 @@ const codeOf = (error) => {
 
 /**
  * Whether it failed because there's no schema there, rather than because
- * it couldn't be told: a file that doesn't exist, a 404 or 410, a document
- * or a value that isn't a schema, or a fragment that doesn't identify
- * anything. Anything else, like a refusal by `allowRetrieval`, doesn't say
- * whether there's anything there.
+ * it couldn't be told: a file that doesn't exist, a 404 or 410, or a
+ * fragment that doesn't identify anything. Anything else, like a refusal by
+ * `allowRetrieval`, doesn't say whether there's anything there.
  *
  * @type (error: unknown) => boolean
  */
 const isMissing = (error) => {
   const { code, status } = /** @type {{ code: string, status?: number }} */ (/** @type Error */ (error).cause);
   return code === "ENOENT" || code === "ENOTDIR" || (code === "ERR_HTTP_STATUS" && (status === 404 || status === 410))
-    || code === "ERR_NOT_A_SCHEMA" || code === "ERR_ANCHOR_NOT_FOUND" || code.startsWith("ERR_POINTER_");
+    || code === "ERR_ANCHOR_NOT_FOUND" || code.startsWith("ERR_POINTER_");
 };

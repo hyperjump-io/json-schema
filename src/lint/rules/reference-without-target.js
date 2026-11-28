@@ -16,8 +16,13 @@ const referenceWithoutTarget = lintRule({ origin: "json-schema-lint:reference-wi
   }
 
   visit(tree, "reference", (node) => {
+    // What a reference that isn't to a schema finds is its format's to say
+    if (node.toSchema === false) {
+      return;
+    }
+
     const result = /** @type FindSchemaResult */ (document.found.get(node.href));
-    if (result.status === "missing") {
+    if (result.status === "missing" || result.status === "not-a-schema") {
       // A missing schema is what's found, not a failure, so the reason's cause
       // and stack aren't reported
       file.message(`The reference doesn't find a schema. ${result.reason.message}`, { place: node.position });

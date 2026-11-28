@@ -7,6 +7,7 @@ import { SchemaRegistry } from "../registry/schema-registry.js";
 import { jsonSchemaResolve } from "../schema/resolve.js";
 import { draft202012Dialect } from "../dialects/draft-2020-12/index.js";
 import { fullFormats } from "../formats/full.js";
+import { markOtherReferences } from "../schema/test-other-references.js";
 import { documentForLint, schemaAt } from "./document.js";
 
 /**
@@ -59,6 +60,38 @@ describe("documentForLint", () => {
   test("it's found once for each tree and session", async () => {
     const { tree, file } = await resolveFile({ $schema: draft2020 });
     expect(await documentForLint(tree, file)).to.equal(await documentForLint(tree, file));
+  });
+
+  describe("a reference that isn't to a schema", () => {
+    test("what it finds is found, and isn't a schema", async () => {
+      const { tree, file } = await resolveFile({ "$schema": draft2020, "x-uses": { $ref: "#/x-things/a" }, "x-things": { a: { name: "a" } } });
+      markOtherReferences(tree);
+      const document = /** @type LintDocument */ (await documentForLint(tree, file));
+
+      expect(document.found.get("file:///schemas/a.schema.json#/x-things/a")).toMatchObject({
+        status: "not-a-schema",
+        node: { type: "json", jsonType: "object", location: "file:///schemas/a.schema.json#/x-things/a" }
+      });
+      expect(schemaAt(document, "file:///schemas/a.schema.json#/x-things/a")).to.equal(undefined);
+    });
+
+    test("the schemas in the document it reaches are lowered", async () => {
+      const { tree, file } = await resolveFile({ "$schema": draft2020, "x-uses": { $ref: `${other}#/$defs` } });
+      markOtherReferences(tree);
+      const document = /** @type LintDocument */ (await documentForLint(tree, file));
+
+      expect(document.found.get(`${other}#/$defs`)?.status).to.equal("not-a-schema");
+      const target = /** @type JsonSchemaNode */ (schemaAt(document, `${other}#/$defs/a`));
+      expect(document.reached.get(target)?.map(({ keywordNode }) => keywordNode.children[0].value)).to.eql(["$ref"]);
+      expect(document.found.get(`${other}#/$defs/b`)?.status).to.equal("found");
+    });
+
+    test("one that finds nothing", async () => {
+      const { tree, file } = await resolveFile({ "$schema": draft2020, "x-uses": { $ref: "#/x-things/nope" } });
+      markOtherReferences(tree);
+      const document = /** @type LintDocument */ (await documentForLint(tree, file));
+      expect(document.found.get("file:///schemas/a.schema.json#/x-things/nope")?.status).to.equal("missing");
+    });
   });
 });
 

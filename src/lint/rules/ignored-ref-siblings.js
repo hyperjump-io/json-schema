@@ -23,8 +23,9 @@ const definitionsUri = "https://json-schema.org/keyword/definitions";
 const ignoredRefSiblings = lintRule({ origin: "json-schema-lint:ignored-ref-siblings", url: "https://hyperjump.io/json-schema/linting/rules/ignored-ref-siblings/" }, (tree, file) => {
   visit(tree, "reference", (node) => {
     // Only a schema that's a reference (draft-04 through draft-07). A `$ref`
-    // keyword's value is a string.
-    if (node.type !== "reference" || node.jsonType !== "object") {
+    // keyword's value is a string, and what's next to a reference that
+    // isn't to a schema is its format's to say.
+    if (node.type !== "reference" || node.jsonType !== "object" || node.toSchema === false) {
       return;
     }
 

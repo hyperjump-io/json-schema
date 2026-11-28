@@ -20,7 +20,10 @@ being considered (see [Open questions](#open-questions)).
   `reference` node as a target (`$ref`, draft-04–07 reference nodes, and
   2020-12's `$dynamicRef`), in the whole tree, so a reference in a
   definition nothing uses is bundled. A reference is followed from its
-  target, so the document it's in is what caused the request.
+  target, so the document it's in is what caused the request. A reference
+  that isn't to a schema (`toSchema: false` in the
+  [schema AST](../specs/schema-ast.md)) isn't followed, so what it refers
+  to isn't in the bundle.
   `$recursiveRef` and v1's `$dynamicRef` never leave the document. A custom
   keyword that references a schema isn't followed. Compiling and bundling
   what the session loaded was considered, because it would follow any
