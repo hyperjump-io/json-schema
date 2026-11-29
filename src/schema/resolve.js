@@ -231,7 +231,7 @@ class Resolver {
     // `$schema` is only allowed where a schema resource starts. Anywhere else,
     // it's ignored and the schema is interpreted with its parent's dialect.
     // `misplaced-dialect` reports it.
-    if ($schemaNode && !isDocumentRoot && effects.baseUri === undefined && effects.reference === undefined && dialect !== parentDialect) {
+    if ($schemaNode && !isDocumentRoot && effects.baseUri === undefined && dialect !== parentDialect) {
       this.#messages.length = messageCount;
 
       dialect = /** @type Dialect */ (parentDialect);

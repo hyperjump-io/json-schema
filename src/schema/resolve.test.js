@@ -746,6 +746,25 @@ describe("jsonSchemaResolve", () => {
       expect(keywordNode(at("/$defs/foo", root), "definitions").keywordUri).to.equal("https://json-schema.org/keyword/unknown#definitions");
     });
 
+    test("$schema is ignored where a resource doesn't start, even if its dialect makes the schema a reference", async () => {
+      const { root, file } = await resolve(jsonSchema, `{
+        "$schema": "${dialectUri}",
+        "$defs": {
+          "foo": {
+            "$schema": "${legacyDialectUri}",
+            "$ref": "#/$defs/bar",
+            "$anchor": "foo"
+          },
+          "bar": {}
+        }
+      }`);
+
+      // In the legacy dialect, `$ref` would replace the schema
+      expect(file.messages).to.eql([]);
+      expect(at("/$defs/foo", root)).to.include({ type: "json-schema", dialectUri });
+      expect(keywordNode(at("/$defs/foo", root), "$anchor").keywordUri).to.equal("https://json-schema.org/keyword/anchor");
+    });
+
     test("a dialect that can't be retrieved", async () => {
       const { root, file } = await resolve(jsonSchema, `{ "$schema": "test:/does-not-exist" }`);
 
