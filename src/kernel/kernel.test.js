@@ -1,5 +1,5 @@
 import { describe, test, expect } from "vitest";
-import { mapSubexpressions, subexpressions } from "./kernel.js";
+import { explainsFailure, mapSubexpressions, subexpressions } from "./kernel.js";
 
 /**
  * @import { Expression } from "./kernel.d.ts"
@@ -58,5 +58,28 @@ describe("mapSubexpressions", () => {
   test("leaves operations without subexpressions as they are", () => {
     expect(mapSubexpressions(a, wrap)).to.equal(a);
     expect(mapSubexpressions({ op: "apply", schema: "#" }, wrap)).to.eql({ op: "apply", schema: "#" });
+  });
+});
+
+describe("explainsFailure", () => {
+  /** @type Expression */
+  const applied = { op: "apply", schema: "https://example.com/schema#" };
+
+  test.each(/** @type [string, Expression, boolean][] */ ([
+    ["a schema applied to a property", { op: "property", name: "a", of: applied }, true],
+    ["schemas applied to every property", { op: "eachProperty", select: { pattern: "^a" }, of: { op: "all", of: [applied, applied] } }, true],
+    ["a schema applied to an item", { op: "item", index: 0, of: applied }, true],
+    ["a schema applied to every item", { op: "eachItem", from: 0, of: applied }, true],
+    ["a schema applied to every property name", { op: "eachPropertyName", of: applied }, true],
+    ["a property that always passes", { op: "property", name: "a", of: { op: "pass" } }, true],
+    // Nothing reports for these, so the operation has to
+    ["an operation on a property", { op: "property", name: "a", of: { op: "typeIs", types: ["string"] } }, false],
+    ["an operation on every property", { op: "eachProperty", select: { pattern: "^a" }, of: { op: "fail" } }, false],
+    ["an operation on an item", { op: "item", index: 0, of: a }, false],
+    ["an operation on every item", { op: "eachItem", from: 0, of: { op: "typeIs", types: ["number"] } }, false],
+    ["an operation on every property name", { op: "eachPropertyName", of: { op: "stringLength", max: 2 } }, false],
+    ["a schema and an operation on a property", { op: "property", name: "a", of: { op: "all", of: [applied, a] } }, false]
+  ]))("%s", (_name, expression, expected) => {
+    expect(explainsFailure(expression)).to.equal(expected);
   });
 });

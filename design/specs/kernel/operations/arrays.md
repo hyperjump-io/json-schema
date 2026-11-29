@@ -10,8 +10,10 @@
 | `{ op: "contains", of: Expression, min: number, max: number \| null, marks?: false }` | array | the number of items that pass is within the limits | each index that passes, unless `marks` is `false` |
 | `{ op: "itemSequence", pattern: ItemPattern }` | array | the items, in order, match the pattern | every index, if it passes |
 
-- `item` and `eachItem` explain their failures. They evaluate items, which
-  are children.
+- `item` and `eachItem` explain their failures if what they apply to the
+  item does, like a schema. They evaluate items, which are children. With
+  an operation that doesn't, like `typeIs`, nothing else reports the
+  failure, so the keyword does.
 - **`contains`** with `marks: false` is 2019-09's, where `unevaluatedItems`
   doesn't read `contains`. It's a flag on the operation because counting
   is the same and only what's marked differs. Whatever asks what

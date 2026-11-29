@@ -17,6 +17,7 @@ import vocabularyKeyword from "./keywords/vocabulary.js";
 import idKeyword from "./keywords/id.js";
 import { compile } from "./operations/compile.js";
 import { annotate, validate } from "./operations/validate.js";
+import { BASIC } from "./output/index.js";
 import { validatorFor } from "./operations/validate-compiled.js";
 import { getDialect, hasDialect } from "./session.js";
 import { annotation } from "./annotation.js";
@@ -172,6 +173,28 @@ describe("jsonSchemaMediaTypes", () => {
       expect(Object.isFrozen(definitionsOf(jsonSchema).formats)).to.equal(true);
       expect(Object.isFrozen(definitionsOf(jsonSchema).dialects)).to.equal(true);
       expect(Object.isFrozen(definitionsOf(jsonSchema).vocabularies)).to.equal(true);
+    });
+  });
+
+  describe("output", () => {
+    // Its failure isn't a schema's, so nothing else would report it
+    test("BASIC reports a keyword that lowers to an operation on a property, an item, or a name", async () => {
+      /** @type Keyword<boolean> */
+      const idIsString = { uri: "https://example.com/keyword/idIsString", shape: "data", lower: () => ({ op: "property", name: "id", of: { op: "typeIs", types: ["string"] } }) };
+      /** @type Keyword<boolean> */
+      const numbers = { uri: "https://example.com/keyword/numbers", shape: "data", lower: () => ({ op: "eachItem", from: 0, of: { op: "typeIs", types: ["number"] } }) };
+      /** @type Keyword<number> */
+      const shortNames = { uri: "https://example.com/keyword/shortNames", shape: "data", lower: (max) => ({ op: "eachPropertyName", of: { op: "stringLength", max } }) };
+      const config = jsonSchemaConfig({ dialects: [extendDialect(v1Dialect, { keywords: { idIsString, numbers, shortNames } })] });
+      /** @type (schema: any, instance: Json) => Promise<(string | undefined)[]> */
+      const errors = async (schema, instance) => {
+        const result = await validate(config, { $schema: v1DialectUri, ...schema }, instance, { output: BASIC });
+        return result.errors.map((error) => error.ruleId);
+      };
+
+      expect(await errors({ idIsString: true }, { id: 1 })).to.eql([idIsString.uri]);
+      expect(await errors({ numbers: true }, [1, "x"])).to.eql([numbers.uri]);
+      expect(await errors({ shortNames: 2 }, { abc: 1 })).to.eql([shortNames.uri]);
     });
   });
 

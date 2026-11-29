@@ -269,12 +269,15 @@ export const explainsFailure = (expression) => {
     case "apply":
     case "inline":
     case "dynamicApply":
+      return true;
+    // What's applied to a child says why, if it explains its own failure.
+    // An operation that isn't a schema's has nothing to report it.
     case "item":
     case "eachItem":
     case "property":
     case "eachProperty":
     case "eachPropertyName":
-      return true;
+      return explainsFailure(expression.of);
     case "all":
       return expression.of.every(explainsFailure);
     // With one expression, "none passed" is "it failed"

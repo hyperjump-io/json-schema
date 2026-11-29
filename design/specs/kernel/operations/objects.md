@@ -18,8 +18,10 @@
 - `{ unevaluated: true }`: names not marked yet
 
 - `property`, `eachProperty`, and `eachPropertyName` explain their
-  failures. The first two evaluate property values, which are children.
-  `eachPropertyName` evaluates names, which are children too.
+  failures if what they apply does, like a schema. The first two evaluate
+  property values, which are children. `eachPropertyName` evaluates names,
+  which are children too. With an operation that doesn't, like `typeIs`,
+  nothing else reports the failure, so the keyword does.
 - **`propertyEquals`** is separate from `property(name, equals(value))`
   because it doesn't mark the property. `propertyDependencies` uses it as a
   condition, and a condition that passes keeps its marks, so the other form
