@@ -22,6 +22,31 @@ const a = `{
 }`;
 
 describe("lint", () => {
+  // Each schema applies the next one twice, so following every path to the
+  // last one doubles at each level. A schema is followed once. The levels
+  // are enough that following every path takes seconds, and not so many
+  // that it would hang the tests instead of failing them.
+  test.each([
+    ["allOf", 16, (/** @type string */ next, /** @type number */ index) => ({ allOf: [{ $ref: next }, { title: "x", $ref: next, properties: { [`p${index}`]: true } }] })],
+    ["anyOf", 11, (/** @type string */ next, /** @type number */ index) => ({ anyOf: [{ $ref: next }, { $ref: next, required: [`p${index}`], properties: { [`p${index}`]: { type: "string" } } }] })],
+    ["oneOf", 16, (/** @type string */ next, /** @type number */ index) => ({ oneOf: [{ $ref: next }, { $ref: next, type: "object", required: [`p${index}`] }] })]
+  ])("schemas that each apply the next one twice with %s", { timeout: 2000 }, async (_name, levels, schemaFor) => {
+    /** @type Record<string, unknown> */
+    const $defs = { [`d${levels}`]: { type: "object", properties: { z: { type: "integer" } } } };
+    for (let index = 0; index < levels; index++) {
+      $defs[`d${index}`] = schemaFor(`#/$defs/d${index + 1}`, index);
+    }
+    const schema = JSON.stringify({
+      $schema: v1DialectUri,
+      $id: "https://example.com/twice",
+      type: "object",
+      properties: { a: { $ref: "#/$defs/d0", unevaluatedProperties: false, required: ["z"], default: { z: 1 } } },
+      $defs
+    });
+
+    await expect(lint(jsonSchemaWith(schema), "https://example.com/twice", { plugins: [recommended] })).resolves.toBeDefined();
+  });
+
   test("results are plain data", async () => {
     expect(await lint(jsonSchemaWith(a), "https://example.com/a", { plugins: [thenElseWithoutIf] })).to.eql([{
       source: "json-schema-lint",

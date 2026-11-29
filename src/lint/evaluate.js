@@ -169,6 +169,17 @@ const buildEvaluator = (document) => {
   // on would never finish, so that's unknown
   /** @type Map<JsonSchemaNode, Set<InstanceNode>> */
   const inProgress = new Map();
+  // How many times that's happened
+  let cutOffs = 0;
+
+  // What each schema did on each instance, while one schema is evaluated
+  // for a rule, so a schema that's applied to an instance in more than
+  // one place is evaluated on it once. Without it, schemas that each apply
+  // the next one twice are evaluated twice as often at each level. What
+  // was found while a schema was cut off isn't kept, because it might be
+  // known from somewhere else.
+  /** @type Map<JsonSchemaNode, Map<InstanceNode, { valid: boolean | undefined; annotates: boolean; own: Marks }>> */
+  const evaluated = new Map();
 
   /** @type (marks: Marks) => Outcome */
   const unknownApplied = (marks) => {
@@ -193,7 +204,14 @@ const buildEvaluator = (document) => {
       return unknownApplied(marks);
     }
 
+    const before = evaluated.get(schemaNode)?.get(instance);
+    if (before !== undefined) {
+      keepMarks(before.own, marks, before.valid);
+      return outcome(before.valid, before.annotates);
+    }
+
     return applyIn(schemaNode, instance, marks, () => {
+      const cutOffsBefore = cutOffs;
       const own = noMarks();
       // A keyword that couldn't be lowered might have marked anything
       own.anything = !isWhollyLowered(document, schemaNode, keywords);
@@ -208,6 +226,14 @@ const buildEvaluator = (document) => {
           break;
         }
       }
+      if (cutOffs === cutOffsBefore) {
+        let ofSchema = evaluated.get(schemaNode);
+        if (ofSchema === undefined) {
+          ofSchema = new Map();
+          evaluated.set(schemaNode, ofSchema);
+        }
+        ofSchema.set(instance, { valid, annotates, own });
+      }
       keepMarks(own, marks, valid);
       return outcome(valid, annotates);
     });
@@ -221,6 +247,7 @@ const buildEvaluator = (document) => {
       inProgress.set(schemaNode, instances);
     }
     if (instances.has(instance)) {
+      cutOffs++;
       return unknownApplied(marks);
     }
 
@@ -691,12 +718,15 @@ const buildEvaluator = (document) => {
 
   return {
     schema: (schemaNode, instance) => {
+      evaluated.clear();
       const marks = noMarks();
       const { valid, annotates } = evaluateSchema(schemaNode, /** @type InstanceNode */ (instance), marks);
+      evaluated.clear();
       return { valid, annotates, marks: markCount(marks) > 0 };
     },
 
     keywords: (schemaNode, instance) => {
+      evaluated.clear();
       const keywords = orderedKeywords(schemaNode) ?? [];
       const own = noMarks();
       own.anything = !isWhollyLowered(document, schemaNode, keywords);
@@ -707,6 +737,7 @@ const buildEvaluator = (document) => {
         const { valid, annotates } = evaluate(keyword.group.expression, /** @type InstanceNode */ (instance), own);
         evaluations.set(keyword, { valid, annotates, marks: markCount(own) > before });
       }
+      evaluated.clear();
 
       return (lowered.get(schemaNode) ?? []).map((keyword) => [keyword, /** @type API.LintEvaluation */ (evaluations.get(keyword))]);
     }

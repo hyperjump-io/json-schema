@@ -127,6 +127,24 @@ benchmark corpora, with what it knows now:
   That was tried and isn't used
   ([An exclusive `one` as `any`](../../benchmarks/kernel-in-src/exclusive-one.md)).
 
+## A schema applied in more than one place
+
+A schema is looked into once for each expression it's compared with,
+however many places apply it. Without that, schemas that each apply the
+next one twice are looked into twice as often at each level: 20 levels
+took minutes. What's kept:
+
+- Whether a schema implies an expression, and an expression a schema
+  (`once`).
+- Whether an instance of a type can pass an expression of an `any` or
+  `one` (`branchCanPassType`).
+
+What's known is sure, so it's always kept. What isn't known is kept only
+if nothing was cut off while finding it: a pair that's being compared, a
+schema that's being expanded, or a schema `conjuncts` left out because the
+expression is already in its groups. Cut off, it's only what's known from
+there, and it might be known from somewhere else.
+
 ## Rejected
 
 - **Evaluating instead**, like `keyword-implied-by-const-or-enum` does for

@@ -58,6 +58,23 @@ The rules built on it:
 
 These replaced `Keyword.default` and `keyword-with-default-value`.
 
+## A schema applied in more than one place
+
+`effectOf` and `markedBy` follow the schemas a schema applies, and keep
+what each one does for as long as one call follows them, so a schema
+that's applied in more than one place is followed once. Without that,
+schemas that each apply the next one twice are followed twice as often at
+each level, and `keyword-without-effect` took a minute on 22 of them.
+
+- In `effectOf`, a schema that applies one being followed is `some`, and
+  so is every schema from there back to it, which is what each is on its
+  own. So what's found while following another schema is kept as it is.
+- In `markedBy`, a schema being followed marks nothing more, because its
+  marks are counted already. That's only so from there, so what's found
+  isn't kept if a schema was left out on the way.
+- It's kept for one call, not for the document. A cache for the document
+  would be state that outlives what it's for.
+
 ## What's evaluated (`src/lint/evaluated.js`)
 
 `marksEvery` says whether a schema's keywords, other than one, mark every

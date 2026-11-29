@@ -143,12 +143,24 @@ const relations = (schemas) => {
     let result = known.get(a, b);
     if (result === undefined) {
       known.set(a, b, false);
+      const pair = `${a}\0${b}`;
+      comparing.add(pair);
       const bGroups = schemas.get(b);
       result = bGroups !== undefined && bGroups.every((group) => expressionImplies({ op: "apply", schema: a }, group));
+      comparing.delete(pair);
       known.set(a, b, result);
+    } else if (!result && comparing.has(`${a}\0${b}`)) {
+      cutOffs++;
     }
     return result;
   };
+
+  // The pairs of schemas being compared, and how many times something
+  // wasn't known only because it was being looked into already: a pair
+  // being compared, or a schema being expanded
+  /** @type Set<string> */
+  const comparing = new Set();
+  let cutOffs = 0;
 
   // The schemas being looked into on each side, so one that applies itself
   // isn't looked into forever
@@ -160,13 +172,46 @@ const relations = (schemas) => {
   /** @type (expanding: Set<Handle>, handle: Handle, test: (groups: Expression[]) => boolean) => boolean */
   const expand = (expanding, handle, test) => {
     const groups = schemas.get(handle);
-    if (groups === undefined || expanding.has(handle)) {
+    if (groups === undefined) {
+      return false;
+    } else if (expanding.has(handle)) {
+      cutOffs++;
       return false;
     }
 
     expanding.add(handle);
     const result = test(groups);
     expanding.delete(handle);
+    return result;
+  };
+
+  // Whether a schema is known to imply an expression, and an expression a
+  // schema, so a schema that's applied in more than one place is expanded
+  // for an expression once. Without it, schemas that each apply the next
+  // one twice are expanded twice as often at each level. What's known is
+  // sure. What isn't known is only kept if nothing was cut off on the way,
+  // because it might be known from somewhere else.
+  /** @type WeakMap<Expression, Map<Handle, boolean>> */
+  const schemaImpliesExpression = new WeakMap();
+  /** @type WeakMap<Expression, Map<Handle, boolean>> */
+  const expressionImpliesSchema = new WeakMap();
+
+  /** @type (expanded: WeakMap<Expression, Map<Handle, boolean>>, expression: Expression, handle: Handle, expandIt: () => boolean) => boolean */
+  const once = (expanded, expression, handle, expandIt) => {
+    let ofExpression = expanded.get(expression);
+    if (ofExpression === undefined) {
+      ofExpression = new Map();
+      expanded.set(expression, ofExpression);
+    }
+
+    let result = ofExpression.get(handle);
+    if (result === undefined) {
+      const cutOffsBefore = cutOffs;
+      result = expandIt();
+      if (result || cutOffs === cutOffsBefore) {
+        ofExpression.set(handle, result);
+      }
+    }
     return result;
   };
 
@@ -188,9 +233,11 @@ const relations = (schemas) => {
     } else if (a.op === "apply" && b.op === "apply") {
       return schemaImplies(a.schema, b.schema);
     } else if (b.op === "apply") {
-      return expand(bExpanding, b.schema, (groups) => groups.every((group) => expressionImplies(a, group)));
+      const { schema } = b;
+      return once(expressionImpliesSchema, a, schema, () => expand(bExpanding, schema, (groups) => groups.every((group) => expressionImplies(a, group))));
     } else if (a.op === "apply") {
-      return expand(aExpanding, a.schema, (groups) => expressionImplies({ op: "all", of: groups }, b));
+      const { schema } = a;
+      return once(schemaImpliesExpression, b, schema, () => expand(aExpanding, schema, (groups) => expressionImplies({ op: "all", of: groups }, b)));
     }
 
     if (b.op === "not" && expressionExcludes(a, b.of)) {
@@ -316,6 +363,7 @@ const relations = (schemas) => {
    * @type (expression: Expression, within: ReadonlySet<Handle>) => Side
    */
   const conjuncts = (expression, within) => {
+    // `leftOut` counts the schemas left out because of `within`
     /** @type Expression[] */
     const parts = [];
     const applied = new Set(within);
@@ -327,7 +375,9 @@ const relations = (schemas) => {
       } else if (expression.op === "inline") {
         expression.keywords.forEach((group) => add(group.expression));
       } else if (expression.op === "apply") {
-        if (!applied.has(expression.schema)) {
+        if (within.has(expression.schema)) {
+          leftOut++;
+        } else if (!applied.has(expression.schema)) {
           applied.add(expression.schema);
           schemas.get(expression.schema)?.forEach(add);
         }
@@ -403,11 +453,43 @@ const relations = (schemas) => {
         return part.values.some((value) => typeOf(value) === type);
       case "any":
       case "one":
-        return part.of.some((of) => canPassType(type, conjuncts(of, applied)));
+        return part.of.some((of) => branchCanPassType(type, of, applied));
       default:
         return true;
     }
   });
+
+  // How many times `conjuncts` left a schema out because the expression
+  // is already in its groups
+  let leftOut = 0;
+
+  // Whether an instance of a type could pass an expression of an `any` or
+  // `one`, so one that's reached through more than one schema is looked
+  // into once. Without it, schemas that are each an `any` of the next one
+  // twice are looked into twice as often at each level. It isn't kept if
+  // a schema was left out on the way, because that's only what's known
+  // from there.
+  /** @type WeakMap<Expression, Map<JsonTypeName, boolean>> */
+  const branchesPassing = new WeakMap();
+
+  /** @type (type: JsonTypeName, of: Expression, applied: ReadonlySet<Handle>) => boolean */
+  const branchCanPassType = (type, of, applied) => {
+    let ofBranch = branchesPassing.get(of);
+    if (ofBranch === undefined) {
+      ofBranch = new Map();
+      branchesPassing.set(of, ofBranch);
+    }
+
+    let result = ofBranch.get(type);
+    if (result === undefined) {
+      const leftOutBefore = leftOut;
+      result = canPassType(type, conjuncts(of, applied));
+      if (leftOut === leftOutBefore) {
+        ofBranch.set(type, result);
+      }
+    }
+    return result;
+  };
 
   /**
    * An expression's keys in each way of telling expressions apart, by the

@@ -34,3 +34,10 @@ unknown, so a rule reports only what's sure.
   (`isWhollyLowered`). Before 2026-11-24 it marked nothing, and
   `unevaluatedItems` next to an `items` that wasn't lowered rejected
   every item.
+- What a schema does on an instance is kept while one schema is evaluated
+  for a rule (`evaluated` in `src/lint/evaluate.js`), so a schema that's
+  applied to an instance in more than one place is evaluated on it once.
+  Without it, schemas that each apply the next one twice are evaluated
+  twice as often at each level. It isn't kept if a schema was cut off on
+  the way, because it's unknown only from there. The evaluators that
+  validate don't keep it.

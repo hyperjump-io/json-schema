@@ -59,6 +59,15 @@ export const effectOf = (document, keyword, handle) => {
   /** @type Set<JsonSchemaNode> */
   const following = new Set();
 
+  // What each schema that's been followed does, so one that's applied in
+  // more than one place is followed once. Without it, schemas that each
+  // apply the next one twice are followed twice as often at each level.
+  // A schema that applies one being followed is `some`, and so is every
+  // schema from there back to it, which is what each of them is on its
+  // own, so what's found while following another is what's kept.
+  /** @type Map<JsonSchemaNode, Effect> */
+  const known = new Map();
+
   /** @type (node: JsonSchemaNode | undefined) => Effect */
   const ofSchema = (node) => {
     if (node === undefined) {
@@ -75,14 +84,19 @@ export const effectOf = (document, keyword, handle) => {
       return "some";
     }
 
-    following.add(node);
-    /** @type Effect[] */
-    const effects = [];
-    for (const keyword of keywords) {
-      effects.push(ofKeyword(keyword));
+    let effect = known.get(node);
+    if (effect === undefined) {
+      following.add(node);
+      /** @type Effect[] */
+      const effects = [];
+      for (const keyword of keywords) {
+        effects.push(ofKeyword(keyword));
+      }
+      following.delete(node);
+      effect = combine(effects);
+      known.set(node, effect);
     }
-    following.delete(node);
-    return combine(effects);
+    return effect;
   };
 
   /** @type (keyword: LoweredKeyword) => Effect */

@@ -153,6 +153,16 @@ const markedBy = (document, schemaNode, reader, children, bound) => {
 
   /** @type Set<JsonSchemaNode> */
   const following = new Set();
+  // How many times a schema that was being followed was left out
+  let leftOut = 0;
+
+  // What each schema that's been followed marks, so one that's applied in
+  // more than one place is followed once. Without it, schemas that each
+  // apply the next one twice are followed twice as often at each level.
+  // It isn't kept if a schema being followed was left out on the way,
+  // because that's only what it marks from there.
+  /** @type Map<JsonSchemaNode, Marked> */
+  const known = new Map();
 
   /** @type (node: JsonSchemaNode | undefined) => Marked */
   const ofSchema = (node) => {
@@ -160,9 +170,17 @@ const markedBy = (document, schemaNode, reader, children, bound) => {
       return unknown();
     } else if (node.type === "reference") {
       return ofSchema(find(node.href));
-    } else if (node.jsonType === "boolean" || following.has(node)) {
-      // A schema that's being followed has its marks counted already
+    } else if (node.jsonType === "boolean") {
       return nothing();
+    } else if (following.has(node)) {
+      // A schema that's being followed has its marks counted already
+      leftOut++;
+      return nothing();
+    }
+
+    const before = known.get(node);
+    if (before !== undefined) {
+      return before;
     }
 
     const keywords = keywordsOf(node);
@@ -170,6 +188,7 @@ const markedBy = (document, schemaNode, reader, children, bound) => {
       return unknown();
     }
 
+    const leftOutBefore = leftOut;
     following.add(node);
     let marked = nothing();
     for (const keyword of keywords) {
@@ -178,6 +197,9 @@ const markedBy = (document, schemaNode, reader, children, bound) => {
       }
     }
     following.delete(node);
+    if (leftOut === leftOutBefore) {
+      known.set(node, marked);
+    }
     return marked;
   };
 
