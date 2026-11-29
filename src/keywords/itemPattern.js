@@ -23,7 +23,9 @@ const operators = ["*", "+", "?", "|"];
 
 /**
  * Everything in a pattern that isn't a schema or a group has to be an
- * operator. The resolver already checked the schemas.
+ * operator. The resolver already checked the schemas. `"*"`, `"+"`, and
+ * `"?"` repeat what's before them, so there has to be something there: not
+ * the start of the pattern or of a group, and not `"|"`.
  *
  * @type NonNullable<Keyword["check"]>
  */
@@ -32,13 +34,20 @@ const checkPattern = (node, context) => {
     return;
   }
 
+  let hasSomethingToRepeat = false;
   for (const itemNode of node.children) {
     if (isErrorNode(itemNode) || itemNode.type === "json-schema") {
-      continue;
+      hasSomethingToRepeat = true;
     } else if (itemNode.jsonType === "array") {
       checkPattern(itemNode, context);
+      hasSomethingToRepeat = true;
     } else if (itemNode.jsonType !== "string" || !operators.includes(itemNode.value)) {
       context.message("Expected a schema, an array, or one of '*', '+', '?', '|'", itemNode);
+      hasSomethingToRepeat = true;
+    } else if (itemNode.value === "|") {
+      hasSomethingToRepeat = false;
+    } else if (!hasSomethingToRepeat) {
+      context.message(`'${itemNode.value}' repeats what's before it, and there's nothing before it`, itemNode);
     }
   }
 };

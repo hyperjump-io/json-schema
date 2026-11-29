@@ -3,6 +3,12 @@
 - The v1 dialect (`src/dialects/v1`) includes the `propertyDependencies`
   proposal, and `conditional`, `itemPattern`, and `requireAllExcept` under a
   comment, because they aren't full proposals yet.
+- `itemPattern`'s check says where an operator can be, as well as what one
+  is: `"*"`, `"+"`, and `"?"` repeat what's before them, so one at the
+  start of a pattern or a group, or after `"|"`, is an error. Lowering
+  takes what's before it, and without the check it threw a `TypeError`
+  with no place in the schema. One after another, like `"*"` then `"+"`,
+  is allowed. It repeats the repeat, and nothing says it can't.
 - Equality (`const`, `enum`, `uniqueItems`) compares through `InstanceOps`,
   so an AST isn't copied. A value that couldn't be parsed counts as equal
   for `const` and `enum` and as different for `uniqueItems`, so it never

@@ -95,6 +95,23 @@ describe("keyword checks", () => {
     ]);
   });
 
+  test("itemPattern's operators that repeat need something before them", async () => {
+    const messages = await check(jsonSchema, `{ "$schema": "${v1DialectUri}", "itemPattern": ["*", {}, "|", "+", {}, ["?"], "?"] }`);
+    const nothingBefore = (/** @type string */ operator) => `'${operator}' repeats what's before it, and there's nothing before it`;
+
+    expect(messages.map(({ reason, at }) => [reason, at])).to.eql([
+      [nothingBefore("*"), `"*"`],
+      [nothingBefore("+"), `"+"`],
+      [nothingBefore("?"), `"?"`]
+    ]);
+  });
+
+  test("itemPattern's operators after a schema, a group, or an alternative", async () => {
+    const messages = await check(jsonSchema, `{ "$schema": "${v1DialectUri}", "itemPattern": [{}, "*", [{}, "|"], "+", "|", {}, "?"] }`);
+
+    expect(messages).to.eql([]);
+  });
+
   test("patternProperties' names are regular expressions", async () => {
     const messages = await check(jsonSchema, `{ "$schema": "${v1DialectUri}", "patternProperties": { "^a": {}, "(": {} } }`);
 
