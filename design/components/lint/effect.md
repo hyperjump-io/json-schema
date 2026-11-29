@@ -30,7 +30,14 @@ The rules built on it:
   `unevaluated*` that applies the schema from another document can read
   them, and there are good reasons to write it. Any subschema could be
   referenced from another document, but the rule assumes only the root and
-  definitions are, which is what `open` says. A keyword without effect
+  definitions are, which is what `open` says. One that marks a property
+  the group requires (`hasProperty`) isn't reported: it's how a schema
+  says the property can have any value, and without it
+  `required-property-not-defined` reports the property, so the two rules
+  told the author to remove it and to add it. Rejected:
+  `required-property-not-defined` not counting `true` and `{}` as
+  defining a property, which leaves no way to say any value is meant.
+  A keyword without effect
   because of its siblings is reported, and by the rule about them too, like
   `content-schema-without-media-type` (see [Rules](rules.md)). Unknown
   keywords are `unknown-keyword`'s, in every dialect, because it's mostly a

@@ -21,6 +21,12 @@ which is a good reason to write one. Any subschema could be referenced
 from another document, but the rule assumes only the root and definitions
 are. See `SchemaGroup`'s `open`.
 
+A keyword that marks a property the schema group requires isn't reported
+either, like `properties: { "name": true }` next to `required: ["name"]`.
+It says the property is meant to have any value, which is what
+[`required-property-not-defined`](required-property-not-defined.md) asks
+for.
+
 A keyword that applies a schema with no effect to every property or item
 other keywords don't cover, like `additionalProperties: true`, is also a
 keyword without effect. `empty-catch-all-schema` reports it too. Some

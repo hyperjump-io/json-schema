@@ -206,6 +206,17 @@ describe("keyword-without-effect", () => {
   test("a schema with a keyword whose value isn't valid", async () => {
     expect(await reasons(`{ "$schema": "https://json-schema.org/draft/2020-12/schema", "type": "string", "allOf": [{ "pattern": "[" }] }`)).to.eql(["Expected a regular expression"]);
   });
+
+  // Without it, `required-property-not-defined` reports the property
+  test("properties that only says a required property can have any value", async () => {
+    expect(await reasons(`{ "$schema": "https://json-schema.org/draft/2020-12/schema", "properties": { "p": { "type": "object", "properties": { "name": true }, "required": ["name"] } } }`)).to.eql([]);
+    expect(await reasons(`{ "$schema": "https://json-schema.org/draft/2020-12/schema", "properties": { "p": { "type": "object", "patternProperties": { "^n": {} }, "required": ["name"] } } }`)).to.eql([]);
+    expect(await reasons(`{ "$schema": "https://json-schema.org/draft/2020-12/schema", "properties": { "p": { "type": "object", "properties": { "name": true }, "allOf": [{ "required": ["name"] }] } } }`)).to.eql([]);
+  });
+
+  test("properties that only says a property that isn't required can have any value", async () => {
+    expect(await reasons(`{ "$schema": "https://json-schema.org/draft/2020-12/schema", "properties": { "p": { "type": "object", "properties": { "other": true }, "required": ["name"] } } }`)).to.eql(["'properties' has no effect"]);
+  });
 });
 
 /** @type (json: string) => Promise<VFile> */

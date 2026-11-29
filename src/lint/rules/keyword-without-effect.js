@@ -1,4 +1,5 @@
 import { keywordDefinitionUri } from "../../keywords/unknown.js";
+import { operationsOf, propertyOperations } from "../analysis.js";
 import { affectsAReader, effectOf } from "../effect.js";
 import { documentForLint } from "../document.js";
 import { emptyArrays } from "../empty-arrays.js";
@@ -6,7 +7,8 @@ import { lintRule } from "../lint-rule.js";
 import { marksAreRead, schemaGroup } from "../schema-group.js";
 
 /**
- * @import { JsonSchemaDocumentNode, JsonSchemaKeywordNode } from "../../schema/schema-ast.d.ts"
+ * @import { JsonSchemaDocumentNode, JsonSchemaKeywordNode, JsonSchemaNode } from "../../schema/schema-ast.d.ts"
+ * @import { LintDocument } from "../document.d.ts"
  */
 
 const unknownUri = "https://json-schema.org/keyword/unknown";
@@ -25,8 +27,12 @@ const keywordWithoutEffect = lintRule({ origin: "json-schema-lint:keyword-withou
 
   const lowered = document.schemas;
   for (const [schemaNode, keywords] of lowered) {
+    /** @type ReturnType<typeof schemaGroup> | undefined */
+    let group;
     /** @type boolean | undefined */
     let marksMightBeRead;
+    /** @type string[] | undefined */
+    let required;
 
     const keywordNodes = /** @type JsonSchemaKeywordNode[] */ (schemaNode.jsonType === "object" ? schemaNode.children : []);
     for (const keywordNode of keywordNodes) {
@@ -45,10 +51,18 @@ const keywordWithoutEffect = lintRule({ origin: "json-schema-lint:keyword-withou
         const effect = effectOf(document, keyword);
         const marks = effect === "marks" || effect === "marksAll";
         if (marks && marksMightBeRead === undefined) {
-          const group = schemaGroup(document, schemaNode);
+          group = schemaGroup(document, schemaNode);
           marksMightBeRead = group.open || marksAreRead(document, group);
         }
         withoutEffect = effect === "none" || (marks && !marksMightBeRead);
+
+        // A keyword that only marks a property the group requires says
+        // the property is meant to have any value, which is what
+        // `required-property-not-defined` asks for
+        if (withoutEffect && marks && group !== undefined) {
+          required ??= requiredIn(document, group);
+          withoutEffect = !required.some((name) => propertyOperations([keyword], name)?.length !== 0);
+        }
       }
 
       if (withoutEffect) {
@@ -59,3 +73,14 @@ const keywordWithoutEffect = lintRule({ origin: "json-schema-lint:keyword-withou
 });
 
 export default keywordWithoutEffect;
+
+/**
+ * The properties the schemas of a group require (`hasProperty`)
+ *
+ * @type (document: LintDocument, group: ReturnType<typeof schemaGroup>) => string[]
+ */
+const requiredIn = (document, group) => {
+  return group.schemas.flatMap((member) => (document.reached.get(/** @type JsonSchemaNode */ (member)) ?? []).flatMap((keyword) => {
+    return operationsOf(keyword.group.expression).flatMap((operation) => operation.op === "hasProperty" ? [operation.name] : []);
+  }));
+};
