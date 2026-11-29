@@ -114,6 +114,24 @@ describe("duplicate-all-of-any-of-schemas", () => {
     expect(await reasons(`{ "$schema": "https://json-schema.org/draft/2020-12/schema", "allOf": [{ "type": "string" }, { "type": "string", "pattern": "[" }] }`)).to.eql(["Expected a regular expression"]);
     expect(await reasons(`{ "$schema": "https://json-schema.org/draft/2020-12/schema", "anyOf": [{ "pattern": "[" }, { "pattern": "(" }] }`)).to.eql(["Expected a regular expression", "Expected a regular expression"]);
   });
+
+  // Leaving out the one with the anchor would break the reference
+  test("the earlier schema is the duplicate if something could refer to the later one", async () => {
+    const json = `{ "$schema": "https://json-schema.org/draft/2020-12/schema", "properties": { "a": { "$ref": "#name" } }, "allOf": [{ "type": "object" }, { "$anchor": "name", "type": "object" }] }`;
+    const file = await lint(json);
+    expect(file.messages).to.have.length(1);
+    const offset = json.indexOf(`{ "type": "object" }`);
+    expect(file.messages[0].place).to.eql({
+      start: { line: 1, column: offset + 1, offset },
+      end: { line: 1, column: offset + 21, offset: offset + 20 }
+    });
+  });
+
+  test("a schema with a resource, a definition something refers to, or a dynamic anchor isn't left out", async () => {
+    expect(await reasons(`{ "$schema": "https://json-schema.org/draft/2020-12/schema", "anyOf": [{ "$id": "https://example.com/a", "type": "string" }, { "$id": "https://example.com/b", "type": "string" }] }`)).to.eql([]);
+    expect(await reasons(`{ "$schema": "https://json-schema.org/draft/2020-12/schema", "$ref": "#/anyOf/1/$defs/x", "anyOf": [{ "type": "string" }, { "type": "string", "$defs": { "x": { "type": "number" } } }] }`)).to.have.length(1);
+    expect(await reasons(`{ "$schema": "https://json-schema.org/draft/2020-12/schema", "anyOf": [{ "$dynamicAnchor": "T", "type": "string" }, { "$dynamicAnchor": "U", "type": "string" }] }`)).to.eql([]);
+  });
 });
 
 /** @type (json: string) => Promise<VFile> */

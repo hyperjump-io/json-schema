@@ -69,6 +69,16 @@ kernel's [`implies`](../kernel/implies.md).
 `duplicate-all-of-any-of-schemas` and `duplicate-one-of-schemas` report
 a schema that's the same as one before it (`sameExpression`).
 
+- **In `allOf` and `anyOf`, the duplicate is one that can be left out.**
+  It's the later one, unless something refers to it or into it, or could
+  by a name (`referableSchemas`, in `src/lint/referable.js`, which
+  `redundantSchemas` uses too). Then it's an earlier one nothing refers
+  to, and none if something could refer to them all. The keywords that
+  make a schema referable don't lower, so the two are still the same.
+  Reporting the later one told the author to remove a schema a reference
+  needs, and `redundant-all-of-any-of-schemas` reported the other of the
+  pair. In `oneOf` it stays the later one: the message is that a value it
+  matches fails, which is so for either.
 - **Two schemas in different resources aren't the same if either
   resource has a dynamic anchor**, for the reason above: what they apply
   could read the scope each one adds to.

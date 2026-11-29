@@ -19,7 +19,15 @@ differently. For example:
 Subschemas are compared the same way. Annotations have to match and come
 from the same keywords, so schemas that differ only in `title` aren't the
 same. A schema in another document only matches a reference to the same
-place. It has no options.
+place.
+
+The later schema is reported, unless a reference could find it or
+something in it: it has an `$id`, an `$anchor`, or a `$dynamicAnchor`, or
+a reference points into it. Removing it would break the reference, so the
+earlier one is reported instead. If a reference could find both, neither
+is reported.
+
+It has no options.
 
 ## Examples
 
