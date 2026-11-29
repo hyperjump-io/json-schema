@@ -17,6 +17,13 @@
     "node": ">=24"
   },
   "sideEffects": false,
+  "files": [
+    "src",
+    "!src/**/*.test.js",
+    "!src/**/*.test-d.ts",
+    "!src/**/test-*.js",
+    "!src/**/*.json"
+  ],
   "exports": {
     ".": {
       "types": "./src/index.d.ts",
