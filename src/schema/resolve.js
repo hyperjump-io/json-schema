@@ -206,13 +206,8 @@ class Resolver {
     // `$schema` is the only keyword that doesn't depend on the dialect
     const $schemaNode = node.jsonType === "object" ? propertyValue(node, "$schema") : undefined;
     if ($schemaNode !== undefined && !isErrorNode($schemaNode)) {
-      if ($schemaNode.jsonType === "string" && isFileUri($schemaNode.value)) {
-        // A dialect in a file is only found on this machine. Its meta-schema
-        // can't be identified by a file either, so it has another URI.
-        this.#message(`The '${$schemaNode.value}' dialect is a 'file:' URI, which only finds the file on this machine. Use the URI its meta-schema's '$id' identifies it with.`, $schemaNode, "file-uri-not-allowed");
-        dialect = undefined;
-      } else if ($schemaNode.jsonType === "string") {
-        dialect = isDocumentRoot && this.#isSelfDescribing($schemaNode.value)
+      if ($schemaNode.jsonType === "string") {
+        dialect = isDocumentRoot && !isFileUri($schemaNode.value) && this.#isSelfDescribing($schemaNode.value)
           ? this.#selfDescribingDialect($schemaNode.value, $schemaNode)
           : await this.#getDialect($schemaNode.value, $schemaNode);
       } else {
@@ -603,6 +598,15 @@ class Resolver {
 
   /** @type (uri: string, node: Node) => Promise<Dialect | undefined> */
   async #getDialect(uri, node) {
+    if (isFileUri(uri)) {
+      // A dialect in a file is only found on this machine. Its meta-schema
+      // can't be identified by a file either, so it has another URI. The
+      // URI can be what a server says, in a response's `Content-Type`, and
+      // a server can't choose which of the application's files are read.
+      this.#message(`The '${uri}' dialect is a 'file:' URI, which only finds the file on this machine. Use the URI its meta-schema's '$id' identifies it with.`, node, "file-uri-not-allowed");
+      return;
+    }
+
     try {
       return await getDialect(this.#session, uri, { referencedFrom: this.#reachedBy });
     } catch (error) {

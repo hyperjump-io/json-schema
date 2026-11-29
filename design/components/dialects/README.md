@@ -13,6 +13,11 @@
   `dialectUri`, then the `schema`/`profile` media type parameter, then
   `defaultDialects`, by the document's URL (see
   [Default dialects](default-dialects.md)).
+- A dialect can't be a `file:` URI, wherever it comes from
+  (`file-uri-not-allowed`). A file is only found on one machine, and the
+  media type parameter is what a server says, which can't choose which of
+  the application's files are read. The resolver checks it where it asks
+  for a dialect, so there's one check for every source.
 - `$schema` is only allowed where a schema resource starts. Anywhere else,
   it's ignored with a message and the parent's dialect is used.
 - A `$schema` is read the same way in every dialect, and it's tolerant: the

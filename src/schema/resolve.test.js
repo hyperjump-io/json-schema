@@ -738,6 +738,23 @@ describe("jsonSchemaResolve", () => {
       expect(root.type).to.equal("json");
     });
 
+    test("a dialect from outside the schema can't be a file: URI", async () => {
+      const { file } = await resolve(jsonSchema, `{}`, { dialectUri: "file:///folder/meta.schema.json" });
+
+      expect(file.messages.map(({ reason, ruleId }) => [reason, ruleId])).to.eql([
+        ["The 'file:///folder/meta.schema.json' dialect is a 'file:' URI, which only finds the file on this machine. Use the URI its meta-schema's '$id' identifies it with.", "file-uri-not-allowed"]
+      ]);
+    });
+
+    test("a response's Content-Type can't give a file: URI as the dialect", async () => {
+      const metaUri = pathToFileURL(join(tmpdir(), "content-type-dialect.schema.json")).href;
+      const uri = serve("content-type-file", { type: "string" }, `application/schema+json; schema="${metaUri}"`);
+      const { file } = await resolve(jsonSchema, `{ "$schema": "${dialectUri}", "$ref": "${uri}" }`);
+      const session = /** @type {Hyperjump<JsonSchemaConfig>} */ (file.data.jsonSchemaSession);
+
+      await expect(browse(session, uri)).rejects.toThrow("is a 'file:' URI");
+    });
+
     test("$schema that isn't a URI is an unknown dialect, with what's wrong with it", async () => {
       const { file } = await resolve(jsonSchema, `{ "$schema": "http://ex ample.com/" }`, { dialectUri });
 
