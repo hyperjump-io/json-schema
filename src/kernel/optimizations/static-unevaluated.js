@@ -1,4 +1,4 @@
-import { subexpressions } from "../kernel.js";
+import { readsMarks, subexpressions } from "../kernel.js";
 
 /**
  * @import { KernelSchema, Expression, Handle, KeywordGroup } from "../kernel.d.ts"
@@ -201,14 +201,20 @@ class Analysis {
   }
 
   /**
-   * The marks every group in a schema but one makes
+   * The marks every group in a schema but one makes, which are the ones
+   * it can read. The groups that read marks are evaluated in order, so the
+   * ones after it haven't marked anything when it reads them.
    *
    * @type (schema: Exclude<KernelSchema, boolean>, except?: KeywordGroup) => Marks | undefined
    */
   siblingMarks(schema, except) {
     const marks = nothing();
+    let isAfter = false;
     for (const group of schema.keywords) {
       if (group === except) {
+        isAfter = true;
+        continue;
+      } else if (isAfter && readsMarks(group.expression)) {
         continue;
       }
 
@@ -283,11 +289,46 @@ class Analysis {
         return isProperties || expression.marks === false ? nothing() : undefined;
       case "itemSequence":
         return isProperties ? nothing() : everything();
+      case "inline": {
+        // Its groups are the schema's it's in
+        const marks = nothing();
+        for (const group of expression.keywords) {
+          const groupMarks = this.#expressionMarks(group.expression);
+          if (groupMarks === undefined) {
+            return;
+          }
+          addMarks(marks, groupMarks);
+        }
+        return marks;
+      }
 
       // `not` only passes if what it applies fails, so its marks aren't
-      // kept. Nothing else marks the instance it's evaluated on.
-      default:
+      // kept, and `eachPropertyName` is about the names. The rest don't
+      // mark the instance they're evaluated on.
+      case "pass":
+      case "fail":
+      case "annotate":
+      case "not":
+      case "typeIs":
+      case "equals":
+      case "oneOfValues":
+      case "range":
+      case "multipleOf":
+      case "stringLength":
+      case "matches":
+      case "format":
+      case "itemCount":
+      case "uniqueItems":
+      case "propertyCount":
+      case "hasProperty":
+      case "propertyEquals":
+      case "eachPropertyName":
+      case "predicate":
         return nothing();
+
+      // What an operation this doesn't know marks isn't known
+      default:
+        return;
     }
   }
 

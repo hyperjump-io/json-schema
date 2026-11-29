@@ -8,7 +8,7 @@ import { compile as compileSchema, serialize } from "../../operations/compile.js
 
 /**
  * @import { Json } from "@hyperjump/browser"
- * @import { Expression, Kernel } from "../kernel.d.ts"
+ * @import { Expression, Kernel, KeywordGroup } from "../kernel.d.ts"
  * @import { JsonSchemaConfig } from "../../json-schema.d.ts"
  */
 
@@ -168,6 +168,36 @@ describe("staticUnevaluated", () => {
     const kernel = await compile({ properties: { foo: true }, unevaluatedProperties: false });
     expect(staticUnevaluated.optimize(kernel, { fast: false, plugins: false, annotations: true }).size).to.equal(1);
   });
+
+  // No built-in keyword lowers to these, but a custom one could
+  describe("kernels of custom keywords", () => {
+    test("of two groups that read marks, the first doesn't see what the second marks", () => {
+      const groups = optimizedExpressions([
+        { op: "eachProperty", select: { unevaluated: true }, of: { op: "fail" } },
+        { op: "eachProperty", select: { unevaluated: true }, of: { op: "pass" } }
+      ]);
+      expect(groups).to.eql([
+        { op: "eachProperty", select: { except: { names: [], patterns: [] } }, of: { op: "fail" } },
+        { op: "pass" }
+      ]);
+    });
+
+    test("of two groups that read items' marks, the first doesn't see what the second marks", () => {
+      const groups = optimizedExpressions([
+        { op: "eachItem", unevaluated: true, of: { op: "fail" } },
+        { op: "eachItem", unevaluated: true, of: { op: "pass" } }
+      ]);
+      expect(groups).to.eql([{ op: "eachItem", from: 0, of: { op: "fail" } }, { op: "pass" }]);
+    });
+
+    test("what the groups of an inline mark is counted", () => {
+      const groups = optimizedExpressions([
+        { op: "inline", schema: "https://example.com/kernel#/inlined", keywords: [group({ op: "property", name: "a", of: { op: "pass" } }, 0)] },
+        { op: "eachProperty", select: { unevaluated: true }, of: { op: "fail" } }
+      ]);
+      expect(groups[1]).to.eql({ op: "eachProperty", select: { except: { names: ["a"], patterns: [] } }, of: { op: "fail" } });
+    });
+  });
 });
 
 /** @type (schema: Record<string, Json>, dialect?: { jsonSchema: JsonSchemaConfig; dialectUri: string }) => Promise<Kernel> */
@@ -204,4 +234,30 @@ const withoutOf = (expression) => {
     return Object.fromEntries(Object.entries(expression).filter(([key]) => key !== "of"));
   }
   return expression.op;
+};
+
+/** @type (expression: Expression, index: number) => KeywordGroup */
+const group = (expression, index) => ({ keywordUri: `https://example.com/keyword/${index}`, location: `https://example.com/kernel#/${index}`, sources: [], expression });
+
+/**
+ * The expressions of a schema's groups after the pass, for a kernel of one
+ * schema with a group for each expression
+ *
+ * @type (expressions: Expression[]) => Expression[]
+ */
+const optimizedExpressions = (expressions) => {
+  const uri = "https://example.com/kernel";
+  /** @type Kernel */
+  const kernel = {
+    kernel: 1,
+    uri: `${uri}#`,
+    schemas: { [`${uri}#`]: { resource: uri, keywords: expressions.map(group) } },
+    resources: { [uri]: { dynamicAnchors: {} } },
+    reads: { evaluated: [`${uri}#`], dynamicScope: [] }
+  };
+  const root = staticUnevaluated.optimize(kernel, mode).get(kernel.uri) ?? kernel.schemas[kernel.uri];
+  if (typeof root === "boolean") {
+    throw Error("Expected an object schema");
+  }
+  return root.keywords.map(({ expression }) => expression);
 };

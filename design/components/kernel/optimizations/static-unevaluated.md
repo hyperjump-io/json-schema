@@ -18,3 +18,16 @@ if it passes, and annotating OpenAPI 3.1 documents was 0.79–0.85 times as
 long with it ([Unevaluated when annotating](../../../benchmarks/kernel-in-src/unevaluated-when-annotating.md)).
 It isn't true with plugins, which see the results of schemas and keywords
 that fail, and get `annotation` calls for annotations that aren't kept.
+
+- **A group that reads marks only sees what the groups before it mark.**
+  The groups that read marks are evaluated in order, after the rest. So
+  for a selector, a group after it that reads marks isn't counted. No
+  built-in keyword gives a schema two selectors of a kind, but a custom
+  keyword next to `unevaluatedProperties` does. Counted, each was taken
+  to be covered by the other, and both became `pass`.
+- **What an operation it doesn't know marks isn't known**, so the selector
+  stays. The operations that mark nothing are listed. An operation added
+  to the kernel that marks would otherwise be taken to mark nothing, which
+  makes a selector reject what the operation marked. `inline` marks what
+  its groups mark. `combine` makes it after this pass, so that's only for
+  a kernel that has one already.
