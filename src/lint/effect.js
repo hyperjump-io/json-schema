@@ -166,7 +166,10 @@ export const effectOf = (document, keyword, handle) => {
         case "eachItem":
           return ofChild(expression.of) === "none" ? "marksAll" : "some";
         case "contains":
-          return expression.min === 0 && expression.max === null && ofChild(expression.of) === "none" ? "marks" : "some";
+          if (expression.min !== 0 || expression.max !== null || ofChild(expression.of) !== "none") {
+            return "some";
+          }
+          return expression.marks === false ? "none" : "marks";
         case "eachPropertyName":
           return ofChild(expression.of);
         default:

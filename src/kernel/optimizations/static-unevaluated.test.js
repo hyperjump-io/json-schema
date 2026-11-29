@@ -128,6 +128,14 @@ describe("staticUnevaluated", () => {
       expect(groups.at(-1)).to.eql(["unevaluatedItems", { op: "eachItem", unevaluated: true }]);
     });
 
+    test("is every item next to 2019-09's contains, which marks nothing", async () => {
+      const groups = await optimizedGroups({
+        contains: { type: "string" },
+        unevaluatedItems: false
+      }, { jsonSchema: draft201909JsonSchema, dialectUri: draft201909DialectUri });
+      expect(groups.at(-1)).to.eql(["unevaluatedItems", { op: "eachItem", from: 0 }]);
+    });
+
     test("starts after 2019-09's items array", async () => {
       const groups = await optimizedGroups({
         items: [true],

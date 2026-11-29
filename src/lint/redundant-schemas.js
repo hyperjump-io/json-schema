@@ -343,7 +343,7 @@ const effectsOf = (expression, schemas) => {
       case "contains":
       case "itemSequence":
       case "eachPropertyName":
-        effects.marks ||= inPlace && expression.op !== "eachPropertyName";
+        effects.marks ||= inPlace && expression.op !== "eachPropertyName" && !(expression.op === "contains" && expression.marks === false);
         for (const subexpression of subexpressions(expression)) {
           find(subexpression, false);
         }

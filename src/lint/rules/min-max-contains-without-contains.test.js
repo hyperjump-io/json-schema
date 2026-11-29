@@ -30,6 +30,11 @@ describe("min-max-contains-without-contains", () => {
     expect(file.messages.map((message) => message.reason)).to.eql(["'minContains' has no effect without 'contains'"]);
   });
 
+  test("with 2019-09's contains", async () => {
+    const file = await lint(`{ "$schema": "https://json-schema.org/draft/2019-09/schema", "contains": true, "minContains": 1, "maxContains": 2 }`);
+    expect(file.messages).to.eql([]);
+  });
+
   test("in 2019-09", async () => {
     const file = await lint(`{ "$schema": "https://json-schema.org/draft/2019-09/schema", "maxContains": 1 }`);
     expect(file.messages.map((message) => message.reason)).to.eql(["'maxContains' has no effect without 'contains'"]);

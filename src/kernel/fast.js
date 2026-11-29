@@ -398,9 +398,13 @@ export const fast = (definitions, kernel) => {
       case "contains": {
         const { min, max } = expression;
         const of = child(expression.of);
+        const marking = expression.marks !== false;
         return (instance, marks) => {
           if (!Array.isArray(instance)) {
             return true;
+          }
+          if (!marking) {
+            marks = undefined;
           }
           let matches = 0;
           for (let index = 0; index < instance.length; index++) {

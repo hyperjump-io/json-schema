@@ -9,7 +9,7 @@ import additionalItemsKeyword from "../../keywords/draft-2019-09/additionalItems
 import additionalPropertiesKeyword from "../../keywords/draft-2020-12/additionalProperties.js";
 import allOfKeyword from "../../keywords/allOf.js";
 import anyOfKeyword from "../../keywords/anyOf.js";
-import containsKeyword from "../../keywords/contains.js";
+import containsKeyword from "../../keywords/draft-2019-09/contains.js";
 import dependentSchemasKeyword from "../../keywords/dependentSchemas.js";
 import ifKeyword from "../../keywords/if.js";
 import thenKeyword from "../../keywords/then.js";

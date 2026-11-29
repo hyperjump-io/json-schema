@@ -280,7 +280,7 @@ class Analysis {
         }
         return "unevaluated" in expression ? everything() : { ...nothing(), from: expression.from };
       case "contains":
-        return isProperties ? nothing() : undefined;
+        return isProperties || expression.marks === false ? nothing() : undefined;
       case "itemSequence":
         return isProperties ? nothing() : everything();
 

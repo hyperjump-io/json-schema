@@ -7,11 +7,18 @@
 | `{ op: "item", index: number, of: Expression }` | array | there's no such item, or it passes | the index, if it passes |
 | `{ op: "eachItem", from: number, of: Expression }` | array | every item from `from` on passes | each index it passes |
 | `{ op: "eachItem", unevaluated: true, of: Expression }` | array | every item not marked yet passes | each index it passes |
-| `{ op: "contains", of: Expression, min: number, max: number \| null }` | array | the number of items that pass is within the limits | each index that passes |
+| `{ op: "contains", of: Expression, min: number, max: number \| null, marks?: false }` | array | the number of items that pass is within the limits | each index that passes, unless `marks` is `false` |
 | `{ op: "itemSequence", pattern: ItemPattern }` | array | the items, in order, match the pattern | every index, if it passes |
 
 - `item` and `eachItem` explain their failures. They evaluate items, which
   are children.
+- **`contains`** with `marks: false` is 2019-09's, where `unevaluatedItems`
+  doesn't read `contains`. It's a flag on the operation because counting
+  is the same and only what's marked differs. Whatever asks what
+  `contains` marks reads it: the evaluators, `static-unevaluated`, and
+  lint's evaluator, effect, and redundant schemas. Rejected: lowering it to
+  `not` of `not` of `contains`, which marks nothing because `not` doesn't,
+  but plugins and output would see two `not`s that aren't in the schema.
 - **`itemSequence`** is v1's `itemPattern`. `ItemPattern` is a regular
   expression over item expressions: `{ item: Expression }`,
   `{ sequence: ItemPattern[] }`, `{ either: ItemPattern[] }`, and

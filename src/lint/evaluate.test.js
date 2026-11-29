@@ -7,6 +7,7 @@ import { jsonSchemaResolve } from "../schema/resolve.js";
 import { draft202012Dialect } from "../dialects/draft-2020-12/index.js";
 import { v1Dialect } from "../dialects/v1/index.js";
 import { draft07Dialect } from "../dialects/draft-07/index.js";
+import { draft201909Dialect } from "../dialects/draft-2019-09/index.js";
 import { documentForLint } from "./document.js";
 import { evaluatorForLint } from "./evaluate.js";
 import { noUrl } from "../identifiers.js";
@@ -123,6 +124,12 @@ describe("evaluatorForLint", () => {
     expect(await valid(schema, ["a", 1])).to.equal(undefined);
   });
 
+  test("2019-09's contains marks nothing", async () => {
+    const schema = { contains: { type: "string" }, unevaluatedItems: false };
+    expect(await valid({ $schema: draft2020, ...schema }, ["a"])).to.equal(true);
+    expect(await valid({ $schema: "https://json-schema.org/draft/2019-09/schema", ...schema }, ["a"])).to.equal(false);
+  });
+
   test("unevaluatedProperties reads what's marked", async () => {
     const schema = { $schema: draft2020, properties: { a: true }, unevaluatedProperties: false };
     expect(await valid(schema, { a: 1 })).to.equal(true);
@@ -205,7 +212,7 @@ describe("evaluatorForLint", () => {
  */
 const evaluatorAt = async (schema, pointer = "") => {
   const jsonSchema = jsonSchemaConfig({
-    dialects: [extendDialect(draft202012Dialect, { keywords: { lowercase: lowercaseKeyword, wrap: wrapKeyword } }), v1Dialect, draft07Dialect]
+    dialects: [extendDialect(draft202012Dialect, { keywords: { lowercase: lowercaseKeyword, wrap: wrapKeyword } }), v1Dialect, draft07Dialect, draft201909Dialect]
   });
   const session = new Hyperjump(jsonSchema);
 

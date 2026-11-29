@@ -57,6 +57,36 @@ describe("draft-2019-09", () => {
     expect(validatorFor(compiled)(1)).to.equal(false);
   });
 
+  // `unevaluatedItems` reads `contains` from 2020-12 on. The test suite's
+  // cases for the two together are only for 2020-12.
+  test.each([
+    ["without plugins", {}],
+    ["with plugins", { plugins: [{}] }]
+  ])("contains doesn't evaluate items %s", async (_name, options) => {
+    /** @type Json[] */
+    const schemas = [
+      { $schema: draft201909DialectUri, $id: "https://example.com/contains", contains: { type: "string" }, unevaluatedItems: false },
+      { $schema: draft201909DialectUri, $id: "https://example.com/nested", allOf: [{ contains: { const: 1 } }], unevaluatedItems: { type: "string" } }
+    ];
+    const compiled = await compile(jsonSchema, schemas, "https://example.com/contains");
+    const nested = await compile(jsonSchema, schemas, "https://example.com/nested");
+
+    expect(validatorFor(compiled, options)(["a"])).to.equal(false);
+    expect(validatorFor(compiled, options)([])).to.equal(false);
+    expect(validatorFor(nested, options)([1, "a"])).to.equal(false);
+    expect(validatorFor(nested, options)(["a"])).to.equal(false);
+  });
+
+  test("contains evaluates items in 2020-12", async () => {
+    const jsonSchema = draft201909({ dialects: [draft201909Dialect, draft202012Dialect] });
+    const compiled = await compile(jsonSchema, [
+      { $schema: draft202012DialectUri, $id: "https://example.com/contains-2020", contains: { type: "string" }, unevaluatedItems: false }
+    ], "https://example.com/contains-2020");
+
+    expect(validatorFor(compiled)(["a"])).to.equal(true);
+    expect(validatorFor(compiled)(["a", 1])).to.equal(false);
+  });
+
   describe("format", () => {
     const uri = "https://example.com/format";
     const schema = { $schema: draft201909DialectUri, $id: uri, format: "date" };

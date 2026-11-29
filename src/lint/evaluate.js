@@ -450,7 +450,9 @@ const buildEvaluator = (document) => {
           } else if (result.valid === undefined) {
             unknowns++;
           }
-          mark(marks, index, result.valid);
+          if (expression.marks !== false) {
+            mark(marks, index, result.valid);
+          }
           annotates ||= result.annotates;
         });
 

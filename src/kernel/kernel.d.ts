@@ -94,7 +94,7 @@ export type Expression = { op: "pass" }
   | { op: "item"; index: number; of: Expression }
   | { op: "eachItem"; from: number; of: Expression }
   | { op: "eachItem"; unevaluated: true; of: Expression }
-  | { op: "contains"; of: Expression; min: number; max: number | null }
+  | { op: "contains"; of: Expression; min: number; max: number | null; marks?: false }
   | { op: "itemSequence"; pattern: ItemPattern }
 
   // Objects

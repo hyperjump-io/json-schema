@@ -341,11 +341,12 @@ export const instrumented = (definitions, kernel, options) => {
       case "eachProperty":
       case "item":
       case "eachItem":
-      case "contains":
       case "itemSequence":
       case "dynamicApply":
       case "opaque":
         return true;
+      case "contains":
+        return expression.marks !== false;
       // What `not` applies only passes if `not` fails, so its marks aren't
       // kept, and `eachPropertyName` doesn't mark the object
       case "not":
@@ -1084,9 +1085,13 @@ export const instrumented = (definitions, kernel, options) => {
       case "contains": {
         const { min, max } = expression;
         const of = applyTo(expression.of, info);
+        const marking = expression.marks !== false;
         return (instance, marks) => {
           if (ops.typeOf(instance) !== "array") {
             return true;
+          }
+          if (!marking) {
+            marks = undefined;
           }
           let matches = 0;
           const items = /** @type I[] */ (ops.items(instance));
