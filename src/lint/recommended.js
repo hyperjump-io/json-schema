@@ -27,6 +27,7 @@ import unsafeIntegerLimit from "./rules/unsafe-integer-limit.js";
 import readOnlyAndWriteOnly from "./rules/read-only-and-write-only.js";
 import minMaxContainsWithoutContains from "./rules/min-max-contains-without-contains.js";
 import referenceWithoutTarget from "./rules/reference-without-target.js";
+import schemaAppliesItself from "./rules/schema-applies-itself.js";
 import referenceByLocation from "./rules/reference-by-location.js";
 import nonCanonicalDialectUri from "./rules/non-canonical-dialect-uri.js";
 import invalidDialectUri from "./rules/invalid-dialect-uri.js";
@@ -119,7 +120,8 @@ const recommended = {
     // Draft-04 says the limit MUST be there. OpenAPI 3.0 doesn't, so
     // @hyperjump/openapi's `openapi-3-0` makes it a warning.
     [exclusiveLimitWithoutLimit, ["error"]],
-    [referenceWithoutTarget, ["error"]]
+    [referenceWithoutTarget, ["error"]],
+    [schemaAppliesItself, ["error"]]
   ]
 };
 

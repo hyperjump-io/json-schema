@@ -60,8 +60,15 @@ describe("combine", () => {
   });
 
   test("a schema that applies itself keeps the apply", async () => {
-    const expression = await optimized({ type: "object", allOf: [{ $ref: "#" }] });
-    expect(expression).to.eql({ op: "all", of: [{ op: "typeIs", types: ["object"] }, { op: "apply", schema: "" }] });
+    const expression = await optimized({ type: "object", allOf: [{ if: { type: "array" }, then: { $ref: "#" } }] });
+    // It applies itself only for an array, or it couldn't be compiled
+    expect(expression).to.eql({
+      op: "all",
+      of: [
+        { op: "typeIs", types: ["object"] },
+        { op: "cases", cases: [[{ op: "apply", schema: "/allOf/0/if" }, { op: "apply", schema: "/allOf/0/then" }]], otherwise: null }
+      ]
+    });
   });
 
   test("a schema that reads marks isn't inlined", async () => {

@@ -8,6 +8,7 @@ import { getDialect } from "../session.js";
 import { definitionsOf } from "../definition-of.js";
 import { loadAhead } from "../load-ahead.js";
 import { isSchemaDocument, isSchemaNode } from "../schema/schema-nodes.js";
+import { kernelSelfApplication } from "./self-application.js";
 import { differentResources, sameResource } from "../schema/same-resource.js";
 
 /**
@@ -427,6 +428,13 @@ const lowerLoadingAhead = async (session, uri, ahead) => {
     if (groups.some(({ expression }) => readsDynamicScope(expression))) {
       reads.dynamicScope.push(node.location);
     }
+  }
+
+  // Evaluating schemas that apply each other to the same instance, back to
+  // the first, never ends, whatever the instance is
+  const chain = kernelSelfApplication(schemas);
+  if (chain !== undefined) {
+    throw Error(`'${relativeFileUrl(chain[0])}' applies itself to the same value, so validating with it would never end`, { cause: { code: "ERR_SCHEMA_APPLIES_ITSELF", chain } });
   }
 
   return { kernel: 1, uri: handle, schemas, resources, reads };

@@ -110,6 +110,31 @@ There are two phases:
      `$ref`, finds what that one finds, looked for from the document it's
      in. References that lead back to one already followed are an error
      whose `cause.code` is `ERR_REFERENCE_CYCLE`, with the `chain`.
+   - Schemas that apply each other to the same instance, back to the
+     first, are an error whose `cause.code` is
+     `ERR_SCHEMA_APPLIES_ITSELF`, with the `chain`
+     (`src/kernel/self-application.js`). From 2019-09, `$ref` is a keyword
+     that applies a schema to the same instance, so `{ "$ref": "#" }` is a
+     schema, and evaluating it never ends. Compiled, it overflowed the
+     stack on every instance, with nothing that said which schema.
+     - Only what's applied whenever the schema is evaluated counts:
+       everything `all`, `one`, and `not` apply, the first of an `any`,
+       and the first condition of `cases`. A schema that applies itself
+       only for some instances, like in `then` or in `anyOf` after a
+       schema that can pass, compiles, because it validates the others.
+       The `schema-applies-itself` lint rule reports those too.
+     - What `dynamicApply` and `opaque` apply isn't known when compiling.
+       Where an evaluation is in a `try` already, a stack that runs out
+       is an error that says why, with the `cause.code`
+       `ERR_EVALUATION_TOO_DEEP`. It can't say which of the two it was:
+       a value can be nested deeper than the stack too. `fast`'s
+       evaluator for a kernel without a dynamic scope has no `try`, and
+       one there made FLAG take 1.01–1.02 times as long, so it throws the
+       `RangeError` as it is.
+     - Rejected: only a lint rule. The schema can't validate anything, so
+       there's nothing for tolerant input to keep working.
+     - It's checked when compiling, not when a compiled schema is
+       restored, which was compiled already.
 2. **Build evaluators** (sync, lazy). The kernel is optimized for what an
    evaluation can observe (see [Optimizations](optimizations/README.md)) and turned into closures.
    Each evaluator is built the first time it's needed and cached on the

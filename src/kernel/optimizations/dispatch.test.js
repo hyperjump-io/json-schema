@@ -139,13 +139,14 @@ describe("dispatch", () => {
     });
 
     test("knows the types of a schema that applies itself from its other keywords", async () => {
-      const expression = await optimized({ type: "object", oneOf: [{ type: "string" }, { $ref: "#" }] }, "oneOf");
+      const expression = await optimized({ type: "object", anyOf: [{ type: "string" }, { $ref: "#" }] }, "anyOf");
+      // In `anyOf`, after a schema that can pass, or it couldn't be compiled
       expect(expression).to.include({ op: "typeSwitch" });
     });
 
     test("is kept if a schema that applies itself has no other type", async () => {
-      const expression = await optimized({ oneOf: [{ type: "string" }, { $ref: "#" }] }, "oneOf");
-      expect(expression).to.include({ op: "one" });
+      const expression = await optimized({ anyOf: [{ type: "string" }, { $ref: "#" }] }, "anyOf");
+      expect(expression).to.include({ op: "any" });
     });
 
     test("leaves out a schema that can't pass", async () => {

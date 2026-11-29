@@ -4,7 +4,7 @@ import { codePointLengthIsWithin, instanceEqual, patternRegExp } from "../keywor
 import { jsInstance } from "./instance.js";
 import { conditionsOf, explainsFailure, readsMarks, subexpressions } from "./kernel.js";
 import { keywordEvaluate } from "./definitions.js";
-import { addDynamicAnchors, addReachable, dynamicAnchorIn, handleName, itemSequenceStates, multipleOf, selector, typeIndexes } from "./fast.js";
+import { addDynamicAnchors, addReachable, dynamicAnchorIn, tooDeep, handleName, itemSequenceStates, multipleOf, selector, typeIndexes } from "./fast.js";
 
 /**
  * @import { Data, Node } from "unist"
@@ -1711,6 +1711,8 @@ export const instrumented = (definitions, kernel, options) => {
       }
 
       return valid;
+    } catch (error) {
+      throw tooDeep(error);
     } finally {
       plugin = outerPlugin;
       keywordState = outerKeywordState;

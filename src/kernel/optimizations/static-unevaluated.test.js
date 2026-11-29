@@ -93,7 +93,7 @@ describe("staticUnevaluated", () => {
 
     test("is kept next to a schema that applies itself to the same instance", async () => {
       const groups = await optimizedGroups({
-        $defs: { loop: { allOf: [{ $ref: "#/$defs/loop" }] } },
+        $defs: { loop: { anyOf: [{ type: "string" }, { $ref: "#/$defs/loop" }] } },
         $ref: "#/$defs/loop",
         unevaluatedProperties: false
       });

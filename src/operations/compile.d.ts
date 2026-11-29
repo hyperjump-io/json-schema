@@ -27,6 +27,10 @@ export type CompiledSchema = {
  * (`duplicate-id`), because a compiled schema names a schema by its URI.
  * @throws Error if a reference ends at something that isn't a schema. Its
  * `cause.code` is `ERR_NOT_A_SCHEMA`.
+ * @throws Error if a schema always applies itself to the same value, like
+ * `{ "$ref": "#" }`, so validating with it would never end. Its
+ * `cause.code` is `ERR_SCHEMA_APPLIES_ITSELF`, and its `cause.chain` is the
+ * schemas from the first, through the ones each applies, back to it.
  * @throws An error from `@hyperjump/browser` if a schema can't be
  * retrieved. Its `cause.code` says why.
  */

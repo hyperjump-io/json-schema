@@ -65,6 +65,7 @@ options. It also has examples of what it reports and what it doesn't.
 | [`implicit-dialect`](implicit-dialect.md) | A root schema without `$schema` whose dialect came from a media type parameter or the default dialect. Other tools might not know the dialect. |
 | [`reference-by-location`](reference-by-location.md) | A `$ref` that finds a schema by its file or by a JSON Pointer into an embedded resource instead of by the schema's `$id` |
 | [`reference-without-target`](reference-without-target.md) | A `$ref` that doesn't find a schema, such as a file that doesn't exist or a JSON Pointer that doesn't point to anything |
+| [`schema-applies-itself`](schema-applies-itself.md) | A schema that applies itself to the same value, like `{ "$ref": "#" }`. Validating with it never ends. |
 
 A rule with options takes them after the severity:
 

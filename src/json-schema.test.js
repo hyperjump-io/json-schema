@@ -224,6 +224,44 @@ describe("jsonSchemaMediaTypes", () => {
     });
   });
 
+  describe("a schema that applies itself to the same value", () => {
+    const config = jsonSchemaConfig({ dialects: [v1Dialect] });
+
+    test.each(/** @type [string, any][] */ ([
+      ["a reference to itself", { $ref: "#" }],
+      ["through allOf", { type: "object", allOf: [{ $ref: "#" }] }],
+      ["through not", { not: { $ref: "#" } }],
+      ["two definitions that are references to each other", { $ref: "#/$defs/a", $defs: { a: { $ref: "#/$defs/b" }, b: { $ref: "#/$defs/a" } } }]
+    ]))("%s can't be compiled", async (_name, schema) => {
+      await expect(compile(config, { $schema: v1DialectUri, ...schema })).rejects.toMatchObject({
+        message: expect.stringContaining("applies itself to the same value"),
+        cause: { code: "ERR_SCHEMA_APPLIES_ITSELF", chain: expect.any(Array) }
+      });
+    });
+
+    test("the chain is the schemas that lead back to the first", async () => {
+      const schema = { $schema: v1DialectUri, $id: "https://example.com/loop", $ref: "#/$defs/a", $defs: { a: { $ref: "#/$defs/b" }, b: { $ref: "#/$defs/a" } } };
+      const error = await compile(config, schema).catch((error) => error);
+
+      expect(error.cause.chain).to.eql(["https://example.com/loop#/$defs/a", "https://example.com/loop#/$defs/b", "https://example.com/loop#/$defs/a"]);
+    });
+
+    test("a schema that applies itself to a property or an item is compiled", async () => {
+      const compiled = await compile(config, { $schema: v1DialectUri, type: "object", properties: { children: { items: { $ref: "#" } } } });
+
+      expect(validatorFor(compiled)({ children: [{ children: [] }] })).to.equal(true);
+      expect(validatorFor(compiled)({ children: [{ children: [1] }] })).to.equal(false);
+    });
+
+    test("one that only does for some values is compiled, and says why when the stack runs out", async () => {
+      const compiled = await compile(config, { $schema: v1DialectUri, anyOf: [{ type: "string" }, { $ref: "#" }] });
+
+      expect(validatorFor(compiled)("a")).to.equal(true);
+      // With a plugin, every schema of `anyOf` is evaluated
+      expect(() => validatorFor(compiled, { plugins: [{}] })(1)).to.throw("Evaluating ran out of call stack").with.nested.property("cause.code", "ERR_EVALUATION_TOO_DEEP");
+    });
+  });
+
   describe("output", () => {
     // Its failure isn't a schema's, so nothing else would report it
     test("BASIC reports a keyword that lowers to an operation on a property, an item, or a name", async () => {

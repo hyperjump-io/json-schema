@@ -224,6 +224,12 @@ the life of the session. To send credentials, see
 - An `Error` with the code `"ERR_NOT_A_SCHEMA"` when what's found isn't a
   schema, like a JSON document that isn't one, or a reference to
   `#/required`.
+- An `Error` with the code `"ERR_SCHEMA_APPLIES_ITSELF"` when a schema
+  always applies itself to the same value, like `{ "$ref": "#" }`.
+  Validating with it would never end. Its `cause.chain` has the schemas
+  that lead back to the first. The
+  [`schema-applies-itself`](../linting/rules/schema-applies-itself.md)
+  lint rule reports where.
 - An error when a schema in a registry probably has the URI, by its
   `$id`, but can't be used. Nothing is retrieved for it, even if the URI
   could be. A schema with a problem, like a `file:` `$id`, is a
