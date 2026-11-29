@@ -37,6 +37,10 @@ kernel's [`implies`](../kernel/implies.md).
 - **Only the document's own schemas are compared**, like
   `sameExpression`. A reference into another document implies only a
   reference to the same place.
+- **A schema with a keyword that wasn't lowered isn't known**
+  (`isWhollyLowered`), for `implies` and for `sameExpression`. Its value
+  isn't valid, and compared by its other keywords the schema was a
+  duplicate of, or implied by, one without the keyword.
 - **A schema applied through a resource with a dynamic anchor isn't
   known**, unless it's the resource the keyword is in. `implies` takes a
   schema that two expressions apply to have the same result in both, and

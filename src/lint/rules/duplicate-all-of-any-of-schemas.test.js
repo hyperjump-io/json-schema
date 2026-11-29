@@ -108,6 +108,12 @@ describe("duplicate-all-of-any-of-schemas", () => {
   test("schemas in one resource that has a dynamic anchor", async () => {
     expect(await reasons(`{ "$schema": "${draft2020}", "$dynamicAnchor": "T", "anyOf": [{ "$ref": "#/$defs/a" }, { "$ref": "#/$defs/b" }], "$defs": { "a": { "items": { "$dynamicRef": "#T" } }, "b": { "items": { "$dynamicRef": "#T" } } } }`)).to.have.length(1);
   });
+
+  // The keyword's value is an error, so what the schema allows isn't known
+  test("a schema with a keyword whose value isn't valid", async () => {
+    expect(await reasons(`{ "$schema": "https://json-schema.org/draft/2020-12/schema", "allOf": [{ "type": "string" }, { "type": "string", "pattern": "[" }] }`)).to.eql(["Expected a regular expression"]);
+    expect(await reasons(`{ "$schema": "https://json-schema.org/draft/2020-12/schema", "anyOf": [{ "pattern": "[" }, { "pattern": "(" }] }`)).to.eql(["Expected a regular expression", "Expected a regular expression"]);
+  });
 });
 
 /** @type (json: string) => Promise<VFile> */

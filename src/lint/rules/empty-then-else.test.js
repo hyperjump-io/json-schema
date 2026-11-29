@@ -79,6 +79,11 @@ describe("empty-then-else", () => {
   test("draft-06 doesn't have if", async () => {
     expect(await reasons(`{ "$schema": "http://json-schema.org/draft-06/schema#", "if": true, "then": {} }`)).to.eql([]);
   });
+
+  // The keyword's value is an error, so what the schema allows isn't known
+  test("a schema with a keyword whose value isn't valid", async () => {
+    expect(await reasons(`{ "$schema": "https://json-schema.org/draft/2020-12/schema", "if": { "type": "string" }, "then": { "pattern": "[" } }`)).to.eql(["Expected a regular expression"]);
+  });
 });
 
 /** @type (json: string) => Promise<VFile> */

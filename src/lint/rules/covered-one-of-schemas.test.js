@@ -91,6 +91,11 @@ describe("covered-one-of-schemas", () => {
     const defs = `{"list": {"$id": "https://example.com/list", "type": "array", "items": {"$dynamicRef": "#T"}, "$defs": {"T": {"$dynamicAnchor": "T"}}}, "strings": {"$id": "https://example.com/strings", "$ref": "list#", "$defs": {"T": {"$dynamicAnchor": "T", "type": "string"}}}, "numbers": {"$id": "https://example.com/numbers", "$ref": "list#", "$defs": {"T": {"$dynamicAnchor": "T", "type": "number"}}}}`;
     expect(await reasons(`{ "$schema": "${draft2020}", "$id": "https://example.com/root", "oneOf": [{ "$ref": "strings#" }, { "$ref": "numbers#" }], "$defs": ${defs} }`)).to.eql([]);
   });
+
+  // The keyword's value is an error, so what the schema allows isn't known
+  test("a schema with a keyword whose value isn't valid", async () => {
+    expect(await reasons(`{ "$schema": "https://json-schema.org/draft/2020-12/schema", "oneOf": [{ "type": "string", "pattern": "[" }, { "type": "string", "minLength": 0 }] }`)).to.eql(["Expected a regular expression"]);
+  });
 });
 
 /** @type (json: string) => Promise<VFile> */

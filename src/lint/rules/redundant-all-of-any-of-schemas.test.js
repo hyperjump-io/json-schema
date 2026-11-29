@@ -178,6 +178,12 @@ describe("redundant-all-of-any-of-schemas", () => {
   test("draft-04", async () => {
     expect(await reasons(`{ "$schema": "http://json-schema.org/draft-04/schema#", "anyOf": [{ "maximum": 3, "exclusiveMaximum": true }, { "maximum": 3 }] }`)).to.have.length(1);
   });
+
+  // The keyword's value is an error, so what the schema allows isn't known
+  test("a schema with a keyword whose value isn't valid", async () => {
+    expect(await reasons(`{ "$schema": "https://json-schema.org/draft/2020-12/schema", "allOf": [{ "type": "string" }, { "type": "string", "pattern": "[" }] }`)).to.eql(["Expected a regular expression"]);
+    expect(await reasons(`{ "$schema": "https://json-schema.org/draft/2020-12/schema", "anyOf": [{ "type": "string", "pattern": "[" }, { "type": "string" }] }`)).to.eql(["Expected a regular expression"]);
+  });
 });
 
 /** @type (json: string) => Promise<VFile> */

@@ -11,6 +11,10 @@ or `some`.
 - Otherwise it's conservative: `any` or `one` with a schema that has an
   effect, and what a schema applied to a property or an item marks, are
   `some`.
+- A schema with a keyword that wasn't lowered is `some`
+  (`isWhollyLowered`). The keyword's value isn't valid, which is reported,
+  so what the schema does once it's fixed isn't known. Its other groups
+  aren't all it says.
 - A sibling's default value lowers the same as leaving it out (see
   [Normal form](../../specs/kernel/normal-form.md)), so a keyword has the
   same expression with its default value as without it.

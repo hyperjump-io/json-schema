@@ -1,5 +1,5 @@
 import { subexpressions } from "../kernel/kernel.js";
-import { appliedSchemas } from "./applied.js";
+import { appliedSchemas, isWhollyLowered } from "./applied.js";
 
 /**
  * @import { Expression, Op } from "../kernel/kernel.d.ts"
@@ -69,8 +69,9 @@ export const effectOf = (document, keyword, handle) => {
       return node.value ? "none" : "some";
     }
 
+    // A schema with a keyword that wasn't lowered does what isn't known
     const keywords = keywordsOf(node);
-    if (keywords === undefined || following.has(node)) {
+    if (keywords === undefined || following.has(node) || !isWhollyLowered(document, node, keywords)) {
       return "some";
     }
 

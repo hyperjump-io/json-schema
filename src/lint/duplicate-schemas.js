@@ -1,4 +1,5 @@
 import { visit } from "unist-util-visit";
+import { isWhollyLowered } from "./applied.js";
 import { dynamicResources } from "./dynamic-scope.js";
 import { expressionFingerprint, sameExpression } from "./same-schema.js";
 
@@ -20,12 +21,18 @@ import { expressionFingerprint, sameExpression } from "./same-schema.js";
  *
  * @type (document: LintDocument) => Duplicate[]
  */
-export const duplicateSchemas = ({ tree, schemas: lowered }) => {
+export const duplicateSchemas = (document) => {
+  const { tree, schemas: lowered } = document;
+  // A schema with a keyword that wasn't lowered isn't known, so it's the
+  // same only as itself
   /** @type Map<string, JsonSchemaNode> */
   const schemaNodes = new Map();
   visit(tree, "json-schema", (node) => {
     const schemaNode = /** @type JsonSchemaNode */ (node);
-    schemaNodes.set(schemaNode.location, schemaNode);
+    const keywords = lowered.get(schemaNode);
+    if (keywords === undefined || isWhollyLowered(document, schemaNode, keywords)) {
+      schemaNodes.set(schemaNode.location, schemaNode);
+    }
   });
   const same = sameExpression(lowered, schemaNodes, dynamicResources(tree));
   const fingerprint = expressionFingerprint(lowered, schemaNodes);

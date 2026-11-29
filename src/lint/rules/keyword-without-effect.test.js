@@ -201,6 +201,11 @@ describe("keyword-without-effect", () => {
   test("a property named like the keyword", async () => {
     expect(await reasons(`{ "$schema": "${draft202012}", "properties": { "properties": {}, "minLength": { "type": "number" } } }`)).to.eql([]);
   });
+
+  // The keyword's value is an error, so what the schema allows isn't known
+  test("a schema with a keyword whose value isn't valid", async () => {
+    expect(await reasons(`{ "$schema": "https://json-schema.org/draft/2020-12/schema", "type": "string", "allOf": [{ "pattern": "[" }] }`)).to.eql(["Expected a regular expression"]);
+  });
 });
 
 /** @type (json: string) => Promise<VFile> */

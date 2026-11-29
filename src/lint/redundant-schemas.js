@@ -2,6 +2,7 @@ import { jsonPointerGet } from "@hyperjump/browser";
 import { EXIT, visit } from "unist-util-visit";
 import { comparable, excludes, implies, overlapping } from "../kernel/implies.js";
 import { subexpressions } from "../kernel/kernel.js";
+import { isWhollyLowered } from "./applied.js";
 import { dynamicResources, resourceOf } from "./dynamic-scope.js";
 import { marksAreRead, schemaGroup } from "./schema-group.js";
 
@@ -249,11 +250,14 @@ const schemaRelations = (document) => {
 
 /**
  * What each schema in a document is, for `implies` and `excludes`: its keyword groups'
- * expressions, none for `true`, and `fail` for `false`
+ * expressions, none for `true`, and `fail` for `false`. A schema with a
+ * keyword that wasn't lowered (`isWhollyLowered`) isn't one of them,
+ * because its groups aren't all it says.
  *
  * @type (document: LintDocument) => Map<string, Expression[]>
  */
-const schemaExpressions = ({ tree, schemas: lowered }) => {
+const schemaExpressions = (document) => {
+  const { tree, schemas: lowered } = document;
   /** @type Map<string, Expression[]> */
   const schemas = new Map();
   visit(tree, "json-schema", (node) => {
@@ -261,8 +265,9 @@ const schemaExpressions = ({ tree, schemas: lowered }) => {
     if (schemaNode.jsonType === "boolean") {
       schemas.set(schemaNode.location, schemaNode.value ? [] : [{ op: "fail" }]);
     } else {
+      // A schema with a keyword that wasn't lowered isn't known
       const keywords = lowered.get(schemaNode);
-      if (keywords !== undefined) {
+      if (keywords !== undefined && isWhollyLowered(document, schemaNode, keywords)) {
         schemas.set(schemaNode.location, keywords.map(({ group }) => group.expression));
       }
     }
