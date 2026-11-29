@@ -156,6 +156,8 @@ benchmark corpora, with what it knows now:
 - **The dynamic scope.** A schema that both expressions apply is taken to
   have the same result in both. One that reads the dynamic scope could be
   applied through different resources. An optimization would have to leave those schemas out (`kernel.reads`).
+  Lint leaves out the schemas in other resources that have a dynamic
+  anchor (see [Redundant, covered, and exclusive schemas](../lint/redundant-schemas.md)).
 - **`any` in `b` needs one of its expressions to be implied**, so
   `type: ["string", "number"]` isn't known to imply `anyOf` of the two
   types.

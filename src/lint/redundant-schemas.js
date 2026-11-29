@@ -2,6 +2,7 @@ import { jsonPointerGet } from "@hyperjump/browser";
 import { EXIT, visit } from "unist-util-visit";
 import { comparable, excludes, implies, overlapping } from "../kernel/implies.js";
 import { subexpressions } from "../kernel/kernel.js";
+import { dynamicResources, resourceOf } from "./dynamic-scope.js";
 import { marksAreRead, schemaGroup } from "./schema-group.js";
 
 /**
@@ -36,14 +37,13 @@ import { marksAreRead, schemaGroup } from "./schema-group.js";
  */
 export const redundantSchemas = (document) => {
   const lowered = document.schemas;
-  const schemas = schemaExpressions(document);
-  const expressionImplies = implies(schemas);
-  const mightImply = comparable(schemas);
+  const relationsFrom = schemaRelations(document);
   const referable = referableSchemas(document);
 
   /** @type Redundant[] */
   const redundant = [];
   for (const [schemaNode, keywords] of lowered) {
+    const { schemas, implies: expressionImplies, comparable: mightImply } = relationsFrom(schemaNode);
     /** @type boolean | undefined */
     let marksMightBeRead;
 
@@ -128,14 +128,12 @@ export const redundantSchemas = (document) => {
  * @type (document: LintDocument) => Covered[]
  */
 export const coveredSchemas = (document) => {
-  const schemas = schemaExpressions(document);
-  const expressionImplies = implies(schemas);
-  const expressionExcludes = excludes(schemas);
-  const mightImply = comparable(schemas);
+  const relationsFrom = schemaRelations(document);
 
   /** @type Covered[] */
   const covered = [];
-  for (const keywords of document.schemas.values()) {
+  for (const [schemaNode, keywords] of document.schemas) {
+    const { implies: expressionImplies, excludes: expressionExcludes, comparable: mightImply } = relationsFrom(schemaNode);
     for (const { group, keywordNode } of keywords) {
       const { expression } = group;
       if (expression.op !== "one" || !expression.of.every(({ op }) => op === "apply")) {
@@ -169,13 +167,12 @@ export const coveredSchemas = (document) => {
  * @type (document: LintDocument) => { schemaNode: JsonSchemaNode; keywordNode: JsonSchemaKeywordNode }[]
  */
 export const exclusiveSchemas = (document) => {
-  const schemas = schemaExpressions(document);
-  const expressionExcludes = excludes(schemas);
-  const mightOverlap = overlapping(schemas);
+  const relationsFrom = schemaRelations(document);
 
   /** @type {{ schemaNode: JsonSchemaNode; keywordNode: JsonSchemaKeywordNode }[]} */
   const exclusive = [];
   for (const [schemaNode, keywords] of document.schemas) {
+    const { excludes: expressionExcludes, overlapping: mightOverlap } = relationsFrom(schemaNode);
     for (const { group, keywordNode } of keywords) {
       const { expression } = group;
       if (expression.op !== "one" || expression.of.length < 2 || !expression.of.every(({ op }) => op === "apply")) {
@@ -191,6 +188,63 @@ export const exclusiveSchemas = (document) => {
     }
   }
   return exclusive;
+};
+
+/**
+ * `implies`, `excludes`, and what rules pairs out for them, for the
+ * schemas a schema's keywords apply, with the schemas they're about
+ * ({@link schemaExpressions}).
+ *
+ * The schemas of a keyword are evaluated with the same dynamic scope, and
+ * `implies` takes a schema two of them apply to have the same result in
+ * both. That isn't so if one applies it through a resource that adds to
+ * the dynamic scope and it reads the scope, like two lists of a
+ * `$dynamicRef` with different items. So the schemas in a resource with a
+ * dynamic anchor aren't known, unless it's the resource the keyword is
+ * in, whose anchors are in scope already. A schema that isn't known is
+ * only the same as itself.
+ *
+ * @typedef {{
+ *   schemas: ReadonlyMap<string, Expression[]>;
+ *   implies: ReturnType<typeof implies>;
+ *   excludes: ReturnType<typeof excludes>;
+ *   comparable: ReturnType<typeof comparable>;
+ *   overlapping: ReturnType<typeof overlapping>;
+ * }} SchemaRelations
+ *
+ * @type (document: LintDocument) => (schemaNode: JsonSchemaNode) => SchemaRelations
+ */
+const schemaRelations = (document) => {
+  /** @type (schemas: ReadonlyMap<string, Expression[]>) => SchemaRelations */
+  const relationsOf = (schemas) => ({
+    schemas,
+    implies: implies(schemas),
+    excludes: excludes(schemas),
+    comparable: comparable(schemas),
+    overlapping: overlapping(schemas)
+  });
+
+  const all = schemaExpressions(document);
+  const dynamic = dynamicResources(document.tree);
+  if (dynamic.size === 0) {
+    const relations = relationsOf(all);
+    return () => relations;
+  }
+
+  /** @type Map<string, SchemaRelations> */
+  const byResource = new Map();
+  return (schemaNode) => {
+    const resource = resourceOf(schemaNode.location);
+    let relations = byResource.get(resource);
+    if (relations === undefined) {
+      relations = relationsOf(new Map([...all].filter(([location]) => {
+        const other = resourceOf(location);
+        return other === resource || !dynamic.has(other);
+      })));
+      byResource.set(resource, relations);
+    }
+    return relations;
+  };
 };
 
 /**

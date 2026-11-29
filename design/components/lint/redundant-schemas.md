@@ -37,6 +37,18 @@ kernel's [`implies`](../kernel/implies.md).
 - **Only the document's own schemas are compared**, like
   `sameExpression`. A reference into another document implies only a
   reference to the same place.
+- **A schema applied through a resource with a dynamic anchor isn't
+  known**, unless it's the resource the keyword is in. `implies` takes a
+  schema that two expressions apply to have the same result in both, and
+  one that reads the dynamic scope doesn't if the two reach it through
+  resources with different anchors. Two resources that each apply a list
+  of `$dynamicRef: "#T"` and define `T` differently are a list of strings
+  and a list of numbers. The schemas of one keyword start with the same
+  scope, which has their own resource's anchors, so only another resource
+  with a dynamic anchor can change it (`schemaRelations`, with
+  `src/lint/dynamic-scope.js`). Rejected: leaving out only schemas that
+  read the dynamic scope, which is more exact but needs what each schema
+  reads followed through everything it applies, for a case that's rare.
 - **The message names the other schema** by its index in the keyword
   ("'anyOf/1'"), because the reason is a schema that can be far away in a
   long `anyOf`.
@@ -53,6 +65,9 @@ kernel's [`implies`](../kernel/implies.md).
 `duplicate-all-of-any-of-schemas` and `duplicate-one-of-schemas` report
 a schema that's the same as one before it (`sameExpression`).
 
+- **Two schemas in different resources aren't the same if either
+  resource has a dynamic anchor**, for the reason above: what they apply
+  could read the scope each one adds to.
 - **Only schemas with the same fingerprint are compared**
   (`expressionFingerprint`), so a long `anyOf` doesn't have every pair
   compared. Being the same is all or nothing, so one number for each

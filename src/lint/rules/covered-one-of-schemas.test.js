@@ -84,6 +84,13 @@ describe("covered-one-of-schemas", () => {
   test("draft-04", async () => {
     expect(await reasons(`{ "$schema": "http://json-schema.org/draft-04/schema#", "oneOf": [{ "type": "integer" }, { "type": "number" }] }`)).to.have.length(1);
   });
+
+  // Each applies the list through a resource with its own dynamic anchor,
+  // so they're a list of strings and a list of numbers
+  test("schemas that apply the same schema with different dynamic scopes", async () => {
+    const defs = `{"list": {"$id": "https://example.com/list", "type": "array", "items": {"$dynamicRef": "#T"}, "$defs": {"T": {"$dynamicAnchor": "T"}}}, "strings": {"$id": "https://example.com/strings", "$ref": "list#", "$defs": {"T": {"$dynamicAnchor": "T", "type": "string"}}}, "numbers": {"$id": "https://example.com/numbers", "$ref": "list#", "$defs": {"T": {"$dynamicAnchor": "T", "type": "number"}}}}`;
+    expect(await reasons(`{ "$schema": "${draft2020}", "$id": "https://example.com/root", "oneOf": [{ "$ref": "strings#" }, { "$ref": "numbers#" }], "$defs": ${defs} }`)).to.eql([]);
+  });
 });
 
 /** @type (json: string) => Promise<VFile> */

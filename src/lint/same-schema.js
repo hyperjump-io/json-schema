@@ -1,3 +1,5 @@
+import { resourceOf } from "./dynamic-scope.js";
+
 /**
  * @import { Json } from "@hyperjump/browser"
  * @import { Expression } from "../kernel/kernel.d.ts"
@@ -14,9 +16,14 @@
  * as one from the same keyword. A schema that's applied but isn't in the
  * document, or wasn't lowered, is the same only as itself.
  *
- * @type (lowered: LintSchemas, schemaNodes: Map<string, JsonSchemaNode>) => (a: Expression, b: Expression) => boolean
+ * Two schemas in different resources aren't the same if either resource
+ * adds to the dynamic scope (`dynamic`, from `dynamicResources`). What
+ * they apply could read it, like two lists of a `$dynamicRef` with
+ * different items.
+ *
+ * @type (lowered: LintSchemas, schemaNodes: Map<string, JsonSchemaNode>, dynamic: ReadonlySet<string>) => (a: Expression, b: Expression) => boolean
  */
-export const sameExpression = (lowered, schemaNodes) => {
+export const sameExpression = (lowered, schemaNodes, dynamic) => {
   // Pairs of schemas being compared, which are taken to be the same, so a
   // schema that applies itself doesn't recurse forever
   /** @type Set<string> */
@@ -27,6 +34,14 @@ export const sameExpression = (lowered, schemaNodes) => {
     const pair = `${a}\0${b}`;
     if (a === b || comparing.has(pair)) {
       return true;
+    }
+
+    if (dynamic.size > 0) {
+      const aResource = resourceOf(a);
+      const bResource = resourceOf(b);
+      if (aResource !== bResource && (dynamic.has(aResource) || dynamic.has(bResource))) {
+        return false;
+      }
     }
 
     const aGroups = groupsOf(lowered, schemaNodes, a);

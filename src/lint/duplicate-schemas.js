@@ -1,4 +1,5 @@
 import { visit } from "unist-util-visit";
+import { dynamicResources } from "./dynamic-scope.js";
 import { expressionFingerprint, sameExpression } from "./same-schema.js";
 
 /**
@@ -26,7 +27,7 @@ export const duplicateSchemas = ({ tree, schemas: lowered }) => {
     const schemaNode = /** @type JsonSchemaNode */ (node);
     schemaNodes.set(schemaNode.location, schemaNode);
   });
-  const same = sameExpression(lowered, schemaNodes);
+  const same = sameExpression(lowered, schemaNodes, dynamicResources(tree));
   const fingerprint = expressionFingerprint(lowered, schemaNodes);
 
   /** @type Duplicate[] */
