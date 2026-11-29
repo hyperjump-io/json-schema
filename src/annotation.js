@@ -26,7 +26,7 @@ export const annotation = (config, node, keyword, dialectUri = v1DialectUri) => 
  */
 const keywordUri = (config, keyword, dialectUri) => {
   const definitions = definitionsOf(config);
-  if (keywordDefinitionUri(keyword) in definitions.keywords) {
+  if (Object.hasOwn(definitions.keywords, keywordDefinitionUri(keyword))) {
     return keyword;
   }
 

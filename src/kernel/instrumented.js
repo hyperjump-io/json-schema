@@ -4,7 +4,7 @@ import { codePointLengthIsWithin, instanceEqual, patternRegExp } from "../keywor
 import { jsInstance } from "./instance.js";
 import { conditionsOf, explainsFailure, readsMarks, subexpressions } from "./kernel.js";
 import { keywordEvaluate } from "./definitions.js";
-import { addDynamicAnchors, addReachable, handleName, itemSequenceStates, multipleOf, selector, typeIndexes } from "./fast.js";
+import { addDynamicAnchors, addReachable, dynamicAnchorIn, handleName, itemSequenceStates, multipleOf, selector, typeIndexes } from "./fast.js";
 
 /**
  * @import { Data, Node } from "unist"
@@ -920,7 +920,7 @@ export const instrumented = (definitions, kernel, options) => {
       case "dynamicApply": {
         const { anchor, fallback } = expression;
         return (instance, marks) => {
-          const handle = dynamicAnchors?.[anchor] ?? fallback;
+          const handle = dynamicAnchorIn(dynamicAnchors, anchor) ?? fallback;
           if (handle === null) {
             throw Error(`No '${anchor}' dynamic anchor is in the dynamic scope`);
           }
@@ -1213,7 +1213,7 @@ export const instrumented = (definitions, kernel, options) => {
     }
     if (expression.reads?.includes("dynamicScope")) {
       context.dynamicAnchor = (name) => {
-        const handle = dynamicAnchors?.[name];
+        const handle = dynamicAnchorIn(dynamicAnchors, name);
         return handle === undefined ? undefined : subschema({ op: "apply", schema: handle });
       };
     }

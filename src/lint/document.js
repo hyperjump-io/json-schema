@@ -344,13 +344,10 @@ const inputsFor = (tree, reader) => ({
     /** @type Reference["dynamicAnchors"] */
     let dynamicAnchors;
     if (resource !== undefined) {
-      dynamicAnchors = {};
       const root = /** @type JsonSchemaNode */ (resource.children[0]);
-      for (const name in resource.dynamicAnchors) {
-        /** @type Handle */
-        const handle = /** @type JsonSchemaNode */ (jsonPointerGet(resource.dynamicAnchors[name], root)).location;
-        dynamicAnchors[name] = handle;
-      }
+      dynamicAnchors = Object.fromEntries(Object.keys(resource.dynamicAnchors).map((name) => {
+        return [name, /** @type JsonSchemaNode */ (jsonPointerGet(resource.dynamicAnchors[name], root)).location];
+      }));
     }
 
     return { uri, schema: { op: "apply", schema: uri }, handle: uri, dynamicAnchors };

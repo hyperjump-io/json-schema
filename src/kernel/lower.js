@@ -341,12 +341,13 @@ const lowerLoadingAhead = async (session, uri, ahead) => {
       const other = compiled.get(resourceUri);
       if (other === undefined) {
         compiled.set(resourceUri, [resource, document]);
-        /** @type Record<string, Handle> */
-        const dynamicAnchors = {};
-        for (const [name, anchorNode] of dynamicAnchorsOf(resource)) {
-          dynamicAnchors[name] = anchorNode.location;
+        const named = dynamicAnchorsOf(resource);
+        for (const [, anchorNode] of named) {
           anchors.push([anchorNode.location, target]);
         }
+        // `fromEntries` defines each one, so a `__proto__` anchor is kept
+        /** @type Record<string, Handle> */
+        const dynamicAnchors = Object.fromEntries(named.map(([name, anchorNode]) => [name, anchorNode.location]));
         resources[resourceUri] = { dynamicAnchors };
       } else if (other[0] !== resource && !sameResource(other[0], resource)) {
         throw differentResources(resource, document, other[1]);

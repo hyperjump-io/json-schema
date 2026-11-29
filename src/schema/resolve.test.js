@@ -184,6 +184,15 @@ describe("jsonSchemaResolve", () => {
       expect(at("/foo", root).type).to.equal("json");
     });
 
+    test("an unknown keyword with a name every object inherits", async () => {
+      const { root, file } = await resolve(jsonSchema, `{ "$schema": "${dialectUri}", "constructor": 1, "toString": 2, "__proto__": 3 }`);
+
+      expect(file.messages).to.eql([]);
+      expect(keywordNode(root, "constructor").keywordUri).to.equal("https://json-schema.org/keyword/unknown#constructor");
+      expect(keywordNode(root, "toString").keywordUri).to.equal("https://json-schema.org/keyword/unknown#toString");
+      expect(keywordNode(root, "__proto__").keywordUri).to.equal("https://json-schema.org/keyword/unknown#__proto__");
+    });
+
     test("$schema is a keyword in every dialect", async () => {
       const jsonSchema = testJsonSchema({ dialects: [{ uri: "https://example.com/minimal", keywords: {}, unknownKeywords: "error" }] });
       const { root, file } = await resolve(jsonSchema, `{ "$schema": "https://example.com/minimal" }`);
@@ -636,6 +645,21 @@ describe("jsonSchemaResolve", () => {
       const { document } = await resolve(jsonSchema, `{ "$schema": "${dialectUri}", "$recursiveAnchor": true }`);
 
       expect(document.dynamicAnchors).to.eql({ "": "" });
+    });
+
+    test("anchors with names every object inherits", async () => {
+      const { document, file } = await resolve(jsonSchema, `{
+        "$schema": "${dialectUri}",
+        "$defs": {
+          "foo": { "$anchor": "constructor" },
+          "bar": { "$anchor": "__proto__" },
+          "baz": { "$dynamicAnchor": "toString" }
+        }
+      }`);
+
+      expect(file.messages).to.eql([]);
+      expect(Object.entries(document.anchors)).to.eql([["constructor", "/$defs/foo"], ["__proto__", "/$defs/bar"], ["toString", "/$defs/baz"]]);
+      expect(Object.entries(document.dynamicAnchors)).to.eql([["toString", "/$defs/baz"]]);
     });
 
     test("duplicate anchors", async () => {

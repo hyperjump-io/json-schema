@@ -429,7 +429,7 @@ const rootEffects = (definitions, root, dialect, retrievalUri) => {
   let isReference = false;
 
   for (const [name, valueNodeOf] of root.properties) {
-    const keywordUri = dialect.keywords[name];
+    const keywordUri = Object.hasOwn(dialect.keywords, name) ? dialect.keywords[name] : undefined;
     const keyword = keywordUri === undefined ? undefined : definitions.keywords[keywordUri];
     if (!keyword?.resolve) {
       continue;

@@ -11,6 +11,7 @@ import { jsonSchemaConfig, extendDialect } from "./json-schema.js";
 import { jsonSchemaMediaTypes } from "./media-types.js";
 import { v1Dialect, v1DialectUri } from "./dialects/v1/index.js";
 import { draft07Dialect } from "./dialects/draft-07/index.js";
+import { draft202012Dialect } from "./dialects/draft-2020-12/index.js";
 import { SchemaRegistry } from "./registry/schema-registry.js";
 import vocabularyKeyword from "./keywords/vocabulary.js";
 import idKeyword from "./keywords/id.js";
@@ -103,6 +104,16 @@ describe("jsonSchemaMediaTypes", () => {
 
       expect(extended).to.eql({ ...dialect, keywords: { ...dialect.keywords, foo }, formats: { bar } });
       expect(dialect.keywords).to.eql({ $id: idKeyword });
+    });
+
+    test("extendDialect adds a keyword or format with a name every object inherits", () => {
+      const extended = extendDialect(dialect, {
+        keywords: { constructor: "https://example.com/keyword/constructor" },
+        formats: { toString: "https://example.com/format/to-string" }
+      });
+
+      expect(Object.hasOwn(extended.keywords, "constructor")).to.equal(true);
+      expect(Object.hasOwn(extended.formats ?? {}, "toString")).to.equal(true);
     });
 
     test("extendDialect can't replace a keyword", () => {
@@ -617,6 +628,14 @@ describe("jsonSchemaMediaTypes", () => {
       expect(annotation(jsonSchema, node, "x-foo")).to.eql(["bar"]);
     });
 
+    test("annotation by an unknown keyword's name that every object inherits", async () => {
+      const config = jsonSchemaConfig({ dialects: [draft202012Dialect] });
+      const schema = { $schema: draft202012Dialect.uri, constructor: 1 };
+      const { node } = await annotate(config, schema, {});
+
+      expect(annotation(config, node, "constructor", draft202012Dialect.uri)).to.eql([1]);
+    });
+
     test("annotation by unknown keyword URI", async () => {
       const { node } = await annotate(jsonSchema, "https://example.com/annotated", {});
 
@@ -688,6 +707,18 @@ describe("jsonSchemaMediaTypes", () => {
   });
 
   describe("built-in keywords", () => {
+    test("a dynamic reference to a name every object inherits", async () => {
+      const config = jsonSchemaConfig({ dialects: [v1Dialect] });
+      const noAnchor = { $schema: v1DialectUri, $dynamicRef: "toString" };
+      // Parsed, because `__proto__` in an object literal isn't a property
+      /** @type any */
+      const anchored = JSON.parse(`{ "$schema": "${v1DialectUri}", "$dynamicRef": "__proto__", "$defs": { "a": { "$dynamicAnchor": "__proto__", "type": "string" } } }`);
+
+      await expect(validate(config, noAnchor, 1)).rejects.toThrow("No 'toString' dynamic anchor is in the dynamic scope");
+      expect(await validate(config, anchored, "a")).to.equal(true);
+      expect(await validate(config, anchored, 1)).to.equal(false);
+    });
+
     test.each([
       "https://json-schema.org/keyword/schema",
       "https://json-schema.org/keyword/unknown"

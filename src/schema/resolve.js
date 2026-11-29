@@ -338,7 +338,7 @@ class Resolver {
       const keywordNode = /** @type JsonSchemaKeywordNode<JsonErrorNode> */ (property);
       const name = property.children[0].value;
 
-      if (name !== "$schema" && !(name in dialect.keywords)) {
+      if (name !== "$schema" && !Object.hasOwn(dialect.keywords, name)) {
         if (dialect.unknownKeywords === "error" && !name.startsWith("x-")) {
           this.#message(`'${name}' isn't a keyword in the '${dialect.uri}' dialect`, property, "unknown-keyword");
         }
@@ -369,10 +369,12 @@ class Resolver {
    */
   #addAnchors(found, anchors, resourceUri, pointer, label) {
     for (const [name, anchorNode] of found) {
-      if (name in anchors) {
+      // A name can be one every object inherits, like `constructor`, and
+      // assigning `__proto__` wouldn't add it
+      if (Object.hasOwn(anchors, name)) {
         this.#message(`The '${name}' ${label} is already defined in '${relativeFileUrl(resourceUri)}'`, anchorNode, "duplicate-anchor");
       } else {
-        anchors[name] = pointer;
+        Object.defineProperty(anchors, name, { value: pointer, enumerable: true, writable: true, configurable: true });
       }
     }
   }

@@ -260,7 +260,7 @@ export const fast = (definitions, kernel) => {
         const { anchor, fallback } = expression;
         const fallbackEvaluator = fallback === null ? undefined : schema(fallback);
         return (instance, marks) => {
-          const handle = dynamicAnchors?.[anchor];
+          const handle = dynamicAnchorIn(dynamicAnchors, anchor);
           const evaluate = handle === undefined ? fallbackEvaluator : schema(handle);
           if (evaluate === undefined) {
             throw Error(`No '${anchor}' dynamic anchor is in the dynamic scope`);
@@ -650,7 +650,7 @@ export const fast = (definitions, kernel) => {
     }
     if (expression.reads?.includes("dynamicScope")) {
       context.dynamicAnchor = (name) => {
-        const handle = dynamicAnchors?.[name];
+        const handle = dynamicAnchorIn(dynamicAnchors, name);
         return handle === undefined ? undefined : subschema({ op: "apply", schema: handle });
       };
     }
@@ -1265,6 +1265,16 @@ export const addDynamicAnchors = (resourceAnchors, dynamicAnchors) => {
   }
 
   return dynamicAnchors;
+};
+
+/**
+ * The schema a dynamic anchor in the dynamic scope names. A name can be one
+ * every object inherits, like `toString`, so only the scope's own count.
+ *
+ * @type (dynamicAnchors: Record<string, Handle> | undefined, name: string) => Handle | undefined
+ */
+export const dynamicAnchorIn = (dynamicAnchors, name) => {
+  return dynamicAnchors !== undefined && Object.hasOwn(dynamicAnchors, name) ? dynamicAnchors[name] : undefined;
 };
 
 /** @type (select: Selector) => (name: string) => boolean */

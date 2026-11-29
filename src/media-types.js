@@ -101,12 +101,7 @@ const addDefinition = (table, definition) => {
 
 /** @type <D extends { uri: string }>(table: Record<string, D>, definitions: Record<string, D | string>) => Record<string, string> */
 const addDefinitions = (table, definitions) => {
-  /** @type Record<string, string> */
-  const uris = {};
-  for (const name in definitions) {
-    uris[name] = addDefinition(table, definitions[name]);
-  }
-  return uris;
+  return Object.fromEntries(Object.keys(definitions).map((name) => [name, addDefinition(table, definitions[name])]));
 };
 
 /** @type (tables: Tables, vocabulary: VocabularyConfig) => Vocabulary */
