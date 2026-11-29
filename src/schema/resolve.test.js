@@ -905,6 +905,57 @@ describe("jsonSchemaResolve", () => {
         expect(causes(file.messages[0])).to.contain("depend on each other");
       });
 
+      test("a schema and a meta-schema with a resource in its dialect", { timeout: 2000 }, async () => {
+        const vocabulary = { "https://example.com/vocab/core": true };
+        const schemaUri = "test:/in-m";
+        const metaUri = serve("m", { $schema: dialectUri, $vocabulary: vocabulary, $defs: { x: { $id: "test:/x", $schema: schemaUri } } });
+        serve("in-m", { $schema: metaUri });
+        const { file } = await resolve(jsonSchema, `{ "$schema": "${metaUri}" }`, { uri: schemaUri });
+
+        expect(ruleIds(file)).to.eql(["unknown-dialect"]);
+        expect(causes(file.messages[0])).to.contain("depend on each other");
+      });
+
+      test("a schema with a resource whose meta-schema is in the schema's dialect", { timeout: 2000 }, async () => {
+        const schemaUri = "test:/with-n";
+        const metaUri = serve("n", { $schema: schemaUri, $vocabulary: { "https://example.com/vocab/core": true } });
+        const schema = { $schema: dialectUri, $defs: { x: { $id: "test:/y", $schema: metaUri } } };
+        serve("with-n", schema);
+        const { file } = await resolve(jsonSchema, JSON.stringify(schema), { uri: schemaUri });
+
+        expect(ruleIds(file)).to.eql(["unknown-dialect"]);
+        expect(causes(file.messages[0])).to.contain("depend on each other");
+      });
+
+      test("a resource in the dialect of the document it's in", { timeout: 2000 }, async () => {
+        const schemaUri = "test:/own";
+        const schema = { $schema: dialectUri, $vocabulary: { "https://example.com/vocab/core": true }, $defs: { x: { $id: "test:/z", $schema: schemaUri } } };
+        serve("own", schema);
+        const { file } = await resolve(jsonSchema, JSON.stringify(schema), { uri: schemaUri });
+
+        expect(ruleIds(file)).to.eql(["unknown-dialect"]);
+        expect(file.messages[0].reason).to.contain("describes itself");
+      });
+
+      test("a self-describing meta-schema that's redirected to", { timeout: 2000 }, async () => {
+        const uri = redirect("moved-self", "test:/v2/self");
+        serve("v2/self", { $schema: uri, $vocabulary: { "https://example.com/vocab/core": true } });
+        const { file } = await resolve(jsonSchema, `{ "$schema": "${uri}" }`);
+
+        expect(ruleIds(file)).to.eql(["unknown-dialect"]);
+        expect(causes(file.messages[0])).to.contain("describes itself");
+      });
+
+      test("meta-schemas that depend on each other, one redirected to", { timeout: 2000 }, async () => {
+        const aUri = redirect("moved-a", "test:/v2/a");
+        serve("v2/a", { $schema: "test:/of-moved-a", $vocabulary: { "https://example.com/vocab/core": true } });
+        serve("of-moved-a", { $schema: aUri, $vocabulary: { "https://example.com/vocab/core": true } });
+        const { file } = await resolve(jsonSchema, `{ "$schema": "${aUri}" }`);
+
+        expect(ruleIds(file)).to.eql(["unknown-dialect"]);
+        expect(causes(file.messages[0])).to.contain("depend on each other");
+      });
+
       test("a meta-schema without $vocabulary", async () => {
         const uri = serve("none", { $schema: dialectUri });
         const { file } = await resolve(jsonSchema, `{ "$schema": "${uri}" }`);
@@ -1309,6 +1360,7 @@ const strictDialect = {
 const testJsonSchema = ({ dialects = [], keywords = [], extension, config } = {}) => {
   const jsonSchema = jsonSchemaConfig({
     allowRetrieval: [pathToFileURL(join(tmpdir(), "/")).href, "test:/"],
+    redirectSchemes: ["test:"],
     ...config,
     dialects: [extension ? extendDialect(testDialect, extension) : testDialect, legacyDialect, strictDialect, ...dialects],
     keywords: [...testKeywords, ...keywords],
@@ -1317,7 +1369,7 @@ const testJsonSchema = ({ dialects = [], keywords = [], extension, config } = {}
   return jsonSchema;
 };
 
-/** What the `test:` scheme serves: a body and its media type for each URI */
+/** What the `test:` scheme serves: a body and its media type for each URI, or where it redirects to */
 const served = new Map();
 
 /** @type (name: string, json: unknown, contentType?: string) => string */
@@ -1327,17 +1379,25 @@ const serve = (name, json, contentType = "application/schema+json") => {
   return uri;
 };
 
+/** @type (name: string, location: string) => string */
+const redirect = (name, location) => {
+  const uri = `test:/${name}`;
+  served.set(uri, location);
+  return uri;
+};
+
 /** @type (request: Request) => Promise<Response> */
 const respond = async ({ url: uri }) => {
   const resource = served.get(uri);
   if (resource === undefined) {
     return new Response(null, { status: 404 });
   }
+  if (typeof resource === "string") {
+    return new Response(null, { status: 301, headers: { Location: resource } });
+  }
 
   const [body, contentType] = resource;
-  const response = new Response(body, { headers: { "Content-Type": contentType } });
-  Object.defineProperty(response, "url", { value: uri });
-  return response;
+  return new Response(body, { headers: { "Content-Type": contentType } });
 };
 
 /**

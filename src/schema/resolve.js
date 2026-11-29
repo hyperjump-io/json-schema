@@ -49,7 +49,7 @@ import { getDialect } from "../session.js";
 
 /** @type typeof API.resolveSchema */
 export const resolveSchema = async (tree, options) => {
-  const resolver = new Resolver(options.session, tree, toId(options.uri));
+  const resolver = new Resolver(options.session, tree, toId(options.uri), {}, options.redirectedFrom);
   return resolver.resolve(/** @type TreeNode | undefined */ (tree.children[0]), options.dialectUri);
 };
 
@@ -113,15 +113,26 @@ class Resolver {
   #documentUri;
 
   /**
+   * Every URI the document was reached by: the one it was retrieved from,
+   * and the ones that redirected to it
+   *
+   * @type Id[]
+   */
+  #reachedBy;
+
+  /**
    * @param {Hyperjump<JsonSchemaConfig>} session
    * @param {Pick<JsonDocumentNode, "status" | "comments">} tree
    * @param {Id} uri
    * @param {Record<string, JsonSchemaDocumentNode>} [embedded] - The
    * document's resources, when a schema is resolved in a document made
    * elsewhere
+   * @param {string[]} [redirectedFrom] - The URIs that redirected to the
+   * document
    */
-  constructor(session, tree, uri, embedded = {}) {
+  constructor(session, tree, uri, embedded = {}, redirectedFrom = []) {
     this.#documentUri = uri;
+    this.#reachedBy = [uri, ...redirectedFrom.map(toId)];
     this.#session = session;
     this.#messages = [];
     this.#tree = tree;
@@ -593,7 +604,7 @@ class Resolver {
   /** @type (uri: string, node: Node) => Promise<Dialect | undefined> */
   async #getDialect(uri, node) {
     try {
-      return await getDialect(this.#session, uri, { referencedFrom: this.#documentUri });
+      return await getDialect(this.#session, uri, { referencedFrom: this.#reachedBy });
     } catch (error) {
       if (error instanceof InvalidIriError) {
         this.#invalidIri(`'${uri}' isn't a valid URI: ${iriProblem(error)}`, node, "unknown-dialect", error);
@@ -610,13 +621,14 @@ class Resolver {
    * A meta-schema that describes itself, such as the 2020-12 meta-schema,
    * names its own URI in `$schema`. Its dialect can't be retrieved because
    * that's the document being resolved. This uses the document's URI rather
-   * than its `$id` because the dialect is needed to find the `$id`.
+   * than its `$id` because the dialect is needed to find the `$id`. A URI
+   * that redirected to the document finds it too.
    *
    * @type (dialectUri: string) => boolean
    */
   #isSelfDescribing(dialectUri) {
     try {
-      return toId(dialectUri) === this.#documentUri;
+      return this.#reachedBy.includes(toId(dialectUri));
     } catch (_error) {
       return false;
     }

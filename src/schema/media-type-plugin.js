@@ -1,3 +1,4 @@
+import { responseMeta } from "@hyperjump/browser";
 import { toAbsoluteIri, urlToIri } from "@hyperjump/uri";
 import { parse as parseContentType } from "content-type";
 import { resolveSchemaText } from "./resolve-text.js";
@@ -25,9 +26,20 @@ export const schemaMediaType = Object.freeze({
     const uri = toAbsoluteIri(urlToIri(new URL(response.url)));
     const { schema, profile } = contentTypeParameters(response);
     const dialectUri = schema ?? profile ?? defaultDialectFor(/** @type any */ (session), response.url);
-    return /** @type API.JsonSchemaMediaTypeDocument */ (await resolveSchemaText(await response.text(), /** @type any */ (session), uri, dialectUri));
+    return /** @type API.JsonSchemaMediaTypeDocument */ (await resolveSchemaText(await response.text(), /** @type any */ (session), uri, dialectUri, undefined, redirectedFrom(response)));
   }
 });
+
+/**
+ * The URLs that redirected to a response, as IRIs. The last URL a request
+ * went through is the response's.
+ *
+ * @type (response: Response) => string[]
+ */
+export const redirectedFrom = (response) => {
+  const redirects = responseMeta(response).redirects ?? [];
+  return redirects.slice(0, -1).map((url) => toAbsoluteIri(urlToIri(new URL(url))));
+};
 
 /**
  * The parameters of a response's `Content-Type`. A file's response doesn't

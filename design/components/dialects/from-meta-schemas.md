@@ -18,21 +18,29 @@
   that's where the URI it was asked for is known. A dialect that's already
   defined isn't replaced.
 - A self-describing meta-schema (its `$schema` is the URI it was retrieved
-  from) can't define its own dialect, because the dialect is needed to find
-  out what it defines. Its dialect has to be in the config, as the built-in
-  2019-09 and 2020-12 are. Custom meta-schemas normally use `$schema` for one of
-  those, so they still define their dialects. Meta-schemas that depend on
-  each other are detected with `getDialect`'s `referencedFrom` option instead
-  of waiting forever.
+  from, or one that redirected to it) can't define its own dialect, because
+  the dialect is needed to find out what it defines. Its dialect has to be
+  in the config, as the built-in 2019-09 and 2020-12 are. Custom
+  meta-schemas normally use `$schema` for one of those, so they still
+  define their dialects.
+- A document that needs a dialect waits for it, and a dialect waits for
+  the document at its URI, which is its meta-schema. `getDialect` records
+  which dialects each document is waiting on, by the document's URI
+  (`referencedFrom`), for as long as it waits. A dialect that's waiting
+  on the document that asks for it is an error instead of waiting forever:
+  meta-schemas that depend on each other, a meta-schema with an embedded
+  resource in the dialect of a schema that's waiting on it, or a document
+  with an embedded resource in the document's own dialect.
+  - Every document's waits are recorded, not only a meta-schema's. A
+    schema that's being retrieved is the document a dialect with its URI
+    would be loaded from.
+  - A redirect gives a document more than one URI. The media type plugins
+    give the resolver the URIs that redirected to the response
+    (`responseMeta(response).redirects`), and it asks with all of them.
 
 ## Known limitations
 
-- Meta-schemas that depend on each other hang instead of being an error
-  if they're retrieved through a redirect. The cycle is detected with the
-  resolver's `referencedFrom`, which is the meta-schema's document URI,
-  but dialects being loaded are recorded by the URI they were requested
-  by. After a redirect, those differ. Fixing it needs browser to give a
-  media type plugin the URI that was requested along with the response.
 - A self-describing meta-schema's dialect has to be added. One retrieved
-  from a URI other than its `$schema` isn't recognized as self-describing,
-  so its dialect is looked up like any other.
+  from a URI other than its `$schema`, which didn't redirect to it, isn't
+  recognized as self-describing, so its dialect is looked up like any
+  other.

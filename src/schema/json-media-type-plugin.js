@@ -2,7 +2,7 @@ import { jsonMediaType, mediaTypeForContentType } from "@hyperjump/browser";
 import { normalizeIri, toAbsoluteIri, urlToIri } from "@hyperjump/uri";
 import { resolveId } from "../identifiers.js";
 import { resolveSchemaText } from "./resolve-text.js";
-import { contentTypeParameters } from "./media-type-plugin.js";
+import { contentTypeParameters, redirectedFrom } from "./media-type-plugin.js";
 import { getDialect, hasDialect } from "../session.js";
 import { definitionsIn } from "../definition-of.js";
 import { defaultDialectFor } from "../default-dialects.js";
@@ -38,12 +38,12 @@ export const jsonOrSchemaMediaType = Object.freeze({
       }
       const defaultDialect = await keyDialect(text, response.url, session);
       if (defaultDialect !== undefined) {
-        return /** @type JsonSchemaMediaTypeDocument */ (await resolveSchemaText(text, defaultDialect.session, uri, defaultDialect.uri));
+        return /** @type JsonSchemaMediaTypeDocument */ (await resolveSchemaText(text, defaultDialect.session, uri, defaultDialect.uri, undefined, redirectedFrom(response)));
       }
       return jsonMediaType.parse(source);
     }
 
-    return /** @type JsonSchemaMediaTypeDocument */ (await resolveSchemaText(text, dialectUri.session, uri, contentTypeParameters(response).schema));
+    return /** @type JsonSchemaMediaTypeDocument */ (await resolveSchemaText(text, dialectUri.session, uri, contentTypeParameters(response).schema, undefined, redirectedFrom(response)));
   }
 });
 

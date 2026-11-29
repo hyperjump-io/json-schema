@@ -88,12 +88,12 @@ export const getDialect: (session: Hyperjump<JsonSchemaConfig>, uri: string, opt
 
 export type GetDialectOptions = {
   /**
-   * The URI of the document that needs the dialect. When that document is a
-   * meta-schema that's being retrieved to build a dialect, this is used to
-   * detect meta-schemas that depend on each other, which would otherwise
+   * The URI of the document that needs the dialect, or every URI it was
+   * reached by, if a redirect led to it. It's used to detect a dialect
+   * whose meta-schema needs that document's dialect, which would otherwise
    * wait for each other forever.
    */
-  referencedFrom?: string;
+  referencedFrom?: string | string[];
 };
 
 // What follows is used by the library. It isn't exported from the package.

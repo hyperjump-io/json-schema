@@ -17,13 +17,14 @@ import { noUrl } from "../identifiers.js";
  * Parse and resolve a schema document, for a schema that's retrieved or in a
  * registry. A syntax error the parser recovers from doesn't stop it, so
  * every problem in the document is found. A registry entry's `origin` is on
- * the document and its problems.
+ * the document and its problems. `redirectedFrom` are the URIs that
+ * redirected to a schema that's retrieved.
  *
- * @type (text: string, session: Hyperjump<JsonSchemaConfig>, uri: AbsoluteIri, dialectUri: string | undefined, origin?: string) => Promise<JsonSchemaDocumentNode>
+ * @type (text: string, session: Hyperjump<JsonSchemaConfig>, uri: AbsoluteIri, dialectUri: string | undefined, origin?: string, redirectedFrom?: string[]) => Promise<JsonSchemaDocumentNode>
  * @throws SchemaError if the document has any problem, because a schema with
  * problems can't be used reliably
  */
-export const resolveSchemaText = async (text, session, uri, dialectUri, origin) => {
+export const resolveSchemaText = async (text, session, uri, dialectUri, origin, redirectedFrom) => {
   const { document, errors } = fromJson(text, noUrl);
 
   /** @type SchemaMessage[] */
@@ -38,7 +39,7 @@ export const resolveSchemaText = async (text, session, uri, dialectUri, origin) 
 
   // A syntax error the parser can't recover from leaves nothing to resolve
   const tree = document.status === "failure" ? undefined : document;
-  return resolveTree(tree, messages, session, uri, dialectUri, origin);
+  return resolveTree(tree, messages, session, uri, dialectUri, origin, redirectedFrom);
 };
 
 /**
@@ -54,10 +55,10 @@ export const resolveSchemaValue = async (value, session, uri, dialectUri, origin
   return resolveTree(tree, [], session, uri, dialectUri, origin);
 };
 
-/** @type (tree: JsonDocumentNode | undefined, messages: SchemaMessage[], session: Hyperjump<JsonSchemaConfig>, uri: AbsoluteIri, dialectUri: string | undefined, origin?: string) => Promise<JsonSchemaDocumentNode> */
-const resolveTree = async (tree, messages, session, uri, dialectUri, origin) => {
+/** @type (tree: JsonDocumentNode | undefined, messages: SchemaMessage[], session: Hyperjump<JsonSchemaConfig>, uri: AbsoluteIri, dialectUri: string | undefined, origin?: string, redirectedFrom?: string[]) => Promise<JsonSchemaDocumentNode> */
+const resolveTree = async (tree, messages, session, uri, dialectUri, origin, redirectedFrom) => {
   if (tree !== undefined) {
-    const resolved = await resolveSchema(tree, { session, uri, dialectUri });
+    const resolved = await resolveSchema(tree, { session, uri, dialectUri, redirectedFrom });
     messages.push(...resolved.messages);
 
     if (messages.length === 0) {

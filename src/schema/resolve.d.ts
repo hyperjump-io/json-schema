@@ -35,7 +35,16 @@ export type JsonSchemaResolveOptions = {
  * retrieved from its meta-schema. It doesn't validate the document against
  * its meta-schema.
  */
-export const resolveSchema: (tree: JsonDocumentNode, options: JsonSchemaResolveOptions & { uri: string }) => Promise<{
+export const resolveSchema: (tree: JsonDocumentNode, options: JsonSchemaResolveOptions & {
+  /** The URI the document was retrieved from */
+  uri: string;
+
+  /**
+   * The URIs that redirected to the document, if any did. A `$schema` that
+   * names one of them is the document describing itself.
+   */
+  redirectedFrom?: string[];
+}) => Promise<{
   document: JsonSchemaDocumentNode;
   messages: SchemaMessage[];
 }>;

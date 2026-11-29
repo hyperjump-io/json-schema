@@ -20,13 +20,13 @@ import { withValidateFormats } from "./dialects/extend-dialect.js";
  * - `dialects` are the dialects built from meta-schemas in this session.
  * - `pendingDialects` are the dialects whose meta-schemas are being
  *   retrieved.
- * - `loading` maps the dialects whose meta-schemas are being retrieved to
- *   the dialects their meta-schemas are waiting on.
+ * - `waiting` maps the documents that are waiting on a dialect to the
+ *   dialects they're waiting on.
  *
  * @typedef {{
  *   dialects: Record<string, Dialect>,
  *   pendingDialects: Record<string, Promise<Dialect>>,
- *   loading: Map<Id, Set<Id>>
+ *   waiting: Map<Id, Set<Id>>
  * }} Schemas
  */
 
@@ -37,7 +37,7 @@ const schemasKey = {};
 const schemasOf = (session) => session.state(schemasKey, () => ({
   dialects: {},
   pendingDialects: {},
-  loading: new Map()
+  waiting: new Map()
 }));
 
 export { browse } from "@hyperjump/browser";
@@ -57,47 +57,56 @@ export const getDialect = async (session, dialectUri, options = {}) => {
     return dialect;
   }
 
-  if (options.referencedFrom !== undefined) {
-    waitOn(session, toId(options.referencedFrom), uri);
+  const { pendingDialects, waiting } = schemasOf(session);
+  const referencedFrom = [options.referencedFrom ?? []].flat().map(toId);
+  for (const from of referencedFrom) {
+    if (from === uri) {
+      throw Error(`The '${relativeFileUrl(uri)}' meta-schema describes itself, so its dialect has to be in the 'dialects' option of jsonSchemaConfig.`);
+    }
+    if (isWaitingOn(waiting, uri, from)) {
+      throw Error(`The meta-schemas for the '${relativeFileUrl(from)}' and '${relativeFileUrl(uri)}' dialects depend on each other`);
+    }
   }
 
-  const { pendingDialects } = schemasOf(session);
   pendingDialects[uri] ??= loadDialect(session, uri).finally(() => {
     delete pendingDialects[uri];
   });
 
-  return pendingDialects[uri];
+  // The documents that asked wait on the dialect until it's loaded
+  const waits = referencedFrom.filter((from) => !waiting.get(from)?.has(uri));
+  for (const from of waits) {
+    waiting.set(from, (waiting.get(from) ?? new Set()).add(uri));
+  }
+  try {
+    return await pendingDialects[uri];
+  } finally {
+    for (const from of waits) {
+      const waitingOn = /** @type Set<Id> */ (waiting.get(from));
+      waitingOn.delete(uri);
+      if (waitingOn.size === 0) {
+        waiting.delete(from);
+      }
+    }
+  }
 };
 
 /**
- * If the reference is from a meta-schema that's being retrieved to build a
- * dialect, that dialect is waiting on the one it asked for. If that one is
- * waiting on this one, neither will ever finish.
+ * Whether the document at `uri` is waiting on the `target` dialect, itself
+ * or through the dialects it waits on. A dialect is loaded from the
+ * document at its URI, so it waits on what that document waits on. If the
+ * document that needs a dialect is one that dialect is waiting on, neither
+ * would ever finish.
  *
- * @type (session: Hyperjump<JsonSchemaConfig>, referencedFrom: Id, uri: Id) => void
+ * @type (waiting: Map<Id, Set<Id>>, uri: Id, target: Id, visited?: Set<Id>) => boolean
  */
-const waitOn = (session, referencedFrom, uri) => {
-  const { loading } = schemasOf(session);
-  const waitingOn = loading.get(referencedFrom);
-  if (!waitingOn) {
-    return;
-  }
-
-  if (isWaitingOn(loading, uri, referencedFrom)) {
-    throw Error(`The meta-schemas for the '${relativeFileUrl(referencedFrom)}' and '${relativeFileUrl(uri)}' dialects depend on each other`);
-  }
-  waitingOn.add(uri);
-};
-
-/** @type (loading: Map<Id, Set<Id>>, uri: Id, target: Id, visited?: Set<Id>) => boolean */
-const isWaitingOn = (loading, uri, target, visited = new Set()) => {
+const isWaitingOn = (waiting, uri, target, visited = new Set()) => {
   if (uri === target) {
     return true;
   }
 
   visited.add(uri);
-  for (const next of loading.get(uri) ?? []) {
-    if (!visited.has(next) && isWaitingOn(loading, next, target, visited)) {
+  for (const next of waiting.get(uri) ?? []) {
+    if (!visited.has(next) && isWaitingOn(waiting, next, target, visited)) {
       return true;
     }
   }
@@ -107,30 +116,25 @@ const isWaitingOn = (loading, uri, target, visited = new Set()) => {
 
 /** @type (session: Hyperjump<JsonSchemaConfig>, uri: Id) => Promise<Dialect> */
 const loadDialect = async (session, uri) => {
-  const { loading, dialects } = schemasOf(session);
-  loading.set(uri, new Set());
+  const { dialects } = schemasOf(session);
+  let metaSchema;
   try {
-    let metaSchema;
-    try {
-      metaSchema = (await browse(session, uri, { reference: "manual" })).document;
-    } catch (error) {
-      throw Error(`Unable to retrieve the meta-schema for the '${relativeFileUrl(uri)}' dialect`, { cause: error });
-    }
-
-    if (!isSchemaDocument(metaSchema)) {
-      throw Error(`The meta-schema for the '${relativeFileUrl(uri)}' dialect isn't a schema. It needs to be retrieved as 'application/schema+json' or from a '.schema.json' file.`);
-    }
-
-    const { definedDialect } = metaSchema;
-    if (!definedDialect) {
-      throw Error(`The meta-schema for the '${relativeFileUrl(uri)}' dialect doesn't define a dialect (with '$vocabulary', for example). Add it to the 'dialects' option of jsonSchemaConfig.`);
-    }
-
-    // The dialect is identified by whichever URI found the meta-schema
-    const dialect = withValidateFormats({ ...definedDialect, uri }, definitionsOf(session.config));
-    dialects[uri] = dialect;
-    return dialect;
-  } finally {
-    loading.delete(uri);
+    metaSchema = (await browse(session, uri, { reference: "manual" })).document;
+  } catch (error) {
+    throw Error(`Unable to retrieve the meta-schema for the '${relativeFileUrl(uri)}' dialect`, { cause: error });
   }
+
+  if (!isSchemaDocument(metaSchema)) {
+    throw Error(`The meta-schema for the '${relativeFileUrl(uri)}' dialect isn't a schema. It needs to be retrieved as 'application/schema+json' or from a '.schema.json' file.`);
+  }
+
+  const { definedDialect } = metaSchema;
+  if (!definedDialect) {
+    throw Error(`The meta-schema for the '${relativeFileUrl(uri)}' dialect doesn't define a dialect (with '$vocabulary', for example). Add it to the 'dialects' option of jsonSchemaConfig.`);
+  }
+
+  // The dialect is identified by whichever URI found the meta-schema
+  const dialect = withValidateFormats({ ...definedDialect, uri }, definitionsOf(session.config));
+  dialects[uri] = dialect;
+  return dialect;
 };

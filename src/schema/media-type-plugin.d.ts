@@ -30,3 +30,6 @@ export const schemaMediaType: Readonly<MediaTypePlugin<JsonSchemaMediaTypeDocume
 
 // Used by the library. It isn't exported from the package.
 export const contentTypeParameters: (response: Response) => Record<string, string | undefined>;
+
+/** The URLs that redirected to a response, as IRIs */
+export const redirectedFrom: (response: Response) => string[];
