@@ -160,6 +160,21 @@ export const fast = (definitions, kernel) => {
         return every(expression.keywords.map((group) => build(group.expression)));
       case "any": {
         const of = expression.of.map(build);
+        if (expression.of.some(readsMarks)) {
+          // One that reads marks starts with what's marked so far
+          const reads = expression.of.map(readsMarks);
+          return (instance, marks) => {
+            let valid = false;
+            for (let index = 0; index < of.length; index++) {
+              const own = startMarks(reads[index], marks);
+              if (of[index](instance, own)) {
+                valid = true;
+                addAll(marks, own);
+              }
+            }
+            return valid;
+          };
+        }
         return (instance, marks) => {
           if (marks === undefined) {
             for (let index = 0; index < of.length; index++) {
@@ -184,6 +199,27 @@ export const fast = (definitions, kernel) => {
       }
       case "one": {
         const of = expression.of.map(build);
+        if (expression.of.some(readsMarks)) {
+          const reads = expression.of.map(readsMarks);
+          return (instance, marks) => {
+            /** @type Set<string | number> | undefined */
+            let passed;
+            let count = 0;
+            for (let index = 0; index < of.length; index++) {
+              const own = startMarks(reads[index], marks);
+              if (of[index](instance, own)) {
+                if (++count > 1) {
+                  return false;
+                }
+                passed = own;
+              }
+            }
+            if (count === 1 && passed !== undefined) {
+              addAll(marks, passed);
+            }
+            return count === 1;
+          };
+        }
         return (instance, marks) => {
           /** @type Set<string | number> | undefined */
           let passed;
@@ -205,7 +241,10 @@ export const fast = (definitions, kernel) => {
       }
       case "not": {
         const of = build(expression.of);
-        return (instance) => !of(instance, undefined);
+        // What it marks isn't kept, but what reads marks needs them
+        return readsMarks(expression.of)
+          ? (instance, marks) => !of(instance, new Set(marks))
+          : (instance) => !of(instance, undefined);
       }
       case "typeSwitch":
         return buildTypeSwitch(expression);
@@ -216,6 +255,22 @@ export const fast = (definitions, kernel) => {
       case "cases": {
         const cases = expression.cases.map(([condition, then]) => /** @type const */ ([build(condition), then && build(then)]));
         const otherwise = expression.otherwise && build(expression.otherwise);
+
+        if (expression.cases.some(([condition]) => readsMarks(condition))) {
+          // A condition that reads marks starts with what's marked so far
+          const reads = expression.cases.map(([condition]) => readsMarks(condition));
+          return (instance, marks) => {
+            for (let index = 0; index < cases.length; index++) {
+              const [condition, then] = cases[index];
+              const own = startMarks(reads[index], marks);
+              if (condition(instance, own)) {
+                addAll(marks, own);
+                return then === null || then(instance, marks);
+              }
+            }
+            return otherwise === null || otherwise(instance, marks);
+          };
+        }
 
         // An `if` with `then` and `else` is one case, and each `else` that's
         // an `if` is a schema of its own, so most are. Without the loop, and
@@ -621,16 +676,16 @@ export const fast = (definitions, kernel) => {
     const subschema = (of) => {
       const onInstance = build(of);
       const onChild = child(of);
+      const reads = readsMarks(of);
       return (instance, segment) => {
         // Marks on a child are the child's. On the same instance, they're
         // kept only if the schema passes.
         if (segment !== undefined) {
           return onChild(instance, undefined);
         } else if (current === undefined) {
-          return onInstance(instance, undefined);
+          return onInstance(instance, reads ? new Set() : undefined);
         }
-        /** @type Set<string | number> */
-        const own = new Set();
+        const own = startMarks(reads, current);
         const valid = onInstance(instance, own);
         if (valid) {
           addAll(current, own);
@@ -1270,6 +1325,15 @@ export const addDynamicAnchors = (resourceAnchors, dynamicAnchors) => {
 
   return dynamicAnchors;
 };
+
+/**
+ * The marks a subexpression that's kept only if it passes is evaluated
+ * with, where one of them reads marks: a copy of what's marked so far for
+ * one that reads them, and an empty set for the rest
+ *
+ * @type (reads: boolean, marks: Set<string | number> | undefined) => Set<string | number>
+ */
+const startMarks = (reads, marks) => reads ? new Set(marks) : new Set();
 
 /**
  * The schema a dynamic anchor in the dynamic scope names. A name can be one

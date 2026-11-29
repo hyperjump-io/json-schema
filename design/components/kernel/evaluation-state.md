@@ -48,6 +48,14 @@ copy of what's marked so far. Copying for every group was 6–9% of
 evaluating OpenAPI 3.1 documents with plugins
 ([Evaluating ASTs](../../benchmarks/kernel-in-src/evaluating-asts.md)).
 
+That holds wherever an expression's marks are kept only if it passes:
+the expressions of `any` and `one`, a condition of `cases`, and a schema
+an `opaque` operation applies. `not` keeps no marks, but what it applies
+can read them, so it gets a copy too, which is thrown away. No built-in
+keyword lowers to a reader anywhere but as a whole group, so
+`src/kernel/marks.test.js` evaluates kernels a custom keyword could lower
+to, with each evaluator.
+
 Because only passing expressions keep marks, an evaluator can always stop
 at a failure. Without plugins or annotations, `any` stops at the first that
 passes unless its marks are read, `one` at the second, and `contains` at

@@ -809,7 +809,10 @@ export const instrumented = (definitions, kernel, options) => {
       }
       case "not": {
         const of = build(expression.of, info);
-        return (instance) => !of(instance, undefined);
+        // What it marks isn't kept, but what reads marks needs them
+        return readsMarks(expression.of)
+          ? (instance, marks) => !of(instance, new Set(marks))
+          : (instance) => !of(instance, undefined);
       }
       // An instance that couldn't be parsed passes
       case "typeSwitch": {
