@@ -1,8 +1,9 @@
 import { browse } from "@hyperjump/browser";
 import { toAbsoluteIri } from "@hyperjump/uri";
+import { isSchemaDocument } from "./schema/schema-nodes.js";
 
 /**
- * @import { Hyperjump, JsonErrorNode, Target } from "@hyperjump/browser"
+ * @import { Hyperjump, JsonErrorNode } from "@hyperjump/browser"
  * @import { NormalizedIri } from "@hyperjump/uri"
  * @import { JsonSchemaConfig } from "./json-schema.d.ts"
  * @import { JsonSchemaDocumentNode, JsonSchemaTolerantNode } from "./schema/schema-ast.d.ts"
@@ -51,15 +52,23 @@ export const loadAhead = (session, follows = () => true) => {
       }
       loading.add(uri);
 
-      // Each one adds what it loads ahead before it settles
+      // Each one adds what it loads ahead before it settles. A failure is
+      // handled here, so it isn't an unhandled rejection while the
+      // operation waits for something else. Following the reference
+      // browses it again and gets the failure. Only a schema's references
+      // are loaded ahead.
       pending.push(browse(session, uri, { referencedFrom: document, reference: "manual", priority: "low" })
-        .then((target) => from(/** @type Target<JsonSchemaDocumentNode> */ (target).document)));
+        .then(({ document }) => {
+          if (isSchemaDocument(document)) {
+            from(document);
+          }
+        }, () => {}));
     }
   };
 
   const settled = async () => {
     for (let batch = pending.splice(0); batch.length > 0; batch = pending.splice(0)) {
-      await Promise.allSettled(batch);
+      await Promise.all(batch);
     }
   };
 

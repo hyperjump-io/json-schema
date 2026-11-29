@@ -49,7 +49,9 @@ There are two phases:
      A reference that isn't to a schema (`toSchema: false` in the
      [schema AST](../../specs/schema-ast.md)) isn't loaded ahead, because
      compiling never follows one. Lint finds what it refers to one at a
-     time.
+     time. Only a schema document's references are loaded ahead. What a
+     reference finds in a document that isn't a schema is retrieved when
+     the reference is followed.
      When a document is first reached, the documents its references
      find, and the ones theirs find, are browsed at `low` priority. A
      reference is still followed when it's reached, and waits for it.

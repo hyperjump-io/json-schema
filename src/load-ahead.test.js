@@ -14,10 +14,11 @@ import { otherReferencesMediaType } from "./schema/test-other-references.js";
 /**
  * A server of schemas that each take a moment to arrive. It counts how
  * many requests are being answered at once, and which have been answered.
+ * `slow` are the paths that take longer than the rest.
  *
- * @type (schemas: Record<string, Json>) => { config: ReturnType<typeof jsonSchemaConfig>, mostAtOnce: () => number, answered: Set<string> }
+ * @type (schemas: Record<string, Json>, slow?: string[]) => { config: ReturnType<typeof jsonSchemaConfig>, mostAtOnce: () => number, answered: Set<string> }
  */
-const slowServer = (schemas) => {
+const slowServer = (schemas, slow = []) => {
   let atOnce = 0;
   let mostAtOnce = 0;
   /** @type Set<string> */
@@ -26,7 +27,7 @@ const slowServer = (schemas) => {
     const { pathname } = new URL(request.url);
     atOnce++;
     mostAtOnce = Math.max(mostAtOnce, atOnce);
-    await new Promise((resolve) => setTimeout(resolve, 5));
+    await new Promise((resolve) => setTimeout(resolve, slow.includes(pathname) ? 50 : 5));
     atOnce--;
     answered.add(pathname);
     if (!(pathname in schemas)) {
@@ -80,6 +81,15 @@ describe("Loading references ahead", () => {
     const server = slowServer({
       "/main": { $schema: v1DialectUri, type: "string", $defs: { unused: { $ref: "/missing" } } }
     });
+    await expect(compile(server.config, "https://slow.test/main")).resolves.toBeDefined();
+    expect(server.answered.has("/missing")).to.equal(true);
+  });
+
+  test("a reference that fails while compiling waits for another isn't an error", async () => {
+    const server = slowServer({
+      "/main": { $schema: v1DialectUri, $ref: "/a", $defs: { unused: { $ref: "/missing" } } },
+      "/a": string
+    }, ["/a"]);
     await expect(compile(server.config, "https://slow.test/main")).resolves.toBeDefined();
     expect(server.answered.has("/missing")).to.equal(true);
   });
