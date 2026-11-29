@@ -68,6 +68,16 @@ returns accepts the type that matches its `input`.
 This is the default. Use it for data you already have as a value, like the
 result of `JSON.parse` or an object your code built. It's the fastest.
 
+The value has to be JSON. TypeScript lets some values through that aren't:
+an object typed `{ name?: string }` can have `name: undefined`. A property
+like that counts as there, so `required` and `minProperties` see it, and
+`undefined` isn't any type, so it fails `type`. That's the same however
+you validate. It's not what `JSON.stringify` does, which leaves the
+property out. Annotating a value with `undefined` in it throws a
+`TypeError`. Other values that aren't JSON, like `NaN`, a `Date`, a hole
+in an array, or an object with inherited properties, aren't supported, and
+what happens with one can depend on the options.
+
 ### JSON text
 
 Use this for data that's still JSON text, such as a file or a request body.

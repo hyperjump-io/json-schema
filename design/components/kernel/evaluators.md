@@ -73,6 +73,21 @@
   properties. Bits count a name the JSON text has twice once
   ([Object loops](../../benchmarks/kernel-in-src/object-loops.md)).
   An evaluator never sees a name twice now, because of what follows.
+- **`undefined` in a value has no type, and a property with it is there.**
+  It isn't JSON, but TypeScript lets an optional property have it, so
+  values have it. The evaluators disagreed: `fast.js` took it for an
+  object in a type mask and for nothing where one type is tested, and
+  `instrumented.js` took a property with it to be absent where it reads
+  one by name. `typeIndex` gives it an index no type has, a type switch
+  takes its `otherwise`, and `instrumented.js` asks the object whether it
+  has the property when the value it got is `undefined`, which costs
+  nothing for JSON.
+  - Rejected: a property with `undefined` being absent, which is what
+    `JSON.stringify` does. Skipping it in three of `fast.js`'s property
+    loops made validating `package.json` files take 1.02–1.035 times as
+    long, and there are about twenty places.
+  - Annotating makes an AST, which is of JSON, so it throws a `TypeError`
+    that says so. Other values that aren't JSON aren't supported.
 - **A name an object has more than once is its last property with it**
   (`withLastNames` in `src/kernel/last-names.js`), which is what
   `JSON.parse` keeps. The instance operations each read a JSON AST their

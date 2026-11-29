@@ -601,7 +601,8 @@ export const fast = (definitions, kernel) => {
    */
   const buildTypeSwitch = ({ cases, otherwise }) => {
     const branch = branchBuilder();
-    const branches = typeIndexes.map((type) => branch(cases[type] ?? otherwise));
+    // The last one is for a value that isn't JSON, which has no type
+    const branches = [...typeIndexes.map((type) => branch(cases[type] ?? otherwise)), branch(otherwise)];
     return (instance, marks) => branches[typeIndex(instance)](instance, marks);
   };
 
@@ -1635,6 +1636,11 @@ const typeIndex = (instance) => {
       return 2;
     case "string":
       return 3;
+    // `undefined` isn't JSON. An object's property can have it, like an
+    // optional one in TypeScript. It has an index no type has, so it
+    // isn't any type, as in `instrumented.js`.
+    case "undefined":
+      return 6;
     default:
       return instance === null ? 0 : Array.isArray(instance) ? 4 : 5;
   }

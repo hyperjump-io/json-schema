@@ -262,6 +262,44 @@ describe("jsonSchemaMediaTypes", () => {
     });
   });
 
+  // `undefined` isn't JSON, but a value can have it, like an optional
+  // property in TypeScript. Every way of validating says the same about it.
+  describe("a value with undefined in it", () => {
+    const config = jsonSchemaConfig({ dialects: [v1Dialect] });
+
+    /** @type (schema: any, value: any) => Promise<boolean[]> */
+    const results = async (schema, value) => {
+      const compiled = await compile(config, { $schema: v1DialectUri, ...schema });
+      return [
+        validatorFor(compiled)(value),
+        validatorFor(compiled, { plugins: [{}] })(value),
+        validatorFor(compiled, { output: BASIC })(value).valid
+      ];
+    };
+
+    test.each(/** @type [string, any, any, boolean][] */ ([
+      ["a property with it is there", { required: ["a"], minProperties: 1 }, { a: undefined }, true],
+      ["it isn't the type a property has to be", { properties: { a: { type: "string" } } }, { a: undefined }, false],
+      ["it isn't any of several types", { properties: { a: { type: ["object", "string"] }, b: {} } }, { a: undefined }, false],
+      ["it isn't an object", { properties: { a: { type: "object" } } }, { a: undefined }, false],
+      ["it's a property for additionalProperties", { additionalProperties: false }, { a: undefined }, false],
+      ["an item that's it has no type", { items: { type: ["object", "null"] } }, [undefined], false],
+      ["a hole in an array has no type", { items: { type: "number" } }, [1, , 3], false], // eslint-disable-line no-sparse-arrays
+      ["on its own, it has no type", { type: ["null", "object"] }, undefined, false],
+      ["in a oneOf of types", { properties: { a: { oneOf: [{ type: "string" }, { type: "number" }] } } }, { a: undefined }, false],
+      ["in propertyDependencies", { propertyDependencies: { a: { x: false } } }, { a: undefined }, true]
+    ]))("%s", async (_name, schema, value, expected) => {
+      expect(await results(schema, value)).to.eql([expected, expected, expected]);
+    });
+
+    test("annotating one says it isn't JSON", async () => {
+      const compiled = await compile(config, { $schema: v1DialectUri, title: "a" });
+
+      expect(() => annotatorFor(compiled)(/** @type any */ ({ a: undefined }))).to.throw(TypeError, "isn't JSON");
+      expect(() => annotatorFor(compiled)(/** @type any */ ([undefined]))).to.throw(TypeError, "isn't JSON");
+    });
+  });
+
   describe("output", () => {
     // Its failure isn't a schema's, so nothing else would report it
     test("BASIC reports a keyword that lowers to an operation on a property, an item, or a name", async () => {

@@ -819,9 +819,11 @@ export const instrumented = (definitions, kernel, options) => {
         const branch = branchBuilder(info);
         /** @type Record<string, Evaluator<I>> */
         const branches = Object.fromEntries(typeIndexes.map((type) => [type, branch(expression.cases[type] ?? expression.otherwise)]));
+        // For a value that isn't JSON, which has no type
+        const otherwise = branch(expression.otherwise);
         return (instance, marks) => {
           const type = ops.typeOf(instance);
-          return type === undefined || branches[type](instance, marks);
+          return type === undefined || (branches[type] ?? otherwise)(instance, marks);
         };
       }
       case "propertySwitch": {
@@ -841,8 +843,11 @@ export const instrumented = (definitions, kernel, options) => {
           if (ops.typeOf(instance) !== "object") {
             return true;
           }
-          const property = ops.get(instance, name);
-          if (property === undefined) {
+          // A value's property can be there and be `undefined`, which isn't
+          // JSON, like an optional one in TypeScript. It's there, as in
+          // `fast.js`, and the object is only asked when that's what it got.
+          const property = /** @type I */ (ops.get(instance, name));
+          if (property === undefined && (isAst || !ops.has(instance, name))) {
             return absent(instance, marks);
           }
           const type = ops.typeOf(property);
@@ -865,8 +870,8 @@ export const instrumented = (definitions, kernel, options) => {
           }
           let has = false;
           for (let index = 0; index < names.length; index++) {
-            const property = ops.get(instance, names[index]);
-            if (property !== undefined) {
+            const property = /** @type I */ (ops.get(instance, names[index]));
+            if (property !== undefined || (!isAst && ops.has(instance, names[index]))) {
               if (ops.typeOf(property) !== undefined) {
                 return branches[index](instance, marks);
               }
@@ -1333,8 +1338,8 @@ export const instrumented = (definitions, kernel, options) => {
       return (instance, marks) => {
         let valid = true;
         if (ops.typeOf(instance) === "object") {
-          const value = ops.get(instance, name);
-          if (value !== undefined) {
+          const value = /** @type I */ (ops.get(instance, name));
+          if (value !== undefined || (!isAst && ops.has(instance, name))) {
             valid = evaluate(value, undefined, name);
             if (valid) {
               marks?.add(name);

@@ -115,7 +115,13 @@ export class Validator {
 
   /** @type API.Validator["annotate"] */
   annotate(instance, options, evaluator) {
-    const node = fromJs(instance, noUrl);
+    let node;
+    try {
+      node = fromJs(instance, noUrl);
+    } catch (error) {
+      // An AST is of JSON, and a value can have what JSON doesn't
+      throw TypeError("The value to annotate isn't JSON. It has something JSON can't have, like `undefined`.", { cause: error });
+    }
     const output = this.#evaluateAst(node, true, options, noSyntaxErrors, evaluator);
     return { output, status: "success", node };
   }
