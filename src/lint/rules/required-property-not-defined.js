@@ -5,6 +5,8 @@ import { isNegated, schemaGroup } from "../schema-group.js";
 import { nodeFor } from "../utilities.js";
 
 /**
+ * @import { Node } from "unist"
+ * @import { Expression } from "../../kernel/kernel.d.ts"
  * @import { JsonSchemaDocumentNode, JsonSchemaKeywordNode, JsonSchemaNode } from "../../schema/schema-ast.d.ts"
  * @import { LoweredKeyword } from "../lower.d.ts"
  */
@@ -17,6 +19,11 @@ import { nodeFor } from "../utilities.js";
  * A required property is `hasProperty`, and what defines one is `property`
  * or `eachProperty` (`propertyOperations`). An `unevaluated` selector
  * defines every one. So no keyword is named.
+ *
+ * A `hasProperty` in a condition tests for the property instead of
+ * requiring it: `required` in `if`, or a property that `dependentRequired`
+ * or `dependencies` depends on. The message doesn't say it's required, so
+ * it's true of both.
  *
  * @type import("unified-lint-rule").Plugin<JsonSchemaDocumentNode, void>
  */
@@ -32,10 +39,8 @@ const requiredPropertyNotDefined = lintRule({ origin: "json-schema-lint:required
   const requireds = [];
   for (const [schemaNode, keywords] of lowered) {
     for (const { group, keywordNode } of keywords) {
-      for (const operation of operationsOf(group.expression)) {
-        if (operation.op === "hasProperty") {
-          requireds.push({ schemaNode, keywordNode, name: operation.name });
-        }
+      for (const name of new Set(namedIn(group.expression))) {
+        requireds.push({ schemaNode, keywordNode, name });
       }
     }
   }
@@ -67,13 +72,65 @@ const requiredPropertyNotDefined = lintRule({ origin: "json-schema-lint:required
       return operations === undefined || operations.length > 0 || readsUnevaluated(keywords);
     });
     if (!defined) {
-      const place = (nodeFor(keywordNode, name) ?? keywordNode).position;
-      file.message(`'${name}' is required, but no 'properties' or 'patternProperties' defines it, so any value is allowed`, { place });
+      const place = (nameNode(keywordNode, name) ?? keywordNode).position;
+      file.message(`'${name}' isn't defined by 'properties' or 'patternProperties', so it can have any value`, { place });
     }
   }
 });
 
 export default requiredPropertyNotDefined;
+
+/**
+ * The properties a keyword's expression names with `hasProperty`: the ones
+ * it requires, and in a `cases`, the ones a condition tests for and the
+ * ones a branch requires, like the properties `dependentRequired` depends
+ * on and the ones it requires then. A schema it applies is a schema of its
+ * own.
+ *
+ * @type (expression: Expression | null) => string[]
+ */
+const namedIn = (expression) => {
+  if (expression === null) {
+    return [];
+  } else if (expression.op === "hasProperty") {
+    return [expression.name];
+  } else if (expression.op === "all") {
+    return expression.of.flatMap(namedIn);
+  } else if (expression.op === "cases") {
+    return [...expression.cases.flatMap(([condition, then]) => [...namedIn(condition), ...namedIn(then)]), ...namedIn(expression.otherwise)];
+  }
+  return [];
+};
+
+/**
+ * Where a property name is in a keyword's value: the item that's the name
+ * in an array, like `required`'s, or in an object, like
+ * `dependentRequired`'s, the key that's the name, or the item that's the
+ * name in one of its arrays.
+ *
+ * @type (keywordNode: JsonSchemaKeywordNode, name: string) => Node | undefined
+ */
+const nameNode = (keywordNode, name) => {
+  const found = nodeFor(keywordNode, name);
+  if (found?.type === "json-property") {
+    return /** @type {{ children: Node[] }} */ (/** @type unknown */ (found)).children[0];
+  } else if (found !== undefined) {
+    return found;
+  }
+
+  const valueNode = /** @type JsonSchemaNode */ (keywordNode.children[1]);
+  if (valueNode.jsonType === "object") {
+    for (const entryNode of valueNode.children) {
+      const dependencies = entryNode.children[1];
+      if (dependencies.jsonType === "array") {
+        const itemNode = dependencies.children.find((itemNode) => itemNode.jsonType === "string" && itemNode.value === name);
+        if (itemNode !== undefined) {
+          return itemNode;
+        }
+      }
+    }
+  }
+};
 
 /** @type (keywords: LoweredKeyword[]) => boolean */
 const definesAny = (keywords) => keywords.some(({ group }) => operationsOf(group.expression)

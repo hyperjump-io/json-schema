@@ -52,6 +52,29 @@ describe("required-property-not-defined", () => {
     expect(await reasons(`{ "$schema": "${draft2020}", "properties": { "a": {} }, "if": { "required": ["a"] }, "then": { "required": ["b"] } }`)).to.eql([message("b")]);
   });
 
+  // It tests for the property instead of requiring it, and the message is true of both
+  test("required in if", async () => {
+    expect(await reasons(`{ "$schema": "${draft2020}", "properties": { "a": { "type": "string" } }, "if": { "required": ["b"] }, "then": { "properties": { "a": { "minLength": 1 } } } }`)).to.eql([message("b")]);
+  });
+
+  test("dependentRequired, the property it depends on and the ones it requires", async () => {
+    const json = `{ "$schema": "${draft2020}", "properties": { "a": {} }, "dependentRequired": { "a": ["b"], "c": ["a"] } }`;
+    const file = await lint(json);
+    expect(file.messages.map((message) => message.reason)).to.eql([message("b"), message("c")]);
+    expect(file.messages.map((message) => message.place)).to.eql([`"b"`, `"c"`].map((name) => {
+      const offset = json.indexOf(name);
+      return { start: { line: 1, column: offset + 1, offset }, end: { line: 1, column: offset + 4, offset: offset + 3 } };
+    }));
+  });
+
+  test("dependentRequired with every property defined", async () => {
+    expect(await reasons(`{ "$schema": "${draft2020}", "properties": { "a": {}, "b": {} }, "dependentRequired": { "a": ["b"] } }`)).to.eql([]);
+  });
+
+  test("dependencies, the property it depends on and the ones it requires", async () => {
+    expect(await reasons(`{ "$schema": "http://json-schema.org/draft-07/schema#", "properties": { "a": {} }, "dependencies": { "a": ["b"], "c": { "minProperties": 2 } } }`)).to.eql([message("b"), message("c")]);
+  });
+
   test("required without properties where it applies is known", async () => {
     expect(await reasons(`{ "$schema": "${draft2020}", "properties": { "foo": { "required": ["a"] } } }`)).to.eql([message("a")]);
   });
@@ -163,4 +186,4 @@ const reasonsWithBase = async (json) => {
   return file.messages.map((message) => message.reason);
 };
 
-const message = (/** @type string */ name) => `'${name}' is required, but no 'properties' or 'patternProperties' defines it, so any value is allowed`;
+const message = (/** @type string */ name) => `'${name}' isn't defined by 'properties' or 'patternProperties', so it can have any value`;

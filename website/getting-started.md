@@ -264,7 +264,7 @@ for (const result of results) {
 ```
 
 ```text
-'nmae' is required, but no 'properties' or 'patternProperties' defines it, so any value is allowed
+'nmae' isn't defined by 'properties' or 'patternProperties', so it can have any value
 https://hyperjump.io/json-schema/linting/rules/required-property-not-defined/
 ```
 

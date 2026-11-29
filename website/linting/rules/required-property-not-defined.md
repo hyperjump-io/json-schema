@@ -5,7 +5,9 @@ In `recommended`, as a warning.
 A property in `required` that isn't defined in `properties` or
 `patternProperties` by any schema that can apply to the same object. Any
 value is allowed for it, and it's often a typo, like `"nmae"` for
-`"name"`.
+`"name"`. The properties in `dependentRequired` and `dependencies` are
+checked the same way: the ones they depend on, and the ones they
+require.
 
 The schemas that can apply to the same object are the ones connected to
 it, in either direction, by keywords that apply a schema in place, like
@@ -27,6 +29,11 @@ These aren't reported:
   reference to a document that can't be retrieved
 - `required` in a `not`, which requires a property to be missing
 
+A `required` in an `if` tests whether a property is there instead of
+requiring it, and so does a property that `dependentRequired` or
+`dependencies` depends on. They're reported the same way, because the
+property can still have any value, and it might be a typo.
+
 A required property that isn't allowed is reported by
 `required-property-not-allowed`. It has no options.
 
@@ -44,7 +51,7 @@ A required property that isn't allowed is reported by
 }
 ```
 
-> 'nmae' is required, but no 'properties' or 'patternProperties' defines it, so any value is allowed
+> 'nmae' isn't defined by 'properties' or 'patternProperties', so it can have any value
 
 #### `patternProperties`, with the `u` flag
 
@@ -56,7 +63,7 @@ A required property that isn't allowed is reported by
 }
 ```
 
-> 'ab' is required, but no 'properties' or 'patternProperties' defines it, so any value is allowed
+> 'ab' isn't defined by 'properties' or 'patternProperties', so it can have any value
 
 #### `required` in `anyOf` is defined by the schema the `anyOf` is in
 
@@ -68,7 +75,32 @@ A required property that isn't allowed is reported by
 }
 ```
 
-> 'c' is required, but no 'properties' or 'patternProperties' defines it, so any value is allowed
+> 'c' isn't defined by 'properties' or 'patternProperties', so it can have any value
+
+#### `required` in `if`
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": { "a": { "type": "string" } },
+  "if": { "required": ["b"] },
+  "then": { "properties": { "a": { "minLength": 1 } } }
+}
+```
+
+> 'b' isn't defined by 'properties' or 'patternProperties', so it can have any value
+
+#### `dependentRequired`
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": { "card": { "type": "string" } },
+  "dependentRequired": { "card": ["adress"] }
+}
+```
+
+> 'adress' isn't defined by 'properties' or 'patternProperties', so it can have any value
 
 ### Not reported
 
