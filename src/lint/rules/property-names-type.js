@@ -1,4 +1,5 @@
 import { operationsOf, typeIsOf } from "../analysis.js";
+import { keywordApplying } from "../applied.js";
 import { documentForLint } from "../document.js";
 import { lintRule } from "../lint-rule.js";
 
@@ -8,9 +9,9 @@ import { lintRule } from "../lint-rule.js";
  */
 
 /**
- * A schema for property names is one `eachPropertyName` applies, and `type`
- * is a keyword in it that lowers to `typeIs`, so no keyword is named. With
- * more than one, each is reported.
+ * A schema for property names is one `eachPropertyName` applies that's a
+ * keyword's value, and `type` is a keyword in it that lowers to `typeIs`,
+ * so no keyword is named. With more than one, each is reported.
  *
  * @type import("unified-lint-rule").Plugin<JsonSchemaDocumentNode, void>
  */
@@ -28,10 +29,14 @@ const propertyNamesType = lintRule({ origin: "json-schema-lint:property-names-ty
   /** @type Map<string, JsonSchemaKeywordNode> */
   const propertyNamesSchemas = new Map();
   for (const keywords of lowered.values()) {
-    for (const { group, keywordNode } of keywords) {
-      for (const operation of operationsOf(group.expression)) {
-        if (operation.op === "eachPropertyName" && operation.of.op === "apply") {
-          propertyNamesSchemas.set(operation.of.schema, keywordNode);
+    for (const keyword of keywords) {
+      for (const operation of operationsOf(keyword.group.expression)) {
+        // Only the schema that's the keyword's value. In draft-04 through
+        // draft-07, a schema with `$ref` is the reference, so what's
+        // applied is the schema it refers to, which might apply to other
+        // values too.
+        if (operation.op === "eachPropertyName" && operation.of.op === "apply" && keywordApplying(keyword, operation.of) !== undefined) {
+          propertyNamesSchemas.set(operation.of.schema, keyword.keywordNode);
         }
       }
     }

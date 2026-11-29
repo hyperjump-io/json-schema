@@ -38,6 +38,15 @@ describe("property-names-type", () => {
     expect(await reasons(`{ "$schema": "${draft202012}", "propertyNames": false }`)).to.eql([]);
   });
 
+  test("type in a schema it is a reference to isn't checked, in draft-07", async () => {
+    expect(await reasons(`{
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "propertyNames": { "$ref": "#/definitions/name" },
+      "properties": { "title": { "$ref": "#/definitions/name" } },
+      "definitions": { "name": { "type": "string", "minLength": 1 } }
+    }`)).to.eql([]);
+  });
+
   test("type in a schema it references isn't checked", async () => {
     expect(await reasons(`{
       "$schema": "${draft202012}",
