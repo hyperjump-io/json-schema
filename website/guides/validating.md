@@ -102,6 +102,17 @@ result.errors[0].place.start; // { line: 1, column: 27, offset: 26 }
 Any syntax error makes the value invalid. That includes errors the parser
 could recover from, like the trailing comma here.
 
+#### A property name that's there more than once
+
+JSON allows `{ "age": 1, "age": -1 }`, and readers disagree about what it
+means. The text is validated the way `JSON.parse` reads it: the last
+property with the name is the one that counts, and the earlier ones are
+ignored. So text is valid exactly when the value `JSON.parse` gives is.
+
+Validating doesn't report the repeated name. Browser's parser does, as a
+warning: `fromJson` returns it, and `rejsonParse` adds it to the file. See
+[Duplicate property names](https://github.com/hyperjump-io/browser/blob/main/website/parsing.md#duplicate-property-names).
+
 ### A JSON AST node
 
 Use this for a parsed JSON AST you already have. It might come from the JSON
@@ -118,6 +129,11 @@ const isPersonNode = await validator(config, "https://example.com/person", { inp
 const { document } = fromJson(`{ "name": "Jason" }`, "https://example.com/jason.json");
 isPersonNode(document); // true
 ```
+
+A property name an object has more than once is its last one here too. The
+tree you pass isn't changed. When you annotate one, the earlier properties
+with the name aren't annotated. A plugin is given a copy of the object, and
+of the objects and arrays it's in, without them.
 
 ## Asking why
 

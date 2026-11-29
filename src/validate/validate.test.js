@@ -63,6 +63,19 @@ describe("jsonSchemaValidate", () => {
     expect(file.messages[0].reason).to.equal(`Fails the constraint at '${schemaUri}#/properties/age/minimum'`);
   });
 
+  test("a property name the file has more than once is a warning, and the last one is validated", async () => {
+    const valid = await validate(`{ "name": "a", "age": -1, "age": 1 }`);
+    expect(valid.messages.map(({ ruleId, source, fatal, column }) => ({ ruleId, source, fatal, column }))).to.eql([
+      { ruleId: "duplicate-property-name", source: "json", fatal: false, column: 27 }
+    ]);
+
+    const invalid = await validate(`{ "name": "a", "age": 1, "age": -1 }`);
+    expect(invalid.messages.map(({ ruleId, fatal, column }) => ({ ruleId, fatal, column }))).to.eql([
+      { ruleId: "duplicate-property-name", fatal: false, column: 26 },
+      { ruleId: "https://json-schema.org/keyword/minimum", fatal: true, column: 33 }
+    ]);
+  });
+
   test("every error is reported", async () => {
     const file = await validate(`{ "age": "a" }`);
     expect(file.messages.map((message) => message.ruleId)).to.eql([

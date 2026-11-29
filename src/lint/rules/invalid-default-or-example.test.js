@@ -32,6 +32,15 @@ describe("invalid-default-or-example", () => {
     });
   });
 
+  test("a default with a property name more than once is its last one", async () => {
+    // The parser warns about the name too
+    /** @type (json: string) => Promise<(string | undefined)[]> */
+    const ruleIds = async (json) => (await lint(json)).messages.map((message) => message.ruleId);
+
+    expect(await ruleIds(`{ "$schema": "${draft2020}", "maxProperties": 1, "default": { "a": 1, "a": 2 } }`)).to.eql(["duplicate-property-name"]);
+    expect(await ruleIds(`{ "$schema": "${draft2020}", "properties": { "a": { "const": 1 } }, "default": { "a": 1, "a": 2 } }`)).to.eql(["duplicate-property-name", "invalid-default-or-example"]);
+  });
+
   test("a valid default", async () => {
     expect(await reasons(`{ "$schema": "${draft2020}", "type": "integer", "default": 1 }`)).to.eql([]);
   });

@@ -3,6 +3,7 @@ import { addReachable, itemSequenceStates, multipleOf, selector } from "../kerne
 import { astInstance, jsInstance } from "../kernel/instance.js";
 import { readsMarks } from "../kernel/kernel.js";
 import { codePointLengthIsWithin, instanceEqual, patternRegExp } from "../keywords/utilities.js";
+import { withLastNames } from "../kernel/last-names.js";
 import { isWhollyLowered } from "./applied.js";
 import { schemaAt } from "./document.js";
 
@@ -720,13 +721,14 @@ const buildEvaluator = (document) => {
     schema: (schemaNode, instance) => {
       evaluated.clear();
       const marks = noMarks();
-      const { valid, annotates } = evaluateSchema(schemaNode, /** @type InstanceNode */ (instance), marks);
+      const { valid, annotates } = evaluateSchema(schemaNode, withLastNames(/** @type InstanceNode */ (instance), false), marks);
       evaluated.clear();
       return { valid, annotates, marks: markCount(marks) > 0 };
     },
 
     keywords: (schemaNode, instance) => {
       evaluated.clear();
+      const lastNames = withLastNames(/** @type InstanceNode */ (instance), false);
       const keywords = orderedKeywords(schemaNode) ?? [];
       const own = noMarks();
       own.anything = !isWhollyLowered(document, schemaNode, keywords);
@@ -734,7 +736,7 @@ const buildEvaluator = (document) => {
       const evaluations = new Map();
       for (const keyword of keywords) {
         const before = markCount(own);
-        const { valid, annotates } = evaluate(keyword.group.expression, /** @type InstanceNode */ (instance), own);
+        const { valid, annotates } = evaluate(keyword.group.expression, lastNames, own);
         evaluations.set(keyword, { valid, annotates, marks: markCount(own) > before });
       }
       evaluated.clear();

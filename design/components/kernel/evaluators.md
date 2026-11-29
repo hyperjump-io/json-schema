@@ -72,6 +72,29 @@
   looking each name up again, which on an AST is a search of the object's
   properties. Bits count a name the JSON text has twice once
   ([Object loops](../../benchmarks/kernel-in-src/object-loops.md)).
+  An evaluator never sees a name twice now, because of what follows.
+- **A name an object has more than once is its last property with it**
+  (`withLastNames` in `src/kernel/last-names.js`), which is what
+  `JSON.parse` keeps. The instance operations each read a JSON AST their
+  own way: the first for a property's value, both for a count or a loop.
+  So text that validated could have a value nothing checked, and the
+  evaluators disagreed about `unevaluatedProperties`. Evaluating the text
+  now says what evaluating its value says.
+  - It's done once, before evaluating, to a copy of the objects that have
+    one and what they're in, because the tree is the caller's. Browser's
+    parser marks those nodes (`duplicateNames`), so an instance without
+    one costs a property read. Nothing in the evaluators changed.
+    `instrumented.js` reads an AST object's `children` itself, so instance
+    operations that skip the earlier properties wouldn't have been enough.
+  - When annotating, a copy shares its node's `data`, so the annotations
+    are on the caller's nodes. A plugin sees the copies.
+  - Lint evaluates `default` and `examples` the same way.
+  - Rejected: finding duplicates here. Scanning an instance for them took
+    35–157% as long as validating it.
+  - Rejected: evaluating every property with the name. `maxProperties`
+    and `const` have no answer then, and the text still isn't its value.
+  - The warning is browser's, from its parser. An output format has no
+    place for one.
   `fast.js`'s loops with an `except` read a property's value first,
   before anything that uses it. Reading it only where it's used made V8 12.9 and later
   (Node 23+) deoptimize the loop again and again

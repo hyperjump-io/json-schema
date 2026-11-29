@@ -1,6 +1,7 @@
 import { fromJs, fromJson } from "@hyperjump/browser";
 import { withRelativeFileUris } from "./kernel-uris.js";
 import { astInstance, jsInstance } from "./instance.js";
+import { withLastNames } from "./last-names.js";
 import { optimize } from "./optimize.js";
 import { fast } from "./fast.js";
 import { FLAG } from "../output/flag.js";
@@ -147,7 +148,8 @@ export class Validator {
    * @returns {R}
    */
   #evaluateAst(node, annotating, options, syntaxErrors, evaluator) {
-    return this.#evaluate(this.#astEvaluator, node, annotating, options, syntaxErrors, evaluator);
+    // A name an object has more than once is the last property with it
+    return this.#evaluate(this.#astEvaluator, withLastNames(node, annotating), annotating, options, syntaxErrors, evaluator);
   }
 
   /** @type (annotating: boolean, plugins: EvaluationPlugin[], evaluator: typeof instrumented | undefined) => Evaluate<InstanceNode> */

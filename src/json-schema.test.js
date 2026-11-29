@@ -6,7 +6,7 @@ import { cwd } from "node:process";
 import { pathToFileURL } from "node:url";
 import { describe, test, beforeEach, expect } from "vitest";
 import { createServer } from "node:http";
-import { defaultMediaTypes, fetcher, browse, Hyperjump, jsonPointerGet, jsonValue, MemoryCacheStore, Trace, jrefMediaType } from "@hyperjump/browser";
+import { defaultMediaTypes, fetcher, browse, fromJson, Hyperjump, jsonPointerGet, jsonValue, MemoryCacheStore, Trace, jrefMediaType } from "@hyperjump/browser";
 import { jsonSchemaConfig, extendDialect } from "./json-schema.js";
 import { jsonSchemaMediaTypes } from "./media-types.js";
 import { v1Dialect, v1DialectUri } from "./dialects/v1/index.js";
@@ -18,7 +18,7 @@ import idKeyword from "./keywords/id.js";
 import { compile } from "./operations/compile.js";
 import { annotate, validate } from "./operations/validate.js";
 import { BASIC } from "./output/index.js";
-import { validatorFor } from "./operations/validate-compiled.js";
+import { annotatorFor, validatorFor } from "./operations/validate-compiled.js";
 import { getDialect, hasDialect } from "./session.js";
 import { annotation } from "./annotation.js";
 import { definitionsOf } from "./definition-of.js";
@@ -173,6 +173,54 @@ describe("jsonSchemaMediaTypes", () => {
       expect(Object.isFrozen(definitionsOf(jsonSchema).formats)).to.equal(true);
       expect(Object.isFrozen(definitionsOf(jsonSchema).dialects)).to.equal(true);
       expect(Object.isFrozen(definitionsOf(jsonSchema).vocabularies)).to.equal(true);
+    });
+  });
+
+  describe("JSON text", () => {
+    // The last property with a name is the one `JSON.parse` keeps, so the
+    // text is valid when its value is
+    test("a property name that JSON text has more than once is the last one", async () => {
+      const config = jsonSchemaConfig({ dialects: [v1Dialect] });
+      const plugin = {};
+      /** @type [Record<string, Json>, string, boolean][] */
+      const cases = [
+        [{ properties: { c: { const: 1 } }, required: ["c"] }, `{ "c": 1, "c": 2 }`, false],
+        [{ properties: { c: { const: 2 } }, required: ["c"] }, `{ "c": 1, "c": 2 }`, true],
+        [{ maxProperties: 1 }, `{ "c": 1, "c": 2 }`, true],
+        [{ const: { c: 2 } }, `{ "c": 1, "c": 2 }`, true],
+        [{ additionalProperties: { type: "number" } }, `{ "c": 1.5, "c": "x" }`, false],
+        [{ unevaluatedProperties: { type: "number" } }, `{ "c": "x", "c": 1.5 }`, true],
+        [{ unevaluatedProperties: { type: "number" } }, `{ "c": 1.5, "c": "x" }`, false],
+        [{ items: { properties: { c: { type: "number" } } } }, `[{ "c": 1 }, { "c": "x", "c": 2 }]`, true],
+        [{ items: { properties: { c: { type: "number" } } } }, `[{ "c": 1 }, { "c": 2, "c": "x" }]`, false]
+      ];
+
+      for (const [schema, json, expected] of cases) {
+        const compiled = await compile(config, { $schema: v1DialectUri, ...schema });
+        /** @type Json */
+        const value = JSON.parse(json);
+        const node = fromJson(json, "https://example.com/instance").document.children[0];
+
+        expect(validatorFor(compiled)(value), json).to.equal(expected);
+        expect(validatorFor(compiled, { input: "json" })(json), json).to.equal(expected);
+        expect(validatorFor(compiled, { input: "json", plugins: [plugin] })(json), json).to.equal(expected);
+        expect(validatorFor(compiled, { input: "json", output: BASIC })(json).valid, json).to.equal(expected);
+        expect(validatorFor(compiled, { input: "node" })(node), json).to.equal(expected);
+        expect(annotatorFor(compiled, { input: "json" })(json).output, json).to.equal(expected);
+      }
+    });
+
+    test("annotating a tree with a property name more than once annotates the tree it was given", async () => {
+      const config = jsonSchemaConfig({ dialects: [v1Dialect] });
+      const compiled = await compile(config, { $schema: v1DialectUri, title: "root", properties: { c: { title: "c" } } });
+      const root = /** @type any */ (fromJson(`{ "c": 1, "c": 2 }`, "https://example.com/instance").document.children[0]);
+
+      annotatorFor(compiled, { input: "node" })(root);
+
+      expect(root.children).to.have.length(2);
+      expect(root.data.annotations.get("https://json-schema.org/keyword/title")).to.eql(["root"]);
+      expect(root.children[0].children[1].data?.annotations).to.equal(undefined);
+      expect(root.children[1].children[1].data.annotations.get("https://json-schema.org/keyword/title")).to.eql(["c"]);
     });
   });
 
