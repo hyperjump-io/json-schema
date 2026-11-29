@@ -16,6 +16,19 @@
   `json-schema-lint-` but isn't a directive (`unknown-directive`). Both have
   the source `json-schema-lint` and can't be turned off. A rule is used if
   it's made with `lintRule` and added to the processor, even if it's off.
+  - The rules are read from the processor's plugins (`attachers`), where
+    each plugin `lintRule` makes has its rule's ID. unified doesn't call a
+    plugin that's off with `false`, so a rule can't say it's there by
+    being called, and the processor is the only thing that still has it.
+    unified calls `attachers` private, so a major version of it could take
+    it away.
+  - Rejected: each rule adding its ID to a set kept for the processor
+    when it's called. A rule that's off with `false` was unknown, so the
+    directives that name it became warnings when a project turned it off.
+    It was also state kept in the module.
+  - Rejected: a list of the rules in this package. It needs keeping up
+    to date, and a rule from another package that's off would still be
+    unknown.
 - The prefix is the lint rules' source, `json-schema-lint`, spelled like
   `json-schema`, the source of schema and validation errors. It was
   `jsonschema-lint` while v2 was in development, which looked like a

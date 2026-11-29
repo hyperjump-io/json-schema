@@ -176,6 +176,19 @@ describe("configuration comments", () => {
     expect(file.messages).to.eql([]);
   });
 
+  // unified doesn't call a plugin whose options are `false`
+  test("a rule that's off with false is known", async () => {
+    const file = new VFile({
+      path: "/schemas/a.schema.json",
+      value: `{ "$schema": "https://json-schema.org/v1", "$comment": "json-schema-lint-disable then-else-without-if" }`
+    });
+    await linter()
+      .use(recommended)
+      .use(thenElseWithoutIf, false)
+      .process(file);
+    expect(file.messages).to.eql([]);
+  });
+
   test("an unknown directive is a warning", async () => {
     const file = await lint(`{ "$schema": "https://json-schema.org/v1", "$comment": "json-schema-lint-ignore then-else-without-if", "then": { "type": "string" } }`);
     expect(file.messages.map((message) => [message.ruleId, message.reason])).to.eql([

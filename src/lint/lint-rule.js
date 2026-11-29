@@ -46,12 +46,33 @@ const directiveStates = {
 const directivesByTree = new WeakMap();
 
 /**
- * The IDs of the rules made with `lintRule` that are used by a processor,
+ * What a plugin made with `lintRule` has its rule's ID as. It's registered,
+ * so a rule made with another copy of this package is found too.
+ */
+const ruleIdKey = Symbol.for("@hyperjump/json-schema/lint-rule-id");
+
+/**
+ * The IDs of the rules made with `lintRule` that a processor was given,
  * including ones that are off. A directive can only name one of these.
  *
- * @type WeakMap<Processor, Set<string>>
+ * They're read from the processor's plugins. A rule that's off with
+ * `false` is never called, so it can't say it's there, but the processor
+ * still has it. unified calls `attachers` private. Nothing else has the
+ * plugins that are off.
+ *
+ * @type (processor: Processor) => Set<string>
  */
-const knownRuleIds = new WeakMap();
+const knownRuleIds = (processor) => {
+  /** @type Set<string> */
+  const known = new Set();
+  for (const [plugin] of processor.attachers) {
+    const ruleId = /** @type {{ [ruleIdKey]?: unknown }} */ (plugin)[ruleIdKey];
+    if (typeof ruleId === "string") {
+      known.add(ruleId);
+    }
+  }
+  return known;
+};
 
 /**
  * Files whose directives have been checked. The first rule to run checks
@@ -77,10 +98,7 @@ export const lintRule = (meta, rule) => {
    * @param {Parameters<Plugin<JsonSchemaDocumentNode, Option>>[0]} config
    */
   function attacher(config) {
-    const known = knownRuleIds.get(this) ?? new Set();
-    knownRuleIds.set(this, known);
-    known.add(ruleId);
-
+    const processor = this;
     const transform = plugin.call(this, config);
     if (transform === undefined) {
       return;
@@ -90,7 +108,7 @@ export const lintRule = (meta, rule) => {
     const transformer = (tree, file, next) => {
       // Before the rule runs, because `unified-lint-rule` gives every
       // message added while the rule runs the rule's ID
-      checkDirectives(tree, file, known);
+      checkDirectives(tree, file, processor);
 
       const from = file.messages.length;
       transform(tree, file, (error, ...rest) => {
@@ -106,6 +124,7 @@ export const lintRule = (meta, rule) => {
   }
 
   Object.defineProperty(attacher, "name", { value: origin });
+  Object.defineProperty(attacher, ruleIdKey, { value: ruleId });
   return attacher;
 };
 
@@ -144,12 +163,14 @@ const directives = (tree) => {
   return result;
 };
 
-/** @type (tree: JsonSchemaDocumentNode, file: VFile, known: Set<string>) => void */
-const checkDirectives = (tree, file, known) => {
+/** @type (tree: JsonSchemaDocumentNode, file: VFile, processor: Processor) => void */
+const checkDirectives = (tree, file, processor) => {
   if (checkedFiles.has(file)) {
     return;
   }
   checkedFiles.add(file);
+
+  const known = knownRuleIds(processor);
 
   for (const directive of directives(tree)) {
     const place = directive.node.position;
