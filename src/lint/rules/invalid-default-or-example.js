@@ -53,9 +53,14 @@ const invalidDefaultOrExample = lintRule({ origin: "json-schema-lint:invalid-def
         return;
       }
 
-      const failed = outer.find(([outerNode]) => evaluator.schema(outerNode, valueNode).valid === false);
-      if (failed !== undefined) {
-        file.message(`${label} is valid against the schema it's in, but not against the schema that applies it with '${linkName(failed[1])}'`, { place: valueNode.position });
+      // A schema can be applied in more than one place, like a definition
+      // that's shared, and a value that's valid in one of them is a fine
+      // value for it. One that's valid in none of them never is.
+      if (outer.length > 0 && outer.every(([outerNode]) => evaluator.schema(outerNode, valueNode).valid === false)) {
+        const where = outer.length === 1
+          ? `the schema that applies it with '${linkName(outer[0][1])}'`
+          : "any of the schemas that apply it";
+        file.message(`${label} is valid against the schema it's in, but not against ${where}`, { place: valueNode.position });
       }
     };
 
@@ -77,8 +82,8 @@ export default invalidDefaultOrExample;
 /**
  * The outermost schemas that apply a schema in place, through `allOf`,
  * `$ref`, and so on, each with the link from it toward the schema. A value
- * valid where it's used is valid against them. Paths through `not` or `if`
- * aren't followed.
+ * valid where it's used is valid against the one it's used through. Paths
+ * through `not` or `if` aren't followed.
  *
  * @type (group: SchemaGroup, schemaNode: JsonSchemaNode) => [JsonSchemaNode, SchemaLink][]
  */

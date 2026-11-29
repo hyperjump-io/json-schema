@@ -21,6 +21,11 @@ outermost schemas that apply that schema in place, through `allOf`,
 for the schema around it to pass, so those aren't followed. References
 from other documents aren't known, so they aren't followed either.
 
+A schema can be applied in more than one place, like a definition several
+properties share. Its value is reported only if none of them allows it. A
+default that's right for one of them is a fine default for the definition,
+even if another one adds a limit it doesn't meet.
+
 It has no options.
 
 ## Examples
@@ -77,6 +82,22 @@ It has no options.
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "integer",
   "allOf": [{ "minimum": 0, "default": 5 }]
+}
+```
+
+#### A default one of the schemas applying it allows
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "first": { "$ref": "#/$defs/name" },
+    "short": { "$ref": "#/$defs/name", "maxLength": 3 }
+  },
+  "$defs": {
+    "name": { "type": "string", "default": "unknown" }
+  }
 }
 ```
 

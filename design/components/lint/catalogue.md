@@ -72,7 +72,11 @@ catalogue doesn't cover: `keyword-allows-nothing`,
 `reference-by-location`, `redundant-all-of-any-of-schemas`,
 `covered-one-of-schemas`, `exclusive-one-of-schemas`, and
 `invalid-default-or-example` checking values against the schemas that
-apply theirs.
+apply theirs. It reports one only if none of them allows it: a definition
+that's shared has a value for itself, and a place that uses it with a
+limit the value doesn't meet doesn't make the value wrong for the others.
+Reporting it when any of them rejected it fired on shared definitions and
+base schemas. One that only one schema applies is still reported.
 `keyword-implied-by-const-or-enum` also covers the catalogue's
 `enum_validation_keywords_default`. `const_and_enum` isn't a rule of
 its own: `enum` next to `const` is a keyword next to `const` like any

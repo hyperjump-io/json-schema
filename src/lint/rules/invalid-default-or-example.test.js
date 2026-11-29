@@ -58,6 +58,31 @@ describe("invalid-default-or-example", () => {
     }`)).to.eql([invalidDefault, invalidDefault]);
   });
 
+  test("a default in a shared definition that one of the schemas applying it allows", async () => {
+    expect(await reasons(`{
+      "$schema": "${draft2020}",
+      "properties": { "first": { "$ref": "#/$defs/name" }, "short": { "$ref": "#/$defs/name", "maxLength": 3 } },
+      "$defs": { "name": { "type": "string", "default": "unknown" } }
+    }`)).to.eql([]);
+  });
+
+  test("a default in a shared definition that none of the schemas applying it allows", async () => {
+    expect(await reasons(`{
+      "$schema": "${draft2020}",
+      "properties": { "short": { "$ref": "#/$defs/name", "maxLength": 3 }, "shorter": { "$ref": "#/$defs/name", "maxLength": 2 } },
+      "$defs": { "name": { "type": "string", "default": "unknown" } }
+    }`)).to.eql(["The 'default' value is valid against the schema it's in, but not against any of the schemas that apply it"]);
+  });
+
+  test("an example of a schema that only one schema applies", async () => {
+    expect(await reasons(`{
+      "$schema": "${draft2020}",
+      "$ref": "#/$defs/base",
+      "required": ["name"],
+      "$defs": { "base": { "type": "object", "examples": [{ "id": 1 }] } }
+    }`)).to.eql(["This example is valid against the schema it's in, but not against the schema that applies it with '$ref'"]);
+  });
+
   test("what the schema references counts", async () => {
     expect(await reasons(`{ "$schema": "${draft2020}", "$defs": { "a": { "minimum": 10 } }, "$ref": "#/$defs/a", "default": 5 }`)).to.eql([invalidDefault]);
   });

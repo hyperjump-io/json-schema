@@ -19,6 +19,8 @@ import type { JsonSchemaDocumentNode } from "../../schema/schema-ast.d.ts";
  * `anyOf`, `$ref`, and so on, where it's used. A schema in `not` or `if`
  * doesn't have to pass for the one around it to, so those aren't followed.
  * Where something in another document references the schema isn't known.
+ * A schema that's applied in more than one place, like a shared
+ * definition, has its value reported only if none of them allows it.
  *
  * It has no options.
  */
