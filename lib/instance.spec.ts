@@ -200,3 +200,90 @@ describe("Instance.get property name pointers", () => {
     expect(Instance.get("#*/1", root)).to.equal(undefined);
   });
 });
+
+describe("Instance.get array indexes", () => {
+  const root = Instance.fromJs(["first", "second"]);
+
+  it("resolves a canonical index", () => {
+    expect(Instance.value(Instance.get("#/0", root)!)).to.equal("first");
+    expect(Instance.value(Instance.get("#/1", root)!)).to.equal("second");
+    expect(Instance.value(Instance.step("0", root)!)).to.equal("first");
+    expect(Instance.value(Instance.step("1", root)!)).to.equal("second");
+  });
+
+  // RFC 6901 array-index is "0" or digits without a leading "0". parseInt accepts the rest.
+  it.each([
+    ["#/01", "01"],
+    ["#/00", "00"],
+    ["#/1abc", "1abc"],
+    ["#/1.5", "1.5"],
+    ["#/1.0", "1.0"],
+    ["#/+1", "+1"],
+    ["#/+0", "+0"],
+    ["#/ 1", " 1"],
+    ["#/1 ", "1 "],
+    ["#/\t1", "\t1"],
+    ["#/-0", "-0"],
+    ["#/-1", "-1"],
+    ["#/0x1", "0x1"],
+    ["#/1e3", "1e3"],
+    ["#/1E3", "1E3"]
+  ])("does not resolve %s", (pointer, token) => {
+    expect(Instance.get(pointer, root)).to.equal(undefined);
+    expect(Instance.step(token, root)).to.equal(undefined);
+  });
+
+  it("does not resolve an index past the last item, or '-' for the member after it", () => {
+    expect(Instance.get("#/2", root)).to.equal(undefined);
+    expect(Instance.get("#/-", root)).to.equal(undefined);
+    expect(Instance.get("#/", root)).to.equal(undefined);
+    expect(Instance.step("-", root)).to.equal(undefined);
+    expect(Instance.step("", root)).to.equal(undefined);
+  });
+
+  it("resolves a multi-digit index and rejects the same digits with a leading zero", () => {
+    const node = Instance.fromJs(["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"]);
+    expect(Instance.value(Instance.get("#/10", node)!)).to.equal("k");
+    expect(Instance.value(Instance.step("10", node)!)).to.equal("k");
+    expect(Instance.get("#/010", node)).to.equal(undefined);
+    expect(Instance.step("010", node)).to.equal(undefined);
+  });
+
+  it("stops walking when an earlier segment is not an index", () => {
+    const node = Instance.fromJs([["a", "b"], ["c"]]);
+    expect(Instance.value(Instance.get("#/0/1", node)!)).to.equal("b");
+    expect(Instance.get("#/0/01", node)).to.equal(undefined);
+    expect(Instance.get("#/01/0", node)).to.equal(undefined);
+    expect(Instance.get("#/1abc/0", node)).to.equal(undefined);
+  });
+
+  it("still looks up object members whose names are not array indexes", () => {
+    const node = Instance.fromJs({
+      "01": "kept",
+      "1": "one",
+      "1abc": "word",
+      "-": "dash",
+      "1.5": "decimal"
+    });
+    expect(Instance.value(Instance.get("#/01", node)!)).to.equal("kept");
+    expect(Instance.value(Instance.get("#/1", node)!)).to.equal("one");
+    expect(Instance.value(Instance.get("#/1abc", node)!)).to.equal("word");
+    expect(Instance.value(Instance.get("#/-", node)!)).to.equal("dash");
+    expect(Instance.value(Instance.get("#/1.5", node)!)).to.equal("decimal");
+    expect(Instance.value(Instance.step("01", node)!)).to.equal("kept");
+  });
+
+  it("still resolves an object member after a valid array index", () => {
+    const node = Instance.fromJs([{ "01": "kept", "1abc": "word" }]);
+    expect(Instance.value(Instance.get("#/0/01", node)!)).to.equal("kept");
+    expect(Instance.value(Instance.get("#/0/1abc", node)!)).to.equal("word");
+    expect(Instance.get("#/01/01", node)).to.equal(undefined);
+  });
+
+  it("does not resolve an index above the largest JavaScript array index", () => {
+    expect(Instance.get("#/4294967295", root)).to.equal(undefined);
+    expect(Instance.step("4294967295", root)).to.equal(undefined);
+    expect(Instance.get("#/4294967296", root)).to.equal(undefined);
+    expect(Instance.get("#/99999999999", root)).to.equal(undefined);
+  });
+});
