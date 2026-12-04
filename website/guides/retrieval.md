@@ -145,3 +145,87 @@ and its docs cover them:
 - [Headers](https://github.com/hyperjump-io/browser/blob/v2/website/sessions.md#headers)
 - [Redirects](https://github.com/hyperjump-io/browser/blob/v2/website/redirects.md)
 - [Layers](https://github.com/hyperjump-io/browser/blob/v2/website/layers.md), for a `stack` of your own, such as one with another URL scheme
+
+## Retrieving untrusted schemas
+
+When `allowRetrieval` permits an HTTP(S) origin you don't control, `compile()`
+and `validate()` have no built-in request timeout, no `AbortSignal` option,
+and no cap on response or decompressed body size. A slow or hanging server can
+stall compilation indefinitely, and a compressed payload (such as a gzip bomb)
+can expand in memory before parsing.
+
+To enforce a total timeout (covering both headers and body streaming) and a
+cap on the **decoded** response body, wrap `defaultStack()` in a custom
+`fetcher` layer and pass it as `stack`:
+
+<!-- retrieval-limits -->
+
+```javascript
+import { compose, defaultStack, fetcher, withUrl } from "@hyperjump/browser";
+
+const retrievalLimits = ({ timeout = 10_000, maxBytes = 1024 * 1024 } = {}) => (inner) => fetcher(async (request, context) => {
+  const signal = AbortSignal.any([request.signal, AbortSignal.timeout(timeout)]);
+  const response = await inner.fetch(new Request(request, { signal }), context);
+
+  const contentLength = Number(response.headers.get("content-length"));
+  if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+    await response.body?.cancel();
+    throw new Error(`Response exceeds ${maxBytes} bytes`);
+  }
+
+  if (response.body === null) {
+    return response;
+  }
+
+  const reader = response.body.getReader();
+  let bytes = 0;
+  const body = new ReadableStream({
+    async pull(controller) {
+      const { done, value } = await reader.read();
+      if (done) {
+        controller.close();
+        return;
+      }
+      bytes += value.byteLength;
+      if (bytes > maxBytes) {
+        const error = new Error(`Response exceeds ${maxBytes} bytes`);
+        await reader.cancel(error);
+        controller.error(error);
+        return;
+      }
+      controller.enqueue(value);
+    },
+    cancel(reason) {
+      return reader.cancel(reason);
+    }
+  });
+
+  // `response.body` is already decoded, so drop encoding/length headers that
+  // describe the compressed wire payload.
+  const headers = new Headers(response.headers);
+  headers.delete("content-encoding");
+  headers.delete("content-length");
+
+  const limited = new Response(body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  });
+  return response.url ? withUrl(limited, response.url) : limited;
+});
+```
+
+Pass the composed stack to [configuration](configuration.md):
+
+```typescript
+const config = jsonSchemaConfig({
+  dialects: [v1Dialect],
+  allowRetrieval: ["https://schemas.example.com/"],
+  stack: compose(retrievalLimits({ timeout: 5_000, maxBytes: 512 * 1024 }))(defaultStack())
+});
+```
+
+This layer bounds `fetch`-based retrieval (including compressed responses and
+responses without `Content-Length`) and cancels the underlying stream so the
+socket is released. It does not bound CPU time during schema compilation or
+regular expression evaluation (`pattern` / `patternProperties`).
