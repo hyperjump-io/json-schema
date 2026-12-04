@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import { compose, defaultStack } from "@hyperjump/browser";
-import { describe, test, beforeEach, afterEach, expect } from "vitest";
+import { describe, test, beforeAll, beforeEach, afterEach, expect } from "vitest";
 import { jsonSchemaConfig } from "./json-schema.js";
 import { v1Dialect, v1DialectUri } from "./dialects/v1/index.js";
 import { compile } from "./operations/compile.js";
@@ -72,6 +72,17 @@ describe("allowRetrieval limits (documented guard layer)", () => {
   let retrievalLimits;
   /** @type () => Promise<void> */
   let cleanupDoc;
+  /** @type Buffer */
+  let gzipBomb;
+
+  beforeAll(() => {
+    const raw = Buffer.concat([
+      Buffer.from(`{"$schema":"${v1DialectUri}","description":"`),
+      Buffer.alloc(20 * 1024 * 1024, 0x20),
+      Buffer.from("\",\"type\":\"string\"}")
+    ]);
+    gzipBomb = gzipSync(raw);
+  });
 
   beforeEach(async () => {
     const loaded = await loadDocumentedRetrievalLimits();
@@ -199,22 +210,16 @@ describe("allowRetrieval limits (documented guard layer)", () => {
       }
 
       if (request.url === "/gzip-bomb.schema.json") {
-        const raw = Buffer.concat([
-          Buffer.from(`{"$schema":"${v1DialectUri}","description":"`),
-          Buffer.alloc(20 * 1024 * 1024, 0x20),
-          Buffer.from("\",\"type\":\"string\"}")
-        ]);
-        const compressed = gzipSync(raw);
         response.writeHead(200, {
           "content-type": "application/schema+json",
           "content-encoding": "gzip",
-          "content-length": String(compressed.length)
+          "content-length": String(gzipBomb.length)
         });
-        bytesSent = compressed.length;
+        bytesSent = gzipBomb.length;
         response.once("close", () => {
           gzipResponseClosed = true;
         });
-        response.end(compressed);
+        response.end(gzipBomb);
         return;
       }
 
