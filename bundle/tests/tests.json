@@ -951,5 +951,29 @@
         }
       }
     ]
+  },
+  {
+    "description": "Root $ref to a fragment of an external schema",
+    "compatibility": "<=7",
+    "schema": {
+      "$ref": "https://test.json-schema.org/sub#/definitions/integer"
+    },
+    "externalSchemas": {
+      "https://test.json-schema.org/sub": {
+        "definitions": {
+          "integer": { "type": "integer" }
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "valid",
+        "instance": 1
+      },
+      {
+        "description": "invalid",
+        "instance": "a"
+      }
+    ]
   }
 ]
