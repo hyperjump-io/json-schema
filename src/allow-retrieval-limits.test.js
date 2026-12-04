@@ -307,7 +307,7 @@ describe("allowRetrieval limits (documented guard layer)", () => {
   });
 
   test("rejects a gzip bomb that expands past the decoded cap", async () => {
-    // Memory use is verified separately because process-wide memory counters are GC-dependent.
+    // Memory use isn't asserted here: process-wide memory counters depend on GC timing.
     const started = performance.now();
     await expect(
       compile(configWithLimits({ timeout: 5000, maxBytes: 1024 * 1024 }), `${baseUrl}gzip-bomb.schema.json`)
