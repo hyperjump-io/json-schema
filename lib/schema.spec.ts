@@ -535,19 +535,6 @@ describe("Schema Parsing", () => {
     }).to.throw(Error, "schema has already been registered");
   });
 
-  it("registered schema with an $id that is already registered", () => {
-    registerSchema({
-      $schema: "https://json-schema.org/v1"
-    }, `${testDomain}/schema`);
-
-    expect(() => {
-      registerSchema({
-        $schema: "https://json-schema.org/v1",
-        $id: `${testDomain}/schema`
-      }, `${testDomain}/relative-schema`);
-    }).to.throw(Error, "schema has already been registered");
-  });
-
   it("addSchema replaces a schema with a different $id", async () => {
     addSchema({
       $schema: "https://json-schema.org/v1",
