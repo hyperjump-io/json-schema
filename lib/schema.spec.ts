@@ -535,6 +535,23 @@ describe("Schema Parsing", () => {
     }).to.throw(Error, "schema has already been registered");
   });
 
+  it("rejected registration doesn't load the dialect it defines", () => {
+    registerSchema({
+      $schema: "https://json-schema.org/v1"
+    }, `${testDomain}/schema`);
+
+    expect(() => {
+      registerSchema({
+        $schema: "https://json-schema.org/v1",
+        $id: `${testDomain}/dialect`,
+        $vocabulary: {
+          "https://json-schema.org/v1/vocab/core": true
+        }
+      }, `${testDomain}/schema`);
+    }).to.throw(Error, "schema has already been registered");
+    expect(hasDialect(`${testDomain}/dialect`)).to.equal(false);
+  });
+
   it("addSchema replaces a schema with a different $id", async () => {
     addSchema({
       $schema: "https://json-schema.org/v1",
