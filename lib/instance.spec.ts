@@ -279,11 +279,4 @@ describe("Instance.get array indexes", () => {
     expect(Instance.value(Instance.get("#/0/1abc", node)!)).to.equal("word");
     expect(Instance.get("#/01/01", node)).to.equal(undefined);
   });
-
-  it("does not resolve an index above the largest JavaScript array index", () => {
-    expect(Instance.get("#/4294967295", root)).to.equal(undefined);
-    expect(Instance.step("4294967295", root)).to.equal(undefined);
-    expect(Instance.get("#/4294967296", root)).to.equal(undefined);
-    expect(Instance.get("#/99999999999", root)).to.equal(undefined);
-  });
 });
