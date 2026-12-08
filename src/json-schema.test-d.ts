@@ -33,21 +33,22 @@ annotatorFor(compiled)(instance);
 restore(jsonSchema, Object.freeze(serialize(compiled)));
 
 // The result's type comes from the output format
-const valid: boolean = await validate(jsonSchema, "https://example.com/schema", instance);
-const basic: BasicOutput = await validate(jsonSchema, "https://example.com/schema", instance, { output: BASIC });
+const valid = await validate(jsonSchema, "https://example.com/schema", instance);
+valid satisfies boolean;
+const basic = await validate(jsonSchema, "https://example.com/schema", instance, { output: BASIC });
+basic satisfies BasicOutput;
 
 // The instance's type comes from the input
 await validate(jsonSchema, "https://example.com/schema", "{}", { input: "json" });
 // @ts-expect-error
 await validate(jsonSchema, "https://example.com/schema", instance, { input: "json" });
 const check = await validator(jsonSchema, "https://example.com/schema", { input: "json", output: BASIC });
-const errors: BasicOutput["errors"] = check("[]").errors;
+const errors = check("[]").errors;
+errors satisfies BasicOutput["errors"];
 
 // A schema can be a value
 await validate(jsonSchema, { $schema: "https://json-schema.org/v1", type: "string" }, "foo");
 await validate(jsonSchema, true, "foo");
-
-void [valid, basic, errors];
 
 // A format gets the instance, so it can't change it
 ({
