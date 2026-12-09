@@ -15,7 +15,7 @@ const referenceWithoutTarget = lintRule({ origin: "json-schema-lint:reference-wi
     return;
   }
 
-  visit(tree, "reference", (node) => {
+  visit(tree, "jref-reference", (node) => {
     // What a reference that isn't to a schema finds is its format's to say
     if (node.toSchema === false) {
       return;

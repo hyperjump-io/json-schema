@@ -98,7 +98,7 @@ const mergeableSchemas = lintRule({ origin: "json-schema-lint:mergeable-schemas"
       let separately = await lower(merged);
 
       for (const branch of /** @type JsonSchemaNode[] */ (valueNode.children)) {
-        if (branch.type === "reference") {
+        if (branch.type === "jref-reference") {
           // A schema that's a reference (draft-04 through draft-07) replaces the
           // schema it's in, so it can only replace one with nothing else in
           // it. From 2019-09, `$ref` is a keyword like any other.

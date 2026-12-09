@@ -1,5 +1,6 @@
 import type { Data } from "unist";
 import type {
+  JrefReferenceNode,
   JsonCommentNode,
   JsonErrorNode,
   JsonNode,
@@ -12,8 +13,10 @@ import type { DialectDefinition } from "../dialect.d.ts";
 
 /**
  * A node in a schema document. A schema AST is a JSON AST with some nodes
- * annotated. Nothing is moved, added, or removed, so it stringifies back to
- * the original document and every node keeps its position.
+ * annotated, and each reference wrapped in a {@link JsonSchemaReferenceNode}
+ * whose one child is the JSON it's written as. Nothing else is moved, added,
+ * or removed, so it stringifies back to the original document and every
+ * node keeps its position.
  *
  * - `json`: A value that isn't a schema, such as the value of `const`, an
  *   item in `required`, or the object that holds the subschemas of
@@ -22,15 +25,7 @@ import type { DialectDefinition } from "../dialect.d.ts";
  *   schema is a {@link JsonSchemaKeywordNode}. A value where a keyword's
  *   shape expects a schema is a schema even if it isn't an object or boolean.
  *   It's invalid, and the resolver reports it.
- * - `reference`: A reference, with the URI it resolves to as `href`, which
- *   `@hyperjump/browser` follows. It's to a schema, unless it says it isn't
- *   (`toSchema`). One to a schema is one of two things. A
- *   string is a value where a keyword's shape expects a reference, like
- *   `$ref` since 2019-09. An object is a `$ref` in a dialect where `$ref`
- *   replaces the whole object, such as draft-04 through draft-07. It
- *   works like a JRef reference, and its other properties are ignored, so
- *   they're plain JSON and not keywords, except `definitions`, which is a
- *   keyword that still holds schemas.
+ * - `jref-reference`: A reference ({@link JsonSchemaReferenceNode}).
  *
  * A node's `location` is relative to the schema resource that contains it.
  * Nodes in an embedded resource use that resource's URI, not the URI of the
@@ -38,7 +33,39 @@ import type { DialectDefinition } from "../dialect.d.ts";
  *
  * `X` works the same way as it does for `JsonNode`.
  */
-export type JsonSchemaNode<X = never> = JsonNode<JsonSchemaAnnotations, X, JsonSchemaPropertyAnnotations>;
+export type JsonSchemaNode<X = never> = JsonNode<JsonSchemaAnnotations, JsonSchemaReferenceNode<X> | X, JsonSchemaPropertyAnnotations> | JsonSchemaReferenceNode<X>;
+
+/**
+ * A reference, which `@hyperjump/browser` follows to the URI it resolves to,
+ * its `href`. Its one child is the JSON it's written as. It's to a schema,
+ * unless it says it isn't (`toSchema`). One to a schema is one of two
+ * things. A string is a value where a keyword's shape expects a reference,
+ * like `$ref` since 2019-09. An object is a `$ref` in a dialect where `$ref`
+ * replaces the whole object, such as draft-04 through draft-07. It works
+ * like a JRef reference, and the object's other properties are ignored, so
+ * they're plain JSON and not keywords, except `definitions`, which is a
+ * keyword that still holds schemas.
+ *
+ * It's an interface, which a type can refer to itself through, but it's a
+ * `JrefReferenceNode`. `X` works the same way as it does for `JsonNode`.
+ */
+export interface JsonSchemaReferenceNode<X = never> extends JrefReferenceNode<JsonSchemaReferenceAnnotations, JsonSchemaNode<X>> {}
+
+/** The annotations of a {@link JsonSchemaReferenceNode} */
+export type JsonSchemaReferenceAnnotations = {
+  /** The resolved URI of the reference, normalized like a `json` node's */
+  href: NormalizedIri;
+  location: NormalizedIri;
+  /**
+   * `false` on a reference that isn't to a schema, in a format with
+   * references of its own, like an OpenAPI Reference Object where a
+   * Parameter Object is expected. The resolver never makes one. Whatever
+   * it finds is followed like any reference, but it isn't part of a
+   * schema: lint's rules about references leave it to the format's, and
+   * compiling and bundling don't retrieve what it refers to.
+   */
+  toSchema?: false;
+};
 
 /**
  * The annotations of value nodes. See {@link JsonSchemaNode}. Every node's
@@ -51,19 +78,6 @@ export type JsonSchemaAnnotations = { location: NormalizedIri } & ({
   type: "json-schema";
   /** The dialect of the schema resource this schema belongs to */
   dialectUri: string;
-} | {
-  type: "reference";
-  /** The resolved URI of the reference, normalized like a `json` node's */
-  href: NormalizedIri;
-  /**
-   * `false` on a reference that isn't to a schema, in a format with
-   * references of its own, like an OpenAPI Reference Object where a
-   * Parameter Object is expected. The resolver never makes one. Whatever
-   * it finds is followed like any reference, but it isn't part of a
-   * schema: lint's rules about references leave it to the format's, and
-   * compiling and bundling don't retrieve what it refers to.
-   */
-  toSchema?: false;
 });
 
 /**
@@ -84,7 +98,7 @@ export type JsonSchemaTolerantNode = JsonSchemaNode<JsonErrorNode>;
 /**
  * A property of an object schema.
  */
-export type JsonSchemaKeywordNode<X = never> = JsonPropertyNode<JsonSchemaAnnotations, X, JsonSchemaPropertyAnnotations> & {
+export type JsonSchemaKeywordNode<X = never> = JsonPropertyNode<JsonSchemaAnnotations, JsonSchemaReferenceNode<X> | X, JsonSchemaPropertyAnnotations> & {
   /**
    * The URI of the keyword in the schema's dialect. A property that isn't a
    * keyword in the dialect gets `https://json-schema.org/keyword/unknown#`

@@ -39,11 +39,11 @@ const schemaAppliesItself = lintRule({ origin: "json-schema-lint:schema-applies-
   const schemaOf = (node) => {
     /** @type Set<JsonSchemaNode> */
     const followed = new Set();
-    while (node?.type === "reference" && !followed.has(node)) {
+    while (node?.type === "jref-reference" && !followed.has(node)) {
       followed.add(node);
       node = find(node.href);
     }
-    return node?.type === "reference" ? undefined : node;
+    return node?.type === "jref-reference" ? undefined : node;
   };
 
   /**

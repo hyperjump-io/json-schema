@@ -137,7 +137,7 @@ const applicationsOf = (schemaNode, lowered) => {
   /** @type Applications */
   const applications = { subschemas: [], children: new Set(), references: [], unknown: false };
 
-  if (schemaNode.type === "reference") {
+  if (schemaNode.type === "jref-reference") {
     applications.references.push({ uri: schemaNode.href, keywordUri: draft07RefUri, negated: false, condition: false });
     return applications;
   } else if (schemaNode.jsonType !== "object" || lowered === undefined) {
@@ -150,7 +150,7 @@ const applicationsOf = (schemaNode, lowered) => {
   const subschemas = new Map();
   for (const keywordNode of /** @type JsonSchemaKeywordNode[] */ (schemaNode.children)) {
     for (const node of schemasIn(/** @type TreeNode */ (keywordNode.children[1]))) {
-      const handle = node.type === "reference" ? node.href : node.location;
+      const handle = node.type === "jref-reference" ? node.href : node.location;
       subschemas.set(handle, [...subschemas.get(handle) ?? [], { node, keywordNode }]);
     }
   }

@@ -76,7 +76,7 @@
   still a value that isn't in a document. Putting the made schema in a
   document to read it as targets, which rebuilds what `nodeReader` does.
 - Rules find schemas and references with `unist-util-visit`, like
-  `visit(tree, "reference", …)`, because the tree is a unist tree and a
+  `visit(tree, "jref-reference", …)`, because the tree is a unist tree and a
   node's type says what it is. `visitSchemas` and `visitReferences` were
   that walk with a type, and were removed. Rejected: browser's
   `jrefFindAll` in rules. It's for a target that references are followed

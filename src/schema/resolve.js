@@ -150,7 +150,7 @@ class Resolver {
       } else if (isSchemaNode(root) && !hasProperty(root, "$schema")) {
         this.#message("Unable to determine the dialect of the schema. Add '$schema', or give its URL a dialect in 'defaultDialects'.", root, "missing-dialect");
       }
-      await this.#schema(root, document, "", dialect, true);
+      document.children[0] = /** @type JsonSchemaTolerantNode */ (await this.#schema(root, document, "", dialect, true));
     }
 
     this.#embedded[document.uri] ??= document;
@@ -161,33 +161,38 @@ class Resolver {
   /**
    * A schema in a document that isn't a schema at its root, like a Schema
    * Object in an OpenAPI document. It isn't a resource's root, so `$schema`
-   * is only allowed next to `$id`.
+   * is only allowed next to `$id`. The node returned is the one in its
+   * place, which is a reference for a `$ref` that replaces the whole object.
    *
-   * @type (node: TreeNode, resource: JsonSchemaDocumentNode, pointer: string, dialectUri: string) => Promise<SchemaMessage[]>
+   * @type (node: TreeNode, resource: JsonSchemaDocumentNode, pointer: string, dialectUri: string) => Promise<{ node: TreeNode; messages: SchemaMessage[] }>
    */
   async resolveAt(node, resource, pointer, dialectUri) {
     const dialect = await this.#getDialect(dialectUri, node);
     if (dialect === undefined) {
       // It's reported, and nothing in the schema can be interpreted
       this.#data(node, resource, pointer);
-    } else {
-      await this.#schema(node, resource, pointer, dialect, false);
+      return { node, messages: this.#messages };
     }
-    return this.#messages;
+    return { node: await this.#schema(node, resource, pointer, dialect, false), messages: this.#messages };
   }
 
   /**
+   * Annotate a schema. What's returned is the node in its place: the node,
+   * or a reference whose one child is the node, for a `$ref` that replaces
+   * the whole object.
+   *
    * @param {TreeNode} node
    * @param {JsonSchemaDocumentNode} resource
    * @param {string} pointer
    * @param {Dialect | undefined} parentDialect
    * @param {boolean} isDocumentRoot
+   * @returns {Promise<TreeNode>}
    */
   async #schema(node, resource, pointer, parentDialect, isDocumentRoot) {
     if (isErrorNode(node)) {
       // The syntax error is already reported
       this.#data(node, resource, pointer);
-      return;
+      return node;
     }
 
     if (!isSchemaNode(node)) {
@@ -198,7 +203,7 @@ class Resolver {
       if (parentDialect !== undefined) {
         Object.assign(node, { type: "json-schema", dialectUri: parentDialect.uri });
       }
-      return;
+      return node;
     }
 
     let dialect = parentDialect;
@@ -219,7 +224,7 @@ class Resolver {
     if (dialect === undefined) {
       // Nothing in this schema can be interpreted without a dialect
       this.#data(node, resource, pointer);
-      return;
+      return node;
     }
 
     // Messages about this schema's keywords are discarded if the keywords
@@ -244,10 +249,9 @@ class Resolver {
       // Problems with the ignored keywords don't matter
       this.#messages.length = messageCount;
 
-      Object.assign(node, { type: "reference", href: effects.reference });
       // The reference replaces the whole object, so nothing else in it means
       // anything. A sibling `$id` doesn't change the base URI.
-      this.#data(node, resource, pointer, false);
+      this.#data(node, resource, pointer);
 
       // Except that `definitions` still holds schemas. It evaluates nothing,
       // so ignoring it is only about finding them, and tools generate a root
@@ -257,10 +261,10 @@ class Resolver {
         if (keywordUri === definitionsKeyword.uri) {
           property.keywordUri = keywordUri;
           const [nameNode, valueNode] = property.children;
-          await this.#shape(valueNode, keyword.shape, keywordUri, resource, pointerAppend(nameNode.value, pointer), dialect);
+          property.children[1] = await this.#shape(valueNode, keyword.shape, keywordUri, resource, pointerAppend(nameNode.value, pointer), dialect);
         }
       }
-      return;
+      return reference(node, effects.reference);
     }
 
     if (effects.baseUri !== undefined) {
@@ -306,8 +310,9 @@ class Resolver {
 
     const schemaNode = /** @type JsonSchemaNode */ (node);
     for (const [property, keywordUri, keyword] of keywords) {
-      const [nameNode, valueNode] = property.children;
-      await this.#shape(valueNode, keyword.shape, keywordUri, resource, pointerAppend(nameNode.value, pointer), dialect);
+      const nameNode = property.children[0];
+      const valueNode = await this.#shape(property.children[1], keyword.shape, keywordUri, resource, pointerAppend(nameNode.value, pointer), dialect);
+      property.children[1] = valueNode;
 
       // Checked after its value is annotated, so a check can tell which
       // parts are schemas
@@ -319,6 +324,8 @@ class Resolver {
         });
       }
     }
+
+    return node;
   }
 
   /**
@@ -459,9 +466,10 @@ class Resolver {
   /**
    * Annotate a keyword's value by its shape. A value that doesn't fit the
    * shape is reported, unless the shape has a `"data"` alternative, which
-   * leaves anything else to the keyword's check.
+   * leaves anything else to the keyword's check. What's returned is the
+   * node in its place, which is a reference for a value that's one.
    *
-   * @type (node: TreeNode, shape: Shape, keywordUri: string, resource: JsonSchemaDocumentNode, pointer: string, dialect: Dialect) => Promise<void>
+   * @type (node: TreeNode, shape: Shape, keywordUri: string, resource: JsonSchemaDocumentNode, pointer: string, dialect: Dialect) => Promise<TreeNode>
    */
   async #shape(node, shape, keywordUri, resource, pointer, dialect) {
     if (Array.isArray(shape)) {
@@ -469,63 +477,67 @@ class Resolver {
       if (alternative === undefined) {
         this.#mismatch(node, shape, keywordUri, resource, pointer);
       } else {
-        await this.#shape(node, alternative, keywordUri, resource, pointer, dialect);
+        return this.#shape(node, alternative, keywordUri, resource, pointer, dialect);
       }
     } else if (shape === "schema" || shape === "unappliedSchema") {
       // A position the shape says is a schema holds a schema, even one that
       // isn't valid. Only alternatives are chosen by the value.
-      await this.#schema(node, resource, pointer, dialect, false);
+      return this.#schema(node, resource, pointer, dialect, false);
     } else if (shape === "data") {
       this.#data(node, resource, pointer);
     } else if (shape === "reference") {
-      this.#reference(node, keywordUri, resource, pointer);
+      return this.#reference(node, keywordUri, resource, pointer);
     } else if (!matchesShape(shape, node)) {
       this.#mismatch(node, shape, keywordUri, resource, pointer);
     } else if ("array" in shape && !isErrorNode(node) && node.jsonType === "array") {
       node.location = location(resource, pointer);
-      let index = 0;
-      for (const itemNode of node.children) {
-        await this.#shape(itemNode, shape.array, keywordUri, resource, pointerAppend(`${index++}`, pointer), dialect);
+      const items = node.children;
+      for (let index = 0; index < items.length; index++) {
+        items[index] = await this.#shape(items[index], shape.array, keywordUri, resource, pointerAppend(`${index}`, pointer), dialect);
       }
     } else if ("map" in shape && !isErrorNode(node) && node.jsonType === "object") {
       node.location = location(resource, pointer);
       for (const property of node.children) {
         const [nameNode, valueNode] = property.children;
-        await this.#shape(valueNode, shape.map, keywordUri, resource, pointerAppend(nameNode.value, pointer), dialect);
+        property.children[1] = await this.#shape(valueNode, shape.map, keywordUri, resource, pointerAppend(nameNode.value, pointer), dialect);
       }
     }
+    return node;
   }
 
   /**
    * A value whose shape is a reference, which has the URI it resolves to as
    * `href`, normalized so it's the same as the `location` it finds. It's
    * checked here, rather than with `matchesShape`, so it's checked once.
+   * What's returned is the reference, whose one child is the string, or the
+   * node if it isn't one.
    *
-   * @type (node: TreeNode, keywordUri: string, resource: JsonSchemaDocumentNode, pointer: string) => void
+   * @type (node: TreeNode, keywordUri: string, resource: JsonSchemaDocumentNode, pointer: string) => TreeNode
    */
   #reference(node, keywordUri, resource, pointer) {
     if (isErrorNode(node) || node.jsonType !== "string") {
       this.#mismatch(node, "reference", keywordUri, resource, pointer);
-      return;
+      return node;
     }
 
     try {
       assertIriReference(node.value);
     } catch (error) {
       this.#invalidIri(`'${node.value}' isn't a valid URI reference: ${iriProblem(error)}`, node, keywordUri, error);
-      return;
+      return node;
     }
 
     this.#data(node, resource, pointer);
     if (isFileUri(node.value)) {
       this.#fileReference(node.value, node);
-      return;
+      return node;
     }
 
     try {
-      Object.assign(node, { type: "reference", href: normalizeIri(resolveIri(node.value, resource.uri)) });
+      return reference(node, normalizeIri(resolveIri(node.value, resource.uri)));
     } catch (error) {
       this.#invalidIri(`'${node.value}' isn't a valid URI reference: ${iriProblem(error)}`, node, keywordUri, error);
+      return node;
     }
   }
 
@@ -557,17 +569,14 @@ class Resolver {
    * @param {TreeNode} node
    * @param {JsonSchemaDocumentNode} resource
    * @param {string} pointer
-   * @param {boolean} [isPlainJson] - False to keep the node's type (for references)
    */
-  #data(node, resource, pointer, isPlainJson = true) {
+  #data(node, resource, pointer) {
     node.location = location(resource, pointer);
     if (isErrorNode(node)) {
       return;
     }
 
-    if (isPlainJson) {
-      node.type = "json";
-    }
+    node.type = "json";
 
     if (node.jsonType === "array") {
       let index = 0;
@@ -693,6 +702,19 @@ const reservedKeyword = (keywords) => Object.keys(keywords).find((name) => name.
  * @type (resource: JsonSchemaDocumentNode, pointer: string) => NormalizedIri
  */
 const location = (resource, pointer) => /** @type NormalizedIri */ (`${resource.uri}#${encodeIriFragment(pointer)}`);
+
+/**
+ * A reference whose one child is the JSON it's written as
+ *
+ * @type (node: TreeNode, href: NormalizedIri) => TreeNode
+ */
+const reference = (node, href) => /** @type TreeNode */ ({
+  type: "jref-reference",
+  href,
+  children: [node],
+  location: /** @type {{ location: NormalizedIri }} */ (node).location,
+  position: node.position
+});
 
 /** @type (node: TreeNode) => node is JsonErrorNode */
 const isErrorNode = (node) => node.type === "json-invalid" || node.type === "json-missing";

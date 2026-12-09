@@ -15,11 +15,14 @@ being considered (see [Open questions](#open-questions)).
   references, and their dialects. The bundle is then made from them
   without retrieving anything (`bundleDocuments`). Rejected: retrieving
   the dialects as each document is embedded.
-- A document's references are found by browsing it as it's written, with
-  browser's `jrefFindAll` and `reference: "manual"`, which gives each
-  `reference` node as a target (`$ref`, draft-04–07 reference nodes, and
-  2020-12's `$dynamicRef`), in the whole tree, so a reference in a
-  definition nothing uses is bundled. A reference is followed from its
+- A document's references are found by reading it as it's written, with
+  unist's `visit`, which gives each `jref-reference` node (`$ref`,
+  draft-04–07 reference nodes, and 2020-12's `$dynamicRef`), in the whole
+  tree, so a reference in a definition nothing uses is bundled. It goes
+  through what a reference is written as, so it finds the references in a
+  `definitions` next to a draft-04 `$ref`.
+  - Rejected: browser's `jrefFindAll` and `reference: "manual"`. A
+    reference is a scalar to browser's walks, so it doesn't go into one. A reference is followed from its
   target, so the document it's in is what caused the request. A reference
   that isn't to a schema (`toSchema: false` in the
   [schema AST](../specs/schema-ast.md)) isn't followed, so what it refers

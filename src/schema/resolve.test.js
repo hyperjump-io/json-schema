@@ -29,7 +29,8 @@ import { definitionsOf } from "../definition-of.js";
  * @import { Keyword } from "../keyword.d.ts"
  * @import { JsonSchemaResolveOptions } from "./resolve.d.ts"
  * @import { FollowedNode, Target } from "@hyperjump/browser"
- * @import { JsonSchemaDocumentNode, JsonSchemaKeywordNode, JsonSchemaNode, JsonSchemaTolerantNode } from "./schema-ast.d.ts"
+ * @import { JsonSchemaDocumentNode, JsonSchemaKeywordNode, JsonSchemaNode, JsonSchemaReferenceNode, JsonSchemaTolerantNode } from "./schema-ast.d.ts"
+ * @import { JsonErrorNode } from "@hyperjump/browser"
  */
 
 const dialectUri = "https://example.com/dialect";
@@ -63,7 +64,7 @@ describe("resolveSchemaAt", () => {
 
   test("the node is a schema in the given dialect, located by its pointer", async () => {
     const { document, at } = documentOf({ schemas: { a: { type: "string", properties: { b: true } } } });
-    const messages = await resolveSchemaAt(at("/schemas/a"), { session: new Hyperjump(testJsonSchema()), document, pointer: "/schemas/a", dialectUri, uri: baseUri });
+    const { messages } = await resolveSchemaAt(at("/schemas/a"), { session: new Hyperjump(testJsonSchema()), document, pointer: "/schemas/a", dialectUri, uri: baseUri });
 
     expect(messages).to.eql([]);
     expect(at("/schemas/a").type).to.equal("json-schema");
@@ -75,7 +76,7 @@ describe("resolveSchemaAt", () => {
 
   test("$schema next to $id starts a resource in its dialect, in the document's embedded", async () => {
     const { document, at } = documentOf({ schemas: { a: { $id: "/a", $schema: legacyDialectUri, definitions: { b: {} } } } });
-    const messages = await resolveSchemaAt(at("/schemas/a"), { session: new Hyperjump(testJsonSchema()), document, pointer: "/schemas/a", dialectUri, uri: baseUri });
+    const { messages } = await resolveSchemaAt(at("/schemas/a"), { session: new Hyperjump(testJsonSchema()), document, pointer: "/schemas/a", dialectUri, uri: baseUri });
 
     expect(messages).to.eql([]);
     expect(Object.keys(document.embedded)).to.eql([baseUri, "https://example.com/a"]);
@@ -86,7 +87,7 @@ describe("resolveSchemaAt", () => {
 
   test("$schema without $id is ignored, because a resource doesn't start there", async () => {
     const { document, at } = documentOf({ schemas: { a: { $schema: legacyDialectUri, definitions: {} } } });
-    const messages = await resolveSchemaAt(at("/schemas/a"), { session: new Hyperjump(testJsonSchema()), document, pointer: "/schemas/a", dialectUri, uri: baseUri });
+    const { messages } = await resolveSchemaAt(at("/schemas/a"), { session: new Hyperjump(testJsonSchema()), document, pointer: "/schemas/a", dialectUri, uri: baseUri });
 
     // `misplaced-dialect` reports it
     expect(messages).to.eql([]);
@@ -97,8 +98,8 @@ describe("resolveSchemaAt", () => {
   test("schemas resolved in the same document share its resources", async () => {
     const { document, at } = documentOf({ schemas: { a: { $id: "/a" }, b: { $id: "/a" } } });
     const session = new Hyperjump(testJsonSchema());
-    const first = await resolveSchemaAt(at("/schemas/a"), { session, document, pointer: "/schemas/a", dialectUri, uri: baseUri });
-    const second = await resolveSchemaAt(at("/schemas/b"), { session, document, pointer: "/schemas/b", dialectUri, uri: baseUri });
+    const { messages: first } = await resolveSchemaAt(at("/schemas/a"), { session, document, pointer: "/schemas/a", dialectUri, uri: baseUri });
+    const { messages: second } = await resolveSchemaAt(at("/schemas/b"), { session, document, pointer: "/schemas/b", dialectUri, uri: baseUri });
 
     expect(first).to.eql([]);
     expect(second.map(({ ruleId }) => ruleId)).to.eql(["duplicate-id"]);
@@ -107,23 +108,36 @@ describe("resolveSchemaAt", () => {
   test("problems are reported with the URI the document was retrieved from", async () => {
     const { document, at } = documentOf({ schemas: { a: { $id: "#not-absolute" } } });
     const retrievalUri = "https://example.com/retrieved";
-    const messages = await resolveSchemaAt(at("/schemas/a"), { session: new Hyperjump(testJsonSchema()), document, pointer: "/schemas/a", dialectUri, uri: retrievalUri });
+    const { messages } = await resolveSchemaAt(at("/schemas/a"), { session: new Hyperjump(testJsonSchema()), document, pointer: "/schemas/a", dialectUri, uri: retrievalUri });
 
     expect(messages.map(({ ruleId, severity, uri }) => [ruleId, severity, uri])).to.eql([[idKeyword.uri, "error", retrievalUri]]);
   });
 
   test("a dialect that can't be retrieved is reported, and the node is data", async () => {
     const { document, at } = documentOf({ schemas: { a: { type: "string" } } });
-    const messages = await resolveSchemaAt(at("/schemas/a"), { session: new Hyperjump(testJsonSchema()), document, pointer: "/schemas/a", dialectUri: "test:/does-not-exist", uri: baseUri });
+    const { messages } = await resolveSchemaAt(at("/schemas/a"), { session: new Hyperjump(testJsonSchema()), document, pointer: "/schemas/a", dialectUri: "test:/does-not-exist", uri: baseUri });
 
     expect(messages.map(({ ruleId }) => ruleId)).to.eql(["unknown-dialect"]);
     expect(at("/schemas/a").type).to.equal("json");
     expect(at("/schemas/a").location).to.equal(`${baseUri}#/schemas/a`);
   });
 
+  test("a $ref that replaces the whole object is a reference, whose one child is the object, in its place", async () => {
+    const { document, at } = documentOf({ schemas: { a: { $ref: "#/schemas/b", definitions: { c: {} } } } });
+    const original = at("/schemas/a");
+    const { node, messages } = await resolveSchemaAt(original, { session: new Hyperjump(testJsonSchema()), document, pointer: "/schemas/a", dialectUri: legacyDialectUri, uri: baseUri });
+
+    expect(messages).to.eql([]);
+    expect(node).to.include({ type: "jref-reference", href: `${baseUri}#/schemas/b`, location: `${baseUri}#/schemas/a` });
+    expect(node).not.to.have.property("jsonType");
+    expect(/** @type {{ children: unknown[] }} */ (node).children).to.eql([original]);
+    expect(original.type).to.equal("json");
+    expect(keywordNode(original, "definitions").children[1].children[0].children[1]).to.include({ type: "json-schema" });
+  });
+
   test("a node that isn't a schema", async () => {
     const { document, at } = documentOf({ schemas: { a: 42 } });
-    const messages = await resolveSchemaAt(at("/schemas/a"), { session: new Hyperjump(testJsonSchema()), document, pointer: "/schemas/a", dialectUri, uri: baseUri });
+    const { messages } = await resolveSchemaAt(at("/schemas/a"), { session: new Hyperjump(testJsonSchema()), document, pointer: "/schemas/a", dialectUri, uri: baseUri });
 
     expect(messages.map(({ ruleId }) => ruleId)).to.eql(["invalid-schema"]);
     expect(at("/schemas/a").type).to.equal("json-schema");
@@ -287,8 +301,9 @@ describe("jsonSchemaResolve", () => {
       }`);
 
       expect(file.messages).to.eql([]);
-      expect(at("/$ref", root)).to.include({ type: "reference", jsonType: "string", href: "https://example.com/schema#/$defs/a" });
-      expect(at("/$defs/a/$ref", root)).to.include({ type: "reference", jsonType: "string", href: "https://example.com/other/b.json" });
+      expect(at("/$ref", root)).to.include({ type: "jref-reference", href: "https://example.com/schema#/$defs/a" });
+      expect(at("/$ref", root).children[0]).to.include({ type: "json", jsonType: "string", value: "#/$defs/a" });
+      expect(at("/$defs/a/$ref", root)).to.include({ type: "jref-reference", href: "https://example.com/other/b.json" });
     });
 
     test("a reference that isn't a URI reference is placed on what's wrong with it, unless it has escapes", async () => {
@@ -1051,10 +1066,13 @@ describe("jsonSchemaResolve", () => {
       expect(file.messages).to.eql([]);
 
       const foo = at("/properties/foo", root);
-      expect(foo).to.include({ type: "reference", href: `${baseUri}#/definitions/a`, location: `${baseUri}#/properties/foo` });
-      expect(keywordNode(foo, "$ref").keywordUri).to.equal(undefined);
-      expect(keywordNode(foo, "type").keywordUri).to.equal(undefined);
-      expect(at("/properties/foo/type", root)).to.include({ type: "json", location: `${baseUri}#/properties/foo/type` });
+      expect(foo).to.include({ type: "jref-reference", href: `${baseUri}#/definitions/a`, location: `${baseUri}#/properties/foo` });
+      expect(foo).not.to.have.property("jsonType");
+      const written = foo.children[0];
+      expect(written).to.include({ type: "json", jsonType: "object", location: `${baseUri}#/properties/foo` });
+      expect(keywordNode(written, "$ref").keywordUri).to.equal(undefined);
+      expect(keywordNode(written, "type").keywordUri).to.equal(undefined);
+      expect(keywordNode(written, "type").children[1]).to.include({ type: "json", location: `${baseUri}#/properties/foo/type` });
       expect(Object.keys(document.embedded)).to.eql([baseUri]);
     });
 
@@ -1070,11 +1088,13 @@ describe("jsonSchemaResolve", () => {
       }`);
 
       expect(file.messages).to.eql([]);
-      expect(root).to.include({ type: "reference", href: `${baseUri}#/definitions/a` });
-      expect(keywordNode(root, "definitions").keywordUri).to.equal(definitionsKeyword.uri);
-      expect(keywordNode(root, "type").keywordUri).to.equal(undefined);
-      expect(at("/definitions/a", root)).to.include({ type: "json-schema", dialectUri: legacyDialectUri, location: `${baseUri}#/definitions/a` });
-      expect(at("/definitions/b", root).type).to.equal("reference");
+      expect(root).to.include({ type: "jref-reference", href: `${baseUri}#/definitions/a` });
+      const written = /** @type JsonSchemaReferenceNode<JsonErrorNode> */ (root).children[0];
+      expect(keywordNode(written, "definitions").keywordUri).to.equal(definitionsKeyword.uri);
+      expect(keywordNode(written, "type").keywordUri).to.equal(undefined);
+      const definitions = keywordNode(written, "definitions").children[1];
+      expect(at("/a", definitions)).to.include({ type: "json-schema", dialectUri: legacyDialectUri, location: `${baseUri}#/definitions/a` });
+      expect(at("/b", definitions).type).to.equal("jref-reference");
       expect(Object.keys(document.embedded)).to.eql([baseUri]);
     });
 
@@ -1146,7 +1166,7 @@ describe("jsonSchemaResolve", () => {
       }`);
 
       expect(file.messages).to.eql([]);
-      expect(at("/definitions/a", root).type).to.equal("reference");
+      expect(at("/definitions/a", root).type).to.equal("jref-reference");
     });
 
     test("a fragment-only $id is an anchor", async () => {
@@ -1225,7 +1245,8 @@ describe("jsonSchemaResolve", () => {
       });
 
       const written = await browse(session, `${uri}#/properties/foo/$ref`, { reference: "manual" });
-      expect(written.node).to.include({ type: "reference", jsonType: "string", value: "#/$defs/a" });
+      expect(written.node).to.include({ type: "jref-reference", href: `${uri}#/$defs/a` });
+      expect(/** @type JsonSchemaReferenceNode */ (written.node).children[0]).to.include({ type: "json", jsonType: "string", value: "#/$defs/a" });
 
       const followed = await browse(session, `${uri}#/properties/foo/$ref`);
       expect(jrefLocation(followed)).to.equal(`${uri}#/$defs/a`);

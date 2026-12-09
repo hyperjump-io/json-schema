@@ -1,4 +1,5 @@
-import { jrefFindAll, jrefHref, jsonValue, relativeFileUrl } from "@hyperjump/browser";
+import { jsonValue, relativeFileUrl } from "@hyperjump/browser";
+import { visit } from "unist-util-visit";
 import { getFragment, getScheme, isIri, isIriReference, normalizeIri, resolveIri, toAbsoluteIri, toRelativeIri } from "@hyperjump/uri";
 import { toId } from "../identifiers.js";
 import { browse, getDialect } from "../session.js";
@@ -7,10 +8,10 @@ import { differentResources, sameResource } from "../schema/same-resource.js";
 import { loadAhead } from "../load-ahead.js";
 
 /**
- * @import { Json } from "@hyperjump/browser"
+ * @import { Json, JsonErrorNode } from "@hyperjump/browser"
  * @import { Dialect } from "../dialect.d.ts"
  * @import { BundleOptions } from "../operations/bundle.d.ts"
- * @import { JsonSchemaDocumentNode, JsonSchemaNode } from "../schema/schema-ast.d.ts"
+ * @import { JsonSchemaDocumentNode, JsonSchemaNode, JsonSchemaReferenceNode } from "../schema/schema-ast.d.ts"
  * @import { NormalizedIri } from "@hyperjump/uri"
  * @import { Id } from "../identifiers.js"
  * @import { Hyperjump, ReferenceTarget, Target } from "@hyperjump/browser"
@@ -73,7 +74,7 @@ const bundleDocuments = (main, documents, dialects, options) => {
   const dialectOf = (document) => /** @type Dialect */ (dialects.get(/** @type string */ (document.dialectUri)));
 
   const mainRoot = /** @type JsonSchemaNode */ (main.children[0]);
-  if (mainRoot.type === "reference") {
+  if (mainRoot.type === "jref-reference") {
     if (documents.length > 0) {
       throw Error(`Schemas can't be embedded in '${relativeFileUrl(main.uri)}', because its root is a '$ref' that replaces the whole object, so it can't have an identifier, and an implementation might ignore definitions next to it`);
     }
@@ -218,18 +219,16 @@ const referencedDocumentsLoadingAhead = async (session, main, externalSchemas, a
   addResources(resources, main.document);
   const documents = [main];
   for (let index = 0; index < documents.length; index++) {
-    ahead.from(documents[index].document);
-    const references = /** @type ReferenceTarget[] */ (await jrefFindAll(session, /** @type any */ (documents[index]), "reference", { reference: "manual", maxDepth: Infinity }));
-    for (const reference of references) {
-      const uri = toAbsoluteIri(/** @type NormalizedIri */ (jrefHref(reference)));
+    const { document } = documents[index];
+    ahead.from(document);
+    for (const reference of referencesIn(document)) {
+      const uri = toAbsoluteIri(reference.href);
       // What a reference that isn't to a schema finds isn't part of a schema
-      const node = /** @type JsonSchemaNode */ (reference.node);
-      const isToSchema = node.type !== "reference" || node.toSchema !== false;
-      if (!isToSchema || resources.has(uri) || externalSchemas.has(uri)) {
+      if (reference.toSchema === false || resources.has(uri) || externalSchemas.has(uri)) {
         continue;
       }
 
-      const found = await schemaTarget(session, uri, reference);
+      const found = await schemaTarget(session, uri, { document, node: reference });
       if (found.document.uri !== uri) {
         // Embedded, it's only found by its identifier
         throw Error(`'${relativeFileUrl(uri)}' is identified as '${found.document.uri}', so a reference to '${relativeFileUrl(uri)}' wouldn't find it in the bundle`);
@@ -241,6 +240,22 @@ const referencedDocumentsLoadingAhead = async (session, main, externalSchemas, a
   }
 
   return documents.slice(1).map(({ document }) => document);
+};
+
+/**
+ * The references in a document as it's written, in document order. They're
+ * found with unist's `visit`, which goes through what a reference is written
+ * as, so it finds what's in a `definitions` next to a draft-04 `$ref`.
+ *
+ * @type (document: JsonSchemaDocumentNode) => JsonSchemaReferenceNode<JsonErrorNode>[]
+ */
+const referencesIn = (document) => {
+  /** @type JsonSchemaReferenceNode<JsonErrorNode>[] */
+  const references = [];
+  visit(document, "jref-reference", (node) => {
+    references.push(/** @type JsonSchemaReferenceNode<JsonErrorNode> */ (/** @type unknown */ (node)));
+  });
+  return references;
 };
 
 /**
@@ -277,7 +292,7 @@ const embeddable = (document, dialect, id, inclusion) => {
   }
 
   const root = /** @type JsonSchemaNode */ (document.children[0]);
-  if (root.type === "reference") {
+  if (root.type === "jref-reference") {
     throw Error(`'${relativeFileUrl(document.uri)}' can't be embedded, because its root is a '$ref' that replaces the whole object, so an identifier would be ignored`);
   }
 

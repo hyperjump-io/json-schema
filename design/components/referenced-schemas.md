@@ -4,7 +4,7 @@ What a reference refers to is found by browser's `browse`, from the
 reference's target, which has the document it's in. Compiling follows
 what it finds, and linting doesn't.
 
-- A reference is a `reference` node (see
+- A reference is a `jref-reference` node (see
   [Schema AST](../specs/schema-ast.md)), so browser follows it: a
   keyword's value, like `$ref` since 2019-09, as well as a schema that's
   a reference.
@@ -24,8 +24,12 @@ what it finds, and linting doesn't.
 - Linting finds a reference with `findSchema` (`src/lint/find-schema.js`),
   which is `browse` from the reference's target with `reference: "manual"`,
   so what it finds isn't followed. Lint reports on references as they're
-  written. A document's references are found as targets by browsing it as
-  it's written (`jrefVisit` with `reference: "manual"`).
+  written. A document's references are found as targets in it by reading
+  it as it's written, with unist's `visit`, which goes through what a
+  reference is written as, so it finds the schemas and references in a
+  `definitions` next to a draft-04 `$ref`.
+  - Rejected: browser's `jrefVisit` with `reference: "manual"`. A
+    reference is a scalar to browser's walks, so it doesn't go into one.
   - A tree that's linted can be one the session didn't retrieve, like an
     editor's. Browser's functions take the tree where they take a
     target, so it's browsed from the tree, and browser finds what it

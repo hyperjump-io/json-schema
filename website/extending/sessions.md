@@ -93,44 +93,39 @@ check them.
 
 Some tools follow references themselves, like a documentation generator or
 a bundler. They find what a reference points to with `browse`. Pass the
-reference's target as `referencedFrom`, so the session knows which document
-to follow it from. Browsing a schema as it's written, with
-`reference: "manual"`, gives you its references as targets:
+reference's target, its node and the document it's in, as `referencedFrom`,
+so the session knows which document to follow it from. To find the
+references in a schema as it's written, walk its document with
+[`unist-util-visit`](https://github.com/syntax-tree/unist-util-visit):
 
 ```typescript
-import { Hyperjump, jrefFindAll } from "@hyperjump/browser";
-import { browse, isSchemaNode } from "@hyperjump/json-schema";
+import { Hyperjump } from "@hyperjump/browser";
+import { browse, isSchemaNode, type JsonSchemaReferenceNode } from "@hyperjump/json-schema";
+import { visit } from "unist-util-visit";
 
 const session = new Hyperjump(config);
-const person = await browse(
-  session,
-  "https://example.com/person",
-  { reference: "manual" }
-);
+const { document } = await browse(session, "https://example.com/person");
 
-const references = await jrefFindAll(
-  session,
-  person,
-  "reference",
-  { reference: "manual" }
-);
+const references: JsonSchemaReferenceNode[] = [];
+visit(document, "jref-reference", (node) => {
+  references.push(node);
+});
 
-for (const reference of references) {
-  const schema = await browse(
-    session,
-    reference.node.href,
-    { referencedFrom: reference }
-  );
+for (const node of references) {
+  const schema = await browse(session, node.href, {
+    referencedFrom: { document, node }
+  });
   if (isSchemaNode(schema.node)) {
     // The schema the reference finds, and the document it's in
   }
 }
 ```
 
-A reference is a node whose `type` is `"reference"`, with the URI it
-resolves to as `href`. From draft-04 through draft-07, it's the schema with
-the `$ref`, which is the whole schema. Since 2019-09, it's the value of
-`$ref`, 2020-12's `$dynamicRef`, or 2019-09's `$recursiveRef`.
+A reference is a node whose `type` is `"jref-reference"`, with the URI it
+resolves to as `href`. Its one child is the JSON it's written as. From
+draft-04 through draft-07, it's the schema with the `$ref`, which is the
+whole schema. Since 2019-09, it's the value of `$ref`, 2020-12's
+`$dynamicRef`, or 2019-09's `$recursiveRef`.
 
 `referencedFrom` matters for a schema embedded in the same document, like
 an `$id` in `$defs`. The session only finds an embedded schema from the

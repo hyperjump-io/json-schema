@@ -1,5 +1,5 @@
 /**
- * @import { JsonSchemaDocumentNode, JsonSchemaNode } from "./schema-ast.d.ts"
+ * @import { JsonSchemaDocumentNode, JsonSchemaNode, JsonSchemaReferenceNode } from "./schema-ast.d.ts"
  */
 
 // The functions are declared in `schema-nodes.d.ts`.
@@ -12,13 +12,14 @@ export const isSchemaNode = (node) => hasType(node, "json-schema");
 
 /**
  * Whether a node is a schema that's a reference, like a `$ref` in draft-04
- * through draft-07, which is an object. A reference that's a keyword's
- * value, like `$ref` since 2019-09, is a string.
+ * through draft-07, which is written as an object. A reference that's a
+ * keyword's value, like `$ref` since 2019-09, is written as a string.
  *
  * @param {unknown} node
- * @returns {node is JsonSchemaNode & { type: "reference", jsonType: "object" }}
+ * @returns {node is JsonSchemaReferenceNode & { children: [JsonSchemaNode & { jsonType: "object" }] }}
  */
-export const isReferenceSchema = (node) => hasType(node, "reference") && /** @type {{ jsonType?: string }} */ (node).jsonType === "object";
+export const isReferenceSchema = (node) => hasType(node, "jref-reference")
+  && /** @type {{ children: [{ jsonType?: string }] }} */ (node).children[0].jsonType === "object";
 
 /**
  * @param {unknown} document

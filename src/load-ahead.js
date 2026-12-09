@@ -85,7 +85,7 @@ function* referencesIn(node) {
   if (node === undefined || node.type === "json-invalid" || node.type === "json-missing") {
     return;
   }
-  if (node.type === "reference") {
+  if (node.type === "jref-reference") {
     // What a reference that isn't to a schema finds isn't part of a schema
     if (node.toSchema !== false) {
       yield node.href;

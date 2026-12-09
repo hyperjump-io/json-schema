@@ -90,9 +90,10 @@ document finds something. They can see what's in registries and what
   reference against its resource's URI and find that, from the document
   the reference is in. What a URI finds is kept once, and the linted
   document's references are found first, so it's what a reference in
-  that document finds. A document is read in one walk, with browser's
-  `jrefVisit` and `reference: "manual"`, which finds its schemas and its
-  references as targets, every static reference in every dialect: a `$ref`
+  that document finds. A document is read in one walk, with unist's
+  `visit`, which finds its schemas and its references as targets in it,
+  including those in a `definitions` next to a draft-04 `$ref`. It finds
+  every static reference in every dialect: a `$ref`
   keyword (2019-09 and later), resolved against its schema's location, or
   a schema that's a reference (`$ref` in draft-04 through draft-07, whose
   `href` is already resolved). Following one is `findSchema` on its URI.

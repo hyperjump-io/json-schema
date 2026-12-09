@@ -1,6 +1,6 @@
 import type { Plugin } from "unified";
 import type { JsonDocumentNode, JsonErrorNode, JsonNode } from "@hyperjump/browser";
-import type { JsonSchemaDocumentNode } from "./schema-ast.d.ts";
+import type { JsonSchemaDocumentNode, JsonSchemaNode } from "./schema-ast.d.ts";
 import type { SchemaMessage } from "./schema-error.d.ts";
 import type { Hyperjump } from "@hyperjump/browser";
 import type { JsonSchemaConfig } from "../json-schema.d.ts";
@@ -55,8 +55,12 @@ export const resolveSchema: (tree: JsonDocumentNode, options: JsonSchemaResolveO
  * resource it's in, made by the caller, and the node is annotated in place,
  * like {@link resolveSchema}'s tree. Resources it embeds, with `$id`, are
  * added to the document's `embedded`. It isn't a resource's root, so
- * `$schema` is only allowed next to `$id`. The problems are returned, as
- * {@link resolveSchema}'s are.
+ * `$schema` is only allowed next to `$id`.
+ *
+ * The node returned is the one to put in its place. It's the node, unless
+ * it's a `$ref` that replaces the whole object, as in draft-04 through
+ * draft-07, which is a reference whose one child is the node. The problems
+ * are returned, as {@link resolveSchema}'s are.
  */
 export const resolveSchemaAt: (node: JsonNode | JsonErrorNode, options: {
   session: Hyperjump<JsonSchemaConfig>;
@@ -72,7 +76,10 @@ export const resolveSchemaAt: (node: JsonNode | JsonErrorNode, options: {
 
   /** The URI the document was retrieved from, for messages and for what it may refer to */
   uri: string;
-}) => Promise<SchemaMessage[]>;
+}) => Promise<{
+  node: JsonSchemaNode<JsonErrorNode> | JsonErrorNode;
+  messages: SchemaMessage[];
+}>;
 
 /**
  * {@link resolveSchema} as a unified plugin, which runs after `rejsonParse`.

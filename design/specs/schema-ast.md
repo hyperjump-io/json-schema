@@ -1,29 +1,44 @@
 # Schema AST (`src/schema/schema-ast.d.ts`)
 
-A schema AST is a JSON AST with annotations. Nothing is moved, added, or
-removed, so it stringifies back to the original document and every node keeps
-its position.
+A schema AST is a JSON AST with annotations, and each reference wrapped in a
+node of its own. Nothing else is moved, added, or removed, so it stringifies
+back to the original document and every node keeps its position.
 
 - Value nodes are `type: "json"` (data), `"json-schema"` (with `dialectUri`),
-  or `"reference"` (with `href`).
+  or `"jref-reference"` (with `href`).
 - Every property of an object schema has a `keywordUri`. Properties that
   aren't keywords in the dialect get
   `https://json-schema.org/keyword/unknown#<name>`. Tooling needs to identify
   unknown keywords even in dialects that don't allow them.
-- A reference to a schema is a `reference` node, which browser follows,
-  with the URI it resolves to as `href`. There are two kinds, told apart by
-  their JSON type (`isReferenceSchema`):
+- A reference to a schema is a `jref-reference` node, browser's
+  `JrefReferenceNode`, which browser follows, with the URI it resolves to
+  as `href`. It isn't JSON, so it has no `jsonType`, and its one child is
+  the JSON it's written as. There are two kinds, told apart by the JSON
+  type of what they're written as (`isReferenceSchema`):
   - A string is a value where a keyword's shape expects a reference, like
     `$ref` since 2019-09, `$dynamicRef`, and `$recursiveRef`. The schema
     it's in is a schema, with its other keywords. Browsing into the
     keyword finds the schema it refers to.
   - An object is a `$ref` in draft-04 through draft-07, a JRef-style
     reference and not a keyword, so it never has a keyword location. Its
-    other properties are plain JSON.
+    other properties are plain JSON, except `definitions`, which still
+    holds schemas. A JSON Pointer goes through it, as it's written, so
+    `#/definitions/a` finds one next to a root `$ref`.
   - Rejected: a keyword's reference as a `json` node with an `href`.
     Browser didn't know it was a reference, so what walked a schema found
     references itself and followed them one at a time.
-- A reference that isn't to a schema is a `reference` node with
+  - Rejected: a `reference` type of this package's own, as an annotation
+    on the node it's written as. Browser makes one reference node for
+    every media type, so `browse`, the walks, and unist tooling find all
+    of them the same way.
+- The resolver annotates the tree in place, except a reference, which is
+  a new node in the place of what it's written as. So the resolver
+  returns the node in each place it resolves, and the caller puts it
+  there, and `resolveSchemaAt` returns it with its messages.
+  - Rejected: making the node into the reference where it is. Its
+    `jsonType` and `value` would be deleted, which puts it on V8's slow
+    path, and its child would be a copy of the node the parser made.
+- A reference that isn't to a schema is a `jref-reference` node with
   `toSchema: false`. A format with schemas in it can have references of
   its own, like an OpenAPI Reference Object where a Parameter Object is
   expected, and browser follows those too. The resolver never makes one.
@@ -41,8 +56,9 @@ its position.
   - Rejected: a mark on the references the resolver makes, like their
     dialect, and none on the others. A reference made by hand, in a test
     or by a tool, would stop being one to a schema without saying so.
-  - Rejected: a node type of its own. Browser follows `reference` nodes,
-    and what a format's reference finds is found the way a schema's is.
+  - Rejected: a node type of its own. Browser follows `jref-reference`
+    nodes, and what a format's reference finds is found the way a
+    schema's is.
 - A node's `location` is its canonical URI: relative to the schema resource
   that contains it, not the document. A resource's URI, a `location`, and
   a `href` are normalized, so a `href` is the same string as the `location`

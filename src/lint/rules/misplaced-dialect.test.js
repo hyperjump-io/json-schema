@@ -178,7 +178,8 @@ const reasonsAt = async (schemas, dialectUri) => {
   for (const name of Object.keys(schemas)) {
     const pointer = `/${name}`;
     const node = jsonPointerGet(pointer, /** @type any */ (document.children[0]));
-    expect(await resolveSchemaAt(node, { session, document, pointer, dialectUri, uri })).to.eql([]);
+    const resolved = await resolveSchemaAt(node, { session, document, pointer, dialectUri, uri });
+    expect(resolved.messages).to.eql([]);
   }
 
   const file = new VFile({ path: "/document.json" });

@@ -72,7 +72,7 @@ export const effectOf = (document, keyword, handle) => {
   const ofSchema = (node) => {
     if (node === undefined) {
       return "some";
-    } else if (node.type === "reference") {
+    } else if (node.type === "jref-reference") {
       return ofSchema(find(node.href));
     } else if (node.jsonType === "boolean") {
       return node.value ? "none" : "some";

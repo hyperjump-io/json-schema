@@ -503,12 +503,12 @@ const data = (node) => {
 const parse = async (value, shape, inputs) => {
   const node = inputs.node(value);
   if (shape === "schema") {
-    if (node.type !== "json-schema" && node.type !== "reference") {
+    if (node.type !== "json-schema" && node.type !== "jref-reference") {
       throw new Misfit();
     }
     return { op: "apply", schema: await inputs.schema(value) };
   } else if (shape === "reference") {
-    if (node.jsonType !== "string" || /** @type {{ href?: string }} */ (node).href === undefined) {
+    if (node.type !== "jref-reference") {
       throw new Misfit();
     }
     return inputs.reference(value);
@@ -556,9 +556,9 @@ const fits = (node, shape) => {
   if (shape === "data" || shape === "unappliedSchema") {
     return true;
   } else if (shape === "schema") {
-    return node.type === "json-schema" || node.type === "reference";
+    return node.type === "json-schema" || node.type === "jref-reference";
   } else if (shape === "reference") {
-    return node.jsonType === "string";
+    return node.type === "jref-reference";
   } else if (Array.isArray(shape)) {
     return shape.some((alternative) => fits(node, alternative));
   }

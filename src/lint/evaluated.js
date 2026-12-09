@@ -168,7 +168,7 @@ const markedBy = (document, schemaNode, reader, children, bound) => {
   const ofSchema = (node) => {
     if (node === undefined) {
       return unknown();
-    } else if (node.type === "reference") {
+    } else if (node.type === "jref-reference") {
       return ofSchema(find(node.href));
     } else if (node.jsonType === "boolean") {
       return nothing();

@@ -23,8 +23,8 @@ These stay public, because something users write depends on them.
 - `browse(session, uri, { referencedFrom })` is how to follow a reference,
   documented in the website's
   [Sessions](../../../website/extending/sessions.md#following-references)
-  page, with browser's `jrefFindAll` and `reference: "manual"` to find
-  them as targets. An embedded resource is only
+  page, with unist's `visit` to find them in the document as it's
+  written. An embedded resource is only
   found that way, so an operation that follows `$ref` without it, like a
   docs generator or a bundler, gets embedded resources wrong.
   `referencedFrom` is a target, the reference's node and the document
@@ -67,7 +67,7 @@ which a package for another format with schemas in it would too.
 | `defaultDialectFor` | A media type plugin finding `defaultDialects`' dialect for a document's URL |
 | `toId`, `resolveId`, `iriProblem`, `noUrl`, and `Id` | A document's URI kept the way resources are, and messages about one that isn't valid |
 | `propertyAlternatives` in `./lint` | Rules about which properties an object has to have |
-| `toSchema: false` on a `reference` node | A reference of the format's own, which isn't to a schema, like a Reference Object to a Parameter (see the [schema AST](../../specs/schema-ast.md)) |
+| `toSchema: false` on a `jref-reference` node | A reference of the format's own, which isn't to a schema, like a Reference Object to a Parameter (see the [schema AST](../../specs/schema-ast.md)) |
 | Each dialect's `keywords` and `formats` | A dialect that uses the built-in keywords, like `draft04Dialect.keywords.maximum` |
 
 - Keyword and format modules aren't exported. A dialect that uses a

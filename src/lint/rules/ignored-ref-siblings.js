@@ -2,7 +2,7 @@ import { visit } from "unist-util-visit";
 import { lintRule } from "../lint-rule.js";
 
 /**
- * @import { JsonSchemaDocumentNode, JsonSchemaKeywordNode } from "../../schema/schema-ast.d.ts"
+ * @import { JsonSchemaDocumentNode, JsonSchemaKeywordNode, JsonSchemaReferenceNode } from "../../schema/schema-ast.d.ts"
  */
 
 /**
@@ -21,15 +21,17 @@ const definitionsUri = "https://json-schema.org/keyword/definitions";
 
 /** @type import("unified-lint-rule").Plugin<JsonSchemaDocumentNode, void> */
 const ignoredRefSiblings = lintRule({ origin: "json-schema-lint:ignored-ref-siblings", url: "https://hyperjump.io/json-schema/linting/rules/ignored-ref-siblings/" }, (tree, file) => {
-  visit(tree, "reference", (node) => {
-    // Only a schema that's a reference (draft-04 through draft-07). A `$ref`
-    // keyword's value is a string, and what's next to a reference that
-    // isn't to a schema is its format's to say.
-    if (node.type !== "reference" || node.jsonType !== "object" || node.toSchema === false) {
+  visit(tree, "jref-reference", (node) => {
+    // Only a schema that's a reference (draft-04 through draft-07), which is
+    // written as an object. A `$ref` keyword's value is a string, and what's
+    // next to a reference that isn't to a schema is its format's to say.
+    const reference = /** @type JsonSchemaReferenceNode */ (/** @type unknown */ (node));
+    const objectNode = reference.children[0];
+    if (objectNode.jsonType !== "object" || reference.toSchema === false) {
       return;
     }
 
-    for (const property of /** @type JsonSchemaKeywordNode[] */ (node.children)) {
+    for (const property of /** @type JsonSchemaKeywordNode[] */ (objectNode.children)) {
       const name = property.children[0].value;
       if (property.keywordUri === definitionsUri) {
         file.message(`'${name}' is ignored, because '$ref' replaces the schema it's in, so an implementation might not find its schemas. Wrap the '$ref' in an 'allOf'.`, { place: property.position });

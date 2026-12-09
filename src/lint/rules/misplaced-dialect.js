@@ -31,15 +31,17 @@ const misplacedDialect = lintRule({ origin: "json-schema-lint:misplaced-dialect"
   /** @type (node: Node, dialectUri: string | undefined) => void */
   const walk = (node, dialectUri) => {
     const schemaNode = /** @type JsonSchemaNode */ (/** @type unknown */ (node));
-    const isSchema = schemaNode.type === "json-schema" || (schemaNode.type === "reference" && schemaNode.toSchema !== false);
+    const isSchema = schemaNode.type === "json-schema" || (schemaNode.type === "jref-reference" && schemaNode.toSchema !== false);
     // A schema that no schema is around, like a Schema Object in an OpenAPI
     // document, is in the dialect it was read in, unless it starts a
     // resource, which OpenAPI allows `$schema` in
     const isResourceRoot = schemaNode.type === "json-schema" && schemaNode.location.endsWith("#");
     const enclosingDialectUri = dialectUri ?? (schemaNode.type === "json-schema" && !isResourceRoot ? schemaNode.dialectUri : undefined);
-    if (isSchema && schemaNode.jsonType === "object" && enclosingDialectUri !== undefined && node !== tree.children[0]) {
-      for (const property of /** @type JsonSchemaKeywordNode[] */ (schemaNode.children)) {
-        const isDialect = schemaNode.type === "reference" ? property.children[0].value === "$schema" : property.keywordUri === schemaUri;
+    // A reference's properties are in the object it's written as
+    const objectNode = schemaNode.type === "jref-reference" ? schemaNode.children[0] : schemaNode;
+    if (isSchema && objectNode.jsonType === "object" && enclosingDialectUri !== undefined && node !== tree.children[0]) {
+      for (const property of /** @type JsonSchemaKeywordNode[] */ (objectNode.children)) {
+        const isDialect = schemaNode.type === "jref-reference" ? property.children[0].value === "$schema" : property.keywordUri === schemaUri;
         if (!isDialect) {
           continue;
         }

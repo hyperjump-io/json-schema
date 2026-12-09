@@ -15,11 +15,19 @@ const additionalItemsWithoutItemsArray = lintRule({ origin: "json-schema-lint:ad
     const itemsNode = findKeyword(schemaNode, itemsUri);
     if (itemsNode === undefined) {
       file.message(`'${name}' has no effect without 'items'`, { place: keywordNode.position });
-    } else if (itemsNode.children[1].jsonType === "object" || itemsNode.children[1].jsonType === "boolean") {
+    } else if (isSchemaValue(itemsNode.children[1])) {
       const itemsName = itemsNode.children[0].value;
       file.message(`'${name}' has no effect when '${itemsName}' is a schema, not an array of schemas`, { place: keywordNode.position });
     }
   });
 });
+
+/**
+ * Whether `items` is one schema: an object or a boolean, or a `$ref` that
+ * replaces the whole object, which isn't JSON
+ *
+ * @type (node: { type: string; jsonType?: string }) => boolean
+ */
+const isSchemaValue = (node) => node.jsonType === "object" || node.jsonType === "boolean" || node.type === "jref-reference";
 
 export default additionalItemsWithoutItemsArray;

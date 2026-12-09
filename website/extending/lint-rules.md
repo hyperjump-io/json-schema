@@ -74,12 +74,13 @@ To find nodes of a type, walk the tree. It's a
 [unist](https://github.com/syntax-tree/unist) tree, so unist utilities like
 [`unist-util-visit`](https://github.com/syntax-tree/unist-util-visit) work
 on it. A schema's type is `"json-schema"`. A reference's type is
-`"reference"`, with the URI it refers to as `href`.
+`"jref-reference"`, with the URI it refers to as `href`. Its one child is
+the JSON it's written as.
 
 ```typescript
 import { visit } from "unist-util-visit";
 
-visit(tree, "reference", (node) => {
+visit(tree, "jref-reference", (node) => {
   console.log(node.href);
 });
 ```
@@ -113,7 +114,7 @@ what the reference found from `document.found`.
 ```typescript
 import { visit } from "unist-util-visit";
 
-visit(tree, "reference", (node) => {
+visit(tree, "jref-reference", (node) => {
   const result = document.found.get(node.href);
   if (result?.status === "missing") {
     file.message(result.reason.message, { place: node.position });
@@ -121,7 +122,7 @@ visit(tree, "reference", (node) => {
 });
 ```
 
-Every `$ref` in every dialect is a `"reference"` node. A result says
+Every `$ref` in every dialect is a `"jref-reference"` node. A result says
 whether the schema is `found`, `missing`, or `unknown`. Only report
 `missing`. `unknown` means there's no way to tell, for example for a URL
 that `allowRetrieval` doesn't allow. `schemaAt` gives the schema a URI

@@ -77,7 +77,7 @@ const keywordWithoutType = lintRule({ origin: "json-schema-lint:keyword-without-
     passable.set(schemaNode, undefined);
     /** @type Set<JsonType> | undefined */
     let types;
-    if (schemaNode.type === "reference") {
+    if (schemaNode.type === "jref-reference") {
       types = typesOf(find(schemaNode.href));
     } else if (schemaNode.jsonType === "boolean") {
       types = schemaNode.value ? undefined : new Set();
@@ -101,7 +101,7 @@ const keywordWithoutType = lintRule({ origin: "json-schema-lint:keyword-without-
     return (keywordsOf(from) ?? []).some((keyword) => {
       const applied = appliedBy(keyword);
       /** @type (handle: string) => boolean */
-      const isApplied = (handle) => to.type === "reference" ? handle === to.href : applied(handle) === to;
+      const isApplied = (handle) => to.type === "jref-reference" ? handle === to.href : applied(handle) === to;
 
       /** @type (expression: Expression) => boolean */
       const isBranchWhereTyped = (expression) => {

@@ -1,4 +1,5 @@
-import { jrefHref, jrefVisit, jsonPointerGet } from "@hyperjump/browser";
+import { jrefHref, jsonPointerGet } from "@hyperjump/browser";
+import { visit } from "unist-util-visit";
 import { toAbsoluteIri } from "@hyperjump/uri";
 import { availableDefinitions } from "../kernel/definitions.js";
 import { lowerKeywords, nodeReader, targetReader } from "../kernel/lower.js";
@@ -268,23 +269,25 @@ const lower = async (session, tree) => {
     return read;
   }
 
-  // The document is browsed as it's written, from the tree, so every
-  // schema and reference in it is a target. A document that's linted might
-  // not be one the session retrieved.
+  // The document is read as it's written, from the tree, so every schema and
+  // reference in it is a target in it. unist's `visit` goes through what a
+  // reference is written as, so it finds what's in a `definitions` next to a
+  // draft-04 `$ref`. A document that's linted might not be one the session
+  // retrieved.
 
   /** @type Target<JsonSchemaDocumentNode, ObjectSchemaNode>[] */
   const schemaTargets = [];
-  await jrefVisit(session, /** @type any */ (tree), (/** @type Target */ target) => {
-    const node = /** @type JsonSchemaNode */ (target.node);
+  visit(tree, (/** @type unknown */ visited) => {
+    const node = /** @type JsonSchemaNode */ (visited);
     if (node.type === "json-schema") {
       read.schemaNodes.push(node);
       if (node.jsonType === "object") {
-        schemaTargets.push(/** @type Target<JsonSchemaDocumentNode, ObjectSchemaNode> */ (target));
+        schemaTargets.push({ document: tree, node: /** @type ObjectSchemaNode */ (node) });
       }
-    } else if (node.type === "reference") {
-      read.references.push(/** @type ReferenceTarget */ (target));
+    } else if (node.type === "jref-reference") {
+      read.references.push({ document: tree, node });
     }
-  }, { reference: "manual", maxDepth: Infinity });
+  });
 
   /** @type Map<string, Promise<Dialect | undefined>> */
   const dialects = new Map();
@@ -333,7 +336,7 @@ const inputsFor = (tree, reader) => ({
   // reference, of the URI it resolves to
   schema: (value) => {
     const node = reader.node(value);
-    return node.type === "reference" ? /** @type NormalizedIri */ (node.href) : node.location;
+    return node.type === "jref-reference" ? node.href : node.location;
   },
 
   // The dynamic anchors are known for a resource in the document
