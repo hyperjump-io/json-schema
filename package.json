@@ -93,7 +93,7 @@
     "vitest": "*"
   },
   "dependencies": {
-    "@hyperjump/browser": "^2.0.0",
+    "@hyperjump/browser": "^2.2.0",
     "@hyperjump/json-pointer": "^2.0.1",
     "@hyperjump/json-schema-formats": "^1.0.8",
     "@hyperjump/uri": "^2.0.0",
