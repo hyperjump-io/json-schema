@@ -25,11 +25,7 @@ what it finds, and linting doesn't.
   which is `browse` from the reference's target with `reference: "manual"`,
   so what it finds isn't followed. Lint reports on references as they're
   written. A document's references are found as targets in it by reading
-  it as it's written, with unist's `visit`, which goes through what a
-  reference is written as, so it finds the schemas and references in a
-  `definitions` next to a draft-04 `$ref`.
-  - Rejected: browser's `jrefVisit` with `reference: "manual"`. A
-    reference is a scalar to browser's walks, so it doesn't go into one.
+  it as it's written, with unist's `visit`.
   - A tree that's linted can be one the session didn't retrieve, like an
     editor's. Browser's functions take the tree where they take a
     target, so it's browsed from the tree, and browser finds what it

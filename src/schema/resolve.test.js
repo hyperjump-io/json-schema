@@ -132,7 +132,7 @@ describe("resolveSchemaAt", () => {
     expect(node).not.to.have.property("jsonType");
     expect(/** @type {{ children: unknown[] }} */ (node).children).to.eql([original]);
     expect(original.type).to.equal("json");
-    expect(keywordNode(original, "definitions").children[1].children[0].children[1]).to.include({ type: "json-schema" });
+    expect(keywordNode(original, "definitions").children[1].children[0].children[1]).to.include({ type: "json" });
   });
 
   test("a node that isn't a schema", async () => {
@@ -1076,7 +1076,7 @@ describe("jsonSchemaResolve", () => {
       expect(Object.keys(document.embedded)).to.eql([baseUri]);
     });
 
-    test("definitions next to $ref still holds schemas", async () => {
+    test("definitions next to $ref is data, like everything else in it", async () => {
       const { document, root, file } = await resolve(jsonSchema, `{
         "$schema": "${legacyDialectUri}",
         "$ref": "#/definitions/a",
@@ -1090,15 +1090,15 @@ describe("jsonSchemaResolve", () => {
       expect(file.messages).to.eql([]);
       expect(root).to.include({ type: "jref-reference", href: `${baseUri}#/definitions/a` });
       const written = /** @type JsonSchemaReferenceNode<JsonErrorNode> */ (root).children[0];
-      expect(keywordNode(written, "definitions").keywordUri).to.equal(definitionsKeyword.uri);
+      expect(keywordNode(written, "definitions").keywordUri).to.equal(undefined);
       expect(keywordNode(written, "type").keywordUri).to.equal(undefined);
       const definitions = keywordNode(written, "definitions").children[1];
-      expect(at("/a", definitions)).to.include({ type: "json-schema", dialectUri: legacyDialectUri, location: `${baseUri}#/definitions/a` });
-      expect(at("/b", definitions).type).to.equal("jref-reference");
+      expect(at("/a", definitions)).to.include({ type: "json", location: `${baseUri}#/definitions/a` });
+      expect(at("/b", definitions).type).to.equal("json");
       expect(Object.keys(document.embedded)).to.eql([baseUri]);
     });
 
-    test("definitions next to $ref identifies schemas, and its problems are reported", async () => {
+    test("definitions next to $ref doesn't identify schemas, and isn't checked", async () => {
       const { document, file } = await resolve(jsonSchema, `{
         "$schema": "${legacyDialectUri}",
         "$ref": "#/definitions/a",
@@ -1108,8 +1108,8 @@ describe("jsonSchemaResolve", () => {
         }
       }`);
 
-      expect(ruleIds(file)).to.eql(["invalid-schema"]);
-      expect(Object.keys(document.embedded)).to.eql(["https://example.com/a", baseUri]);
+      expect(ruleIds(file)).to.eql([]);
+      expect(Object.keys(document.embedded)).to.eql([baseUri]);
     });
 
     test("a $ref written as a file: URI is reported and doesn't replace the schema", async () => {
@@ -1257,7 +1257,7 @@ describe("jsonSchemaResolve", () => {
       expect(selected && jrefLocation(selected)).to.equal(`${uri}#/$defs/a`);
     });
 
-    test("a root $ref finds a schema in the definitions next to it", async () => {
+    test("a root $ref can't find a schema in the definitions next to it, because a reference is a scalar", async () => {
       const session = new Hyperjump(jsonSchema);
       const uri = await schemaFile("root-ref.schema.json", {
         $schema: legacyDialectUri,
@@ -1265,9 +1265,7 @@ describe("jsonSchemaResolve", () => {
         definitions: { a: { type: "string" } }
       });
 
-      const a = await browse(session, uri);
-      expect(jrefLocation(a)).to.equal(`${uri}#/definitions/a`);
-      expect(a.node).to.include({ type: "json-schema" });
+      await expect(browse(session, uri)).rejects.toMatchObject({ cause: { code: "ERR_POINTER_NOT_INDEXABLE" } });
     });
 
     test("references between embedded resources", async () => {

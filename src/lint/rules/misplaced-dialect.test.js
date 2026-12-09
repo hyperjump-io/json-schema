@@ -81,14 +81,12 @@ describe("misplaced-dialect", () => {
     }`)).to.eql([]);
   });
 
-  test("a root $ref", async () => {
+  test("what's next to a root $ref isn't a schema, so its $schema isn't a keyword", async () => {
     expect(await reasons(`{
       "$schema": "${draft07}",
       "$ref": "#/definitions/a",
       "definitions": { "a": { "properties": { "b": { "$schema": "${draft07}" } } } }
-    }`)).to.eql([
-      "'$schema' is only allowed at the root of the document in draft-07. It's ignored."
-    ]);
+    }`)).to.eql([]);
   });
 
   test("a property named $schema isn't a keyword", async () => {

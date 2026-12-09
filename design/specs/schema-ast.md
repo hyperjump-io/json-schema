@@ -21,9 +21,9 @@ back to the original document and every node keeps its position.
     keyword finds the schema it refers to.
   - An object is a `$ref` in draft-04 through draft-07, a JRef-style
     reference and not a keyword, so it never has a keyword location. Its
-    other properties are plain JSON, except `definitions`, which still
-    holds schemas. A JSON Pointer goes through it, as it's written, so
-    `#/definitions/a` finds one next to a root `$ref`.
+    other properties are plain JSON, `definitions` included, and a JSON
+    Pointer can't go into it (see
+    [Schema validation](../components/schema-validation.md)).
   - Rejected: a keyword's reference as a `json` node with an `href`.
     Browser didn't know it was a reference, so what walked a schema found
     references itself and followed them one at a time.

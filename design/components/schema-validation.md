@@ -98,14 +98,15 @@ an internal meta-schema.
   `ruleId`.
 
 - In draft-04–07, a `$ref` replaces the schema it's in, and everything
-  next to it is ignored, except that `definitions` still holds schemas.
-  Tools like typescript-json-schema generate
-  `{ "$ref": "#/definitions/root", "definitions": {…} }`, and other
-  validators accept it. `definitions` evaluates nothing, so keeping it
-  only changes where schemas are found, and it's decided when the schema
-  is resolved, so a reference from another document finds them too. Its
-  schemas are resolved like any others, with their identifiers and their
-  problems. The other properties are still plain JSON.
+  next to it is plain JSON, `definitions` included. A reference is a
+  scalar, as JRef says, so a JSON Pointer can't go into it, and nothing
+  finds what's next to it. `ignored-ref-siblings` reports `definitions`
+  there and says to wrap the `$ref` in an `allOf`.
+  - Rejected: keeping the schemas in `definitions` next to a `$ref`, which
+    tools like `typescript-json-schema` generate as
+    `{ "$ref": "#/definitions/root", "definitions": {…} }`. A pointer
+    would have to go into a reference in a schema and not in JRef, so
+    every document would have to say which it does.
   `ignored-ref-siblings` still reports it, because other implementations
   might ignore it, and a bundle can't have it (see [Bundling](bundling.md)). The
   resolver knows the keyword by its URI, as bundling does. Rejected: a
@@ -130,8 +131,7 @@ an internal meta-schema.
   follow from it.
 
 - The resolver accepts what it can recover from, and the linter reports
-  it (see [Validity and lint](lint/validity.md)): `definitions` next to a
-  draft-04–07 `$ref`, a misplaced `$schema` or `$vocabulary`, duplicates
+  it (see [Validity and lint](lint/validity.md)): a misplaced `$schema` or `$vocabulary`, duplicates
   in arrays that must be unique, empty arrays that can't be empty, and
   draft-04's exclusive limits without their limits. Reviewed 2026-11-21.
   What stays an error can't be understood one way: duplicate ids and

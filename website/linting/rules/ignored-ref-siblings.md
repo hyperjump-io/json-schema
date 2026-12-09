@@ -7,9 +7,9 @@ A property next to `$ref` in draft-04 through draft-07. In those drafts,
 includes keywords, annotations like `description`, identifiers, and
 `definitions`. 2019-09 and later evaluate `$ref` alongside its siblings.
 
-An implementation might not find the schemas in `definitions` next to
-`$ref`, so a reference to one of them might not work. Wrap the `$ref` in
-an `allOf` instead, so `definitions` isn't next to it.
+The schemas in `definitions` next to `$ref` can't be found, so a reference
+to one of them doesn't work. Wrap the `$ref` in an `allOf` instead, so
+`definitions` isn't next to it.
 
 `$schema` isn't reported, because it decides the dialect, and the dialect
 is what makes `$ref` replace the schema. `$comment` isn't reported,
@@ -61,7 +61,7 @@ because a comment never has an effect. It has no options.
 }
 ```
 
-> 'definitions' is ignored, because '$ref' replaces the schema it's in, so an implementation might not find its schemas. Wrap the '$ref' in an 'allOf'.
+> 'definitions' is ignored, because '$ref' replaces the schema it's in, so its schemas can't be found. Wrap the '$ref' in an 'allOf'.
 
 ### Not reported
 

@@ -18,11 +18,7 @@ being considered (see [Open questions](#open-questions)).
 - A document's references are found by reading it as it's written, with
   unist's `visit`, which gives each `jref-reference` node (`$ref`,
   draft-04–07 reference nodes, and 2020-12's `$dynamicRef`), in the whole
-  tree, so a reference in a definition nothing uses is bundled. It goes
-  through what a reference is written as, so it finds the references in a
-  `definitions` next to a draft-04 `$ref`.
-  - Rejected: browser's `jrefFindAll` and `reference: "manual"`. A
-    reference is a scalar to browser's walks, so it doesn't go into one. A reference is followed from its
+  tree, so a reference in a definition nothing uses is bundled. A reference is followed from its
   target, so the document it's in is what caused the request. A reference
   that isn't to a schema (`toSchema: false` in the
   [schema AST](../specs/schema-ast.md)) isn't followed, so what it refers
@@ -106,10 +102,8 @@ being considered (see [Open questions](#open-questions)).
 - In draft-04–07, a `$ref` at the root replaces the whole object. An
   embedded document with one would lose its identifier, so it's an error.
   A main schema with one is an error too: it can't have an identifier,
-  and though the resolver finds the schemas in `definitions` next to
-  `$ref` (see [Schema validation](schema-validation.md)), other
-  implementations might not, and `ignored-ref-siblings` reports it. A bundle
-  is meant to be used anywhere. A main schema
+  and nothing finds the schemas in `definitions` next to `$ref` (see
+  [Schema validation](schema-validation.md)). A main schema
   that's only a `$ref` with nothing to embed is returned as it is, because
   its dialect isn't recorded.
 - A reference can't be written as a `file:` URI (see

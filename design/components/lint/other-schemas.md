@@ -91,8 +91,8 @@ document finds something. They can see what's in registries and what
   the reference is in. What a URI finds is kept once, and the linted
   document's references are found first, so it's what a reference in
   that document finds. A document is read in one walk, with unist's
-  `visit`, which finds its schemas and its references as targets in it,
-  including those in a `definitions` next to a draft-04 `$ref`. It finds
+  `visit`, which finds its schemas and its references as targets in it.
+  It finds
   every static reference in every dialect: a `$ref`
   keyword (2019-09 and later), resolved against its schema's location, or
   a schema that's a reference (`$ref` in draft-04 through draft-07, whose
