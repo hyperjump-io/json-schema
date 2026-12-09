@@ -4,8 +4,11 @@ import * as JsonPointer from "@hyperjump/json-pointer";
 import { resolveIri, toAbsoluteIri } from "@hyperjump/uri";
 import { hasSchema } from "../lib/index.js";
 import { getSchema, toSchema, getKeywordName } from "../lib/experimental.js";
+import { getLegacyRootRefDocument } from "../lib/schema.js";
+import { BundleError } from "./bundle-error.js";
 
 
+export { BundleError };
 export const URI = "uri", UUID = "uuid";
 
 const defaultOptions = {
@@ -14,10 +17,40 @@ const defaultOptions = {
   externalSchemas: []
 };
 
+// `bundle()` does not rewrite the schema it was given. A legacy root `$ref`
+// ignores every keyword beside it, so the referenced schemas cannot be
+// embedded and still match the input. The caller can wrap the `$ref` in
+// `allOf` and bundle that schema.
+const legacyRootRefError = (document, cause) => new BundleError(
+  `Cannot bundle '${document.baseUri}'. Its root is a $ref ('${document.root.href}'). '${document.dialectId}' ignores keywords beside $ref, so referenced schemas cannot be embedded without rewriting the schema. bundle() does not rewrite schemas. Wrap the $ref in allOf before bundling.`,
+  cause === undefined ? undefined : { cause }
+);
+
+const throwIfLegacyRootRef = (uri, browser, cause) => {
+  const document = getLegacyRootRefDocument(uri, browser);
+  if (document !== undefined) {
+    throw legacyRootRefError(document, cause);
+  }
+};
+
 export const bundle = async (url, options = {}) => {
   const fullOptions = { ...defaultOptions, ...options };
+  // Shared with getSchema so a document retrieved while resolving `url` can be
+  // inspected after references are followed.
+  const browser = { _cache: {} };
 
-  const mainSchema = await getSchema(url);
+  throwIfLegacyRootRef(url, browser);
+
+  let mainSchema;
+  try {
+    mainSchema = await getSchema(url, browser);
+  } catch (error) {
+    throwIfLegacyRootRef(url, browser, error);
+    throw error;
+  }
+
+  throwIfLegacyRootRef(url, browser);
+
   fullOptions.contextUri = mainSchema.document.baseUri;
   fullOptions.contextDialectId = mainSchema.document.dialectId;
 
