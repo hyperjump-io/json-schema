@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { cwd } from "node:process";
@@ -376,7 +376,7 @@ describe("Validator", () => {
   };
 
   beforeAll(async () => {
-    directory = await mkdtemp(join(tmpdir(), "json-schema-"));
+    directory = await realpath(await mkdtemp(join(tmpdir(), "json-schema-")));
   });
 
   afterAll(async () => {
