@@ -8,10 +8,5 @@ describeAnnotationTestSuite({
   // v1 is in the spec but not released, so the suite calls it 9999
   version: 9999,
   dialect: v1Dialect,
-  jsonSchema: jsonSchema,
-  skip: new Set([
-    // It has a 2020-12 $schema. It's fixed in the suite, but the fix isn't
-    // merged yet.
-    "|unknown.json|`unknownKeyword` is an annotation"
-  ])
+  jsonSchema: jsonSchema
 });
