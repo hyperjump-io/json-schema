@@ -15,7 +15,9 @@ export const draft07DialectUri: "http://json-schema.org/draft-07/schema";
  * siblings are ignored. Unknown keywords are ignored. `format` validates by
  * default, as most implementations of these drafts did. Set the
  * `validateFormats` config to `false` to make it only an annotation. A
- * format the draft doesn't define is only an annotation either way.
+ * format the draft doesn't define is only an annotation either way. Add
+ * `fullFormats` from `@hyperjump/json-schema/formats/full` to the `formats`
+ * config for `hostname`, `idn-hostname`, and `idn-email`.
  *
  * Its meta-schema doesn't define it, so it's in the `dialects` config, with
  * its keywords and formats.

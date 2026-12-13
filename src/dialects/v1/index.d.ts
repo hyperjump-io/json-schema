@@ -12,9 +12,9 @@ export const v1DialectUri: "https://json-schema.org/v1";
  * `extendDialect`. It also has `conditional`, `itemPattern`, and
  * `requireAllExcept`, which aren't full proposals yet.
  *
- * `format` validates by default, with the lite formats. Add the full formats
- * (`formats/full.js`) to the `formats` config for `idn-hostname` and
- * `idn-email`.
+ * `format` validates by default, with the lite formats. Add `fullFormats`
+ * from `@hyperjump/json-schema/formats/full` to the `formats` config for
+ * `idn-hostname` and `idn-email`.
  */
 export const v1Dialect: Readonly<DialectConfig<Readonly<V1Keywords>, typeof v1DialectUri, "error">>;
 
