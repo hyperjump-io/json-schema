@@ -25,7 +25,8 @@ npm install @hyperjump/json-schema
 ## Documentation
 
 The documentation is in [`website/`](website/README.md). Start with
-[Getting started](website/getting-started.md).
+[Getting started](website/getting-started.md). Upgrading from 1.x? See
+[Migrate from v1](website/migrate-from-v1.md).
 
 ## Contributing
 

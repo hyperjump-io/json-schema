@@ -37,7 +37,8 @@ const isPerson = await validator(config, {
 isPerson({ name: "Jason" }); // true
 ```
 
-Using version 1.x? Its docs are in the
+Upgrading from version 1.x? See [Migrate from v1](migrate-from-v1.md). The
+1.x docs are in the
 [1.x README](https://github.com/hyperjump-io/json-schema/tree/v1#readme).
 
 ## Where to start
@@ -53,6 +54,8 @@ Using version 1.x? Its docs are in the
 
 - [Getting started](getting-started.md): install, validate, report errors,
   and lint step by step
+- [Migrate from v1](migrate-from-v1.md): what changed and what to do about
+  it
 - Guides
   - [Loading schemas](guides/loading-schemas.md): registries, files, and
     HTTP
