@@ -53,6 +53,9 @@ A built-in keyword's definition is in the dialect it comes from, like
 Then its definition comes from the `keywords` or `formats` option of
 `jsonSchemaConfig`. If a keyword is named by a URI that nothing
 defines, `jsonSchemaConfig` throws. A format that nothing defines isn't supported.
+`liteFormats` from `@hyperjump/json-schema/formats/lite` defines every
+format that doesn't need Unicode data, to name by URI, like
+`https://json-schema.org/format/date`. `fullFormats` defines them all.
 
 A dialect only has the keywords you give it. That includes `$id` and
 `$ref`. Without `$id`, a schema in your dialect has no identifier.

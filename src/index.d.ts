@@ -6,7 +6,7 @@ export { defaultDialectFor } from "./default-dialects.js";
 export { noUrl, toId, resolveId, iriProblem } from "./identifiers.js";
 export type { Id } from "./identifiers.js";
 export * from "./schema/resolve.js";
-export * from "./schema/schema-nodes.js";
+export { isSchemaNode, isSchemaDocument } from "./schema/schema-nodes.js";
 export type { JsonSchemaMediaTypeDocument } from "./schema/media-type-plugin.js";
 export type { JsonOrSchemaDocument } from "./schema/json-media-type-plugin.js";
 export * from "./validate/validate.js";

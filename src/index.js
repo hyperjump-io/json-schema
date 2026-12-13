@@ -5,7 +5,7 @@ export { defaultDialectFor } from "./default-dialects.js";
 export { noUrl, toId, resolveId, iriProblem } from "./identifiers.js";
 export { subexpressions, mapSubexpressions, hasOp, readsMarks } from "./kernel/kernel.js";
 export * from "./schema/resolve.js";
-export * from "./schema/schema-nodes.js";
+export { isSchemaNode, isSchemaDocument } from "./schema/schema-nodes.js";
 export { SchemaRegistry } from "./registry/schema-registry.js";
 export * from "./validate/validate.js";
 export * from "./output/index.js";
