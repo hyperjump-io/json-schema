@@ -206,6 +206,26 @@ describe("operations", () => {
     expect.soft(check({ value: 2 })).to.equal(false);
   });
 
+  test("restoring preserves nested arrays and prototype-named properties", async () => {
+    const value = { ["__proto__"]: { items: [1, 2] } };
+    const compiled = await compile(jsonSchema, v1({ const: value }));
+    const serialized = JSON.parse(JSON.stringify(serialize(compiled)));
+    const restored = restore(jsonSchema, serialized);
+
+    expect(serialize(restored)).to.eql(serialize(compiled));
+
+    const group = serialized.schemas[serialized.uri].keywords.find(
+      (/** @type {{ expression: { op: string } }} */ keyword) => keyword.expression.op === "equals"
+    );
+
+    group.expression.value["__proto__"].items.push(3);
+
+    const check = validatorFor(restored);
+    expect(check(value)).to.equal(true);
+    expect(check({ ["__proto__"]: { items: [1, 2, 3] } })).to.equal(false);
+    expect(serialize(restored)).to.eql(serialize(compiled));
+  });
+
   test("bundle a schema given as a value", async () => {
     const registry = new SchemaRegistry().with(v1({ $id: "https://example.com/string", type: "string" }));
     const bundled = /** @type Record<string, Json> */ (await bundle(jsonSchema, v1({ $id: "https://example.com/main", $ref: "string" }), { registry }));
