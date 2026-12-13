@@ -51,6 +51,6 @@ export const restore = (config, serialized, options = {}) => {
 
   // Plugins see each keyword's definition, asserting formats are
   // validated with theirs, and escape hatches by their keyword's `evaluate`
-  const restored = withResolvedUris({ ...kernel, reads }, options.uri);
+  const restored = withResolvedUris(structuredClone({ ...kernel, reads }), options.uri);
   return /** @type any */ (new Validator(kernelDefinitions(definitionsOf(config), restored), restored));
 };
