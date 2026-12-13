@@ -5,6 +5,7 @@ import duplicateOneOfSchemas from "./rules/duplicate-one-of-schemas.js";
 import duplicateAllOfAnyOfSchemas from "./rules/duplicate-all-of-any-of-schemas.js";
 import redundantAllOfAnyOfSchemas from "./rules/redundant-all-of-any-of-schemas.js";
 import coveredOneOfSchemas from "./rules/covered-one-of-schemas.js";
+import exclusiveOneOfSchemas from "./rules/exclusive-one-of-schemas.js";
 import contradictoryLimits from "./rules/contradictory-limits.js";
 import impossibleProperty from "./rules/impossible-property.js";
 import additionalItemsWithoutItemsArray from "./rules/additional-items-without-items-array.js";
@@ -71,6 +72,7 @@ const recommended = {
     [duplicateAllOfAnyOfSchemas, ["warn"]],
     [redundantAllOfAnyOfSchemas, ["warn"]],
     [coveredOneOfSchemas, ["warn"]],
+    [exclusiveOneOfSchemas, ["warn"]],
     [contradictoryLimits, ["warn"]],
     [impossibleProperty, ["warn"]],
     [additionalItemsWithoutItemsArray, ["warn"]],

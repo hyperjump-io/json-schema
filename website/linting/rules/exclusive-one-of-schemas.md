@@ -1,6 +1,6 @@
 # `exclusive-one-of-schemas`
 
-Not in a preset.
+In `recommended`, as a warning.
 
 A `oneOf` whose schemas can't match the same value, like schemas with
 different types. At most one of them can match, so `anyOf` means the same
@@ -9,11 +9,6 @@ thing.
 `anyOf` asks for less. An implementation can stop at the first schema that
 matches. With `oneOf`, it has to try the rest to make sure no other schema
 matches.
-
-This is a matter of style, so it isn't in `recommended`. `oneOf` says the
-schemas are alternatives, which some people prefer, and some tools treat
-it differently from `anyOf`. Add the rule to your configuration to use it
-(see [Choosing rules](../choosing-rules.md)).
 
 Schemas are compared by what they mean, as far as that's known without
 trying values:

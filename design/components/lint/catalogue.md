@@ -32,9 +32,9 @@ ported, merged into another rule, or not ported for a reason below.
   `type-implied-by-const-or-enum` reports a `type` that code generators
   may want, and those users turn it off. A rule that's a matter of style
   is in `recommended` too, like `mergeable-schemas`.
-  Rules that are much more opinionated, like whether `$defs` comes first
-  or last, go in a style preset instead. There isn't one yet, so
-  `exclusive-one-of-schemas`, the only one so far, isn't in a preset.
+  So is `exclusive-one-of-schemas`. Rules that are much more opinionated,
+  like whether `$defs` comes first or last, go in a style preset instead,
+  when there is one.
   The catalogue's rules that are matters of taste
   (`explicit_additional_properties`, `require_description_title`,
   `unknown_keywords_prefix`) weren't ported.

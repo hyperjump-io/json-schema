@@ -143,7 +143,7 @@ describe("rule pages", () => {
 
       test("says its severity in each preset", async () => {
         const rule = (await import(new URL(`${name}.js`, rulesUrl).href)).default;
-        // A rule that's a matter of style isn't in a preset, and says so
+        // A rule that isn't in a preset says so
         const inPresets = presetSentences(rule);
         const sentences = inPresets.length > 0 ? inPresets : ["Not in a preset."];
         // Lines wrap anywhere, as Markdown reads them

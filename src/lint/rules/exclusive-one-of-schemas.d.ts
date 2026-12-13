@@ -9,9 +9,6 @@ import type { JsonSchemaDocumentNode } from "../../schema/schema-ast.d.ts";
  * where `oneOf` has to try the rest, and a failure doesn't have to explain
  * why no other schema matched.
  *
- * It's a matter of style. `oneOf` says the schemas are alternatives, which
- * some prefer, and some tools read it that way, so it isn't in a preset.
- *
  * Schemas are compared by what they mean, as far as that's known without
  * trying values: types, `const` and `enum` values, limits with a `type`,
  * a required property's schemas, and `not`, through references in the

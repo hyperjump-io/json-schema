@@ -24,10 +24,9 @@ const results = await lint(config, "https://example.com/person", {
 
 ## The recommended preset
 
-`@hyperjump/json-schema/lint/recommended` turns on every rule except the
-few that are matters of style. Start with it and turn off the ones you
-don't want. The [Rules](rules/README.md) page lists them, and the ones
-that aren't in it.
+`@hyperjump/json-schema/lint/recommended` turns on every rule. Start with
+it and turn off the ones you don't want. The [Rules](rules/README.md) page
+lists them.
 
 ## Changing a rule
 

@@ -1,7 +1,6 @@
 # Rules
 
-Every rule is in the `recommended` preset, except the ones listed under
-[Not in a preset](#not-in-a-preset) (see
+Every rule is in the `recommended` preset (see
 [Choosing rules](../choosing-rules.md)). Each rule's page explains why what it reports matters and lists its
 options. It also has examples of what it reports and what it doesn't.
 
@@ -19,6 +18,7 @@ options. It also has examples of what it reports and what it doesn't.
 | [`duplicate-all-of-any-of-schemas`](duplicate-all-of-any-of-schemas.md) | A schema in `allOf` or `anyOf` that's the same as one before it. It has no effect. |
 | [`redundant-all-of-any-of-schemas`](redundant-all-of-any-of-schemas.md) | A schema in `anyOf` that allows nothing another one doesn't, or in `allOf` that allows everything another one does. It has no effect. |
 | [`covered-one-of-schemas`](covered-one-of-schemas.md) | A schema in `oneOf` that allows nothing another one doesn't. A value it matches always fails. |
+| [`exclusive-one-of-schemas`](exclusive-one-of-schemas.md) | A `oneOf` whose schemas can't match the same value. `anyOf` means the same. |
 | [`contradictory-limits`](contradictory-limits.md) | A lower limit above its upper limit, like `minimum` above `maximum` or `minLength` above `maxLength`. Also more required properties than `maxProperties` allows. |
 | [`impossible-property`](impossible-property.md) | A property no valid object can have, because an object with it needs more properties than `maxProperties` allows. For example, a property that a `dependentRequired` depends on. |
 | [`redundant-numeric-limit`](redundant-numeric-limit.md) | `maximum` with `exclusiveMaximum`, or `minimum` with `exclusiveMinimum`, where the looser one has no effect |
@@ -70,11 +70,3 @@ A rule with options takes them after the severity:
 ```json
 ["@hyperjump/json-schema/lint/rules/unknown-keyword", ["warn", { "ignore": ["x-internal"] }]]
 ```
-
-## Not in a preset
-
-These are matters of style. Add one to your configuration to use it.
-
-| Rule | Reports |
-| --- | --- |
-| [`exclusive-one-of-schemas`](exclusive-one-of-schemas.md) | A `oneOf` whose schemas can't match the same value. `anyOf` means the same. |

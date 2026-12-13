@@ -123,11 +123,13 @@ A `oneOf` whose schemas all exclude each other (the kernel's
 [`excludes`](../kernel/implies.md)) says what `anyOf` of them says.
 `exclusiveSchemas` finds them.
 
-- **It isn't in a preset.** 94% of the `oneOf`s in the benchmark corpora
-  are like this, and writing `oneOf` for alternatives is a choice, not a
-  mistake. It's the first rule outside `recommended`, so its page says
-  "Not in a preset.", which `rule-pages.test.js` checks, and the rules'
-  README lists it apart.
+- **It's in `recommended`, as a warning.** 94% of the `oneOf`s in the
+  benchmark corpora are like this, so it reports a lot. `anyOf` says less
+  to check, and a user who prefers `oneOf` for alternatives turns it off.
+  It was left out of the presets at first. Its comparisons took
+  exponential time on schemas that are each a `oneOf` of the next one
+  twice, which `lint.test.js` checks for `recommended`, until `excludes`
+  compared two sides once (see [`implies`](../kernel/implies.md)).
 - **The message is on the keyword**, once, not on each schema.
 - **`anyOf` is the dialect's name for the keyword**, like `const` in
   `single-value-range`, and nothing is reported in a dialect without it.

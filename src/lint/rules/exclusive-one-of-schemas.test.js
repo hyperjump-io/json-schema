@@ -88,9 +88,9 @@ describe("exclusive-one-of-schemas", () => {
     expect(await reasons(`{ "$schema": "http://json-schema.org/draft-04/schema#", "oneOf": [{ "type": "string" }, { "type": "number" }] }`)).to.eql([message]);
   });
 
-  test("it isn't in the recommended preset", async () => {
+  test("it's in the recommended preset as a warning", async () => {
     const { default: recommended } = await import("../recommended.js");
-    expect(recommended.plugins?.some((plugin) => Array.isArray(plugin) && plugin[0] === exclusiveOneOfSchemas)).to.equal(false);
+    expect(recommended.plugins?.some((plugin) => Array.isArray(plugin) && plugin[0] === exclusiveOneOfSchemas && plugin[1]?.[0] === "warn")).to.equal(true);
   });
 });
 
