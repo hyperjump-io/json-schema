@@ -118,20 +118,27 @@ The kernel has these operations:
 
 | For | Operations |
 | --- | --- |
+| Always | `pass`, `fail` |
 | Types | `typeIs` |
 | Values | `equals`, `oneOfValues` |
 | Numbers | `range`, `multipleOf` |
 | Strings | `stringLength`, `matches`, `format` |
-| Arrays | `itemCount`, `item`, `eachItem`, `contains`, `uniqueItems` |
-| Objects | `propertyCount`, `hasProperty`, `property`, `eachProperty`, `eachPropertyName` |
+| Arrays | `itemCount`, `item`, `eachItem`, `contains`, `uniqueItems`, `itemSequence` |
+| Objects | `propertyCount`, `hasProperty`, `property`, `eachProperty`, `eachPropertyName`, `propertyEquals` |
 | Combining expressions | `all`, `any`, `one`, `not`, `cases`, `typeSwitch` |
+| Schemas | `apply`, `dynamicApply` |
 | Annotations | `annotate` |
+
+A schema in a keyword's value is already an `apply` when `lower` gets it,
+so a keyword rarely writes one itself. The optimizer also makes `inline`,
+`keySwitch`, and `propertySwitch`. A keyword doesn't need them, but a
+plugin can see them.
 
 They're listed in the `Expression` type in
 [`src/kernel/kernel.d.ts`](../../src/kernel/kernel.d.ts).
 The built-in keywords in
 [`src/keywords/`](../../src/keywords/)
-have examples of each.
+have examples of most.
 
 To read expressions, for example in a lint rule, use these exports of
 `@hyperjump/json-schema`:
