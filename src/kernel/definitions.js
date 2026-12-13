@@ -71,7 +71,7 @@ const addDefinitions = (definitions, schemaDefinitions, expression, tolerant) =>
   if (expression.op === "format" && expression.assert) {
     const uri = /** @type string */ (expression.uri);
     if (!tolerant || uri in schemaDefinitions.formats) {
-      definitions.formats[uri] ??= formatOf(schemaDefinitions.formats, uri);
+      definitions.formats[uri] ??= formatOf(schemaDefinitions.formats, uri, expression.name);
     }
   } else if (expression.op === "predicate" || expression.op === "opaque") {
     if (!tolerant || expression.keyword in schemaDefinitions.keywords) {

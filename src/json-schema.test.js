@@ -365,6 +365,21 @@ describe("jsonSchemaMediaTypes", () => {
     test("a format that isn't defined", () => {
       expect(definitionsOf(jsonSchema).formats["https://example.com/format/nope"]).to.equal(undefined);
     });
+
+    test("a JSON Schema format that isn't in the config says where to get it", async () => {
+      const jsonSchema = jsonSchemaConfig({ dialects: [draft07Dialect] });
+      const schema = /** @type const */ ({ $schema: "http://json-schema.org/draft-07/schema#", format: "hostname" });
+
+      await expect(validate(jsonSchema, schema, "example.com")).rejects.toThrow("The 'hostname' format has no definition (https://json-schema.org/format/draft-2020-12/hostname). Add one to the 'formats' option of jsonSchemaConfig, like fullFormats from '@hyperjump/json-schema/formats/full', which has the formats that need Unicode data.");
+    });
+
+    test("another format that isn't in the config", async () => {
+      const dialect = extendDialect(v1Dialect, { formats: { even: "https://example.com/format/even" } });
+      const jsonSchema = jsonSchemaConfig({ dialects: [dialect] });
+      const schema = /** @type const */ ({ $schema: v1DialectUri, format: "even" });
+
+      await expect(validate(jsonSchema, schema, 2)).rejects.toThrow("The 'even' format has no definition (https://example.com/format/even). Add one to the 'formats' option of jsonSchemaConfig.");
+    });
   });
 
   describe("x- keywords are reserved", () => {

@@ -21,12 +21,19 @@ export const keywordOf = (keywords, uri) => {
 };
 
 /**
- * @type (formats: Readonly<Record<string, Format>>, uri: string) => Format
+ * The format a dialect names `name` is identified by `uri`. Every format
+ * JSON Schema defines is in the full formats, so the error says where to
+ * get one, without this importing them.
+ *
+ * @type (formats: Readonly<Record<string, Format>>, uri: string, name: string) => Format
  * @throws Error if there's no definition for the format
  */
-export const formatOf = (formats, uri) => {
+export const formatOf = (formats, uri, name) => {
   if (!(uri in formats)) {
-    throw Error(`The '${uri}' format isn't supported. Add it to the dialect or the 'formats' option of jsonSchemaConfig.`);
+    const fullFormats = uri.startsWith("https://json-schema.org/format/")
+      ? ", like fullFormats from '@hyperjump/json-schema/formats/full', which has the formats that need Unicode data"
+      : "";
+    throw Error(`The '${name}' format has no definition (${uri}). Add one to the 'formats' option of jsonSchemaConfig${fullFormats}.`);
   }
 
   return formats[uri];
