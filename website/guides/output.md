@@ -118,7 +118,7 @@ validation error is plain data:
 | Property | What it is |
 | --- | --- |
 | `source` | `"json-schema"` |
-| `ruleId` | The URI of the keyword that failed, like `https://json-schema.org/keyword/minimum`. It's the same in every dialect that has the keyword, so you can tell what failed without knowing which dialect the schema is in. |
+| `ruleId` | The URI of the definition of the keyword that failed, like `https://json-schema.org/keyword/minimum`. Dialects where a keyword works the same way share its definition. One whose meaning changed has its own, like draft-04's `https://json-schema.org/keyword/draft-04/minimum`. |
 | `absoluteKeywordLocation` | Where the keyword is. It's the schema's URI with a JSON Pointer to the keyword. For a schema in a file, it's relative to the working directory, like `schemas/person.schema.json#/properties/age`. That way it doesn't reveal where your files are. |
 | `instanceLocation` | A JSON Pointer to the value that failed. `""` is the whole value. |
 | `place` | The line and column of the value in the JSON text. Only present when validating text. |
@@ -156,7 +156,10 @@ for (const error of result.errors) {
 The instance fails the constraint at 'https://example.com/person#/required'
 ```
 
-To write your own messages, switch on `ruleId` and use `instanceLocation`.
+To write your own messages, switch on the keyword's name, the last segment
+of `absoluteKeywordLocation`, and use `instanceLocation`. Switch on `ruleId`
+instead to tell apart keywords that mean different things in different
+dialects.
 To get the keyword's value, look it up at `absoluteKeywordLocation` in your
 schema.
 

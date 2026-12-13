@@ -14,9 +14,9 @@ import { BASIC } from "@hyperjump/json-schema";
 import type { OutputError, OutputFormat } from "@hyperjump/json-schema";
 
 const messages: Record<string, string> = {
-  "https://json-schema.org/keyword/minimum": "is too small",
-  "https://json-schema.org/keyword/required": "is missing a property",
-  "https://json-schema.org/keyword/type": "is the wrong type"
+  minimum: "is too small",
+  required: "is missing a property",
+  type: "is the wrong type"
 };
 
 const describe = (error: OutputError) => {
@@ -25,7 +25,8 @@ const describe = (error: OutputError) => {
   }
 
   const where = error.instanceLocation || "The value";
-  return `${where} ${messages[error.ruleId] ?? "is invalid"}`;
+  const keyword = error.absoluteKeywordLocation.split("/").at(-1) ?? "";
+  return `${where} ${messages[keyword] ?? "is invalid"}`;
 };
 
 type Messages = { valid: boolean; messages: string[] };
@@ -54,6 +55,11 @@ returns an `R`, so `result` is a `Messages`:
   "messages": ["/age is too small", "The value is missing a property"]
 }
 ```
+
+The messages are keyed by the keyword's name, the end of
+`absoluteKeywordLocation`, so they work in every dialect. To tell apart
+keywords that mean different things in different dialects, use `ruleId`, the
+URI of the keyword's definition.
 
 ## How it works
 
