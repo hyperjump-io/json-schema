@@ -359,6 +359,38 @@ describe("bundle", () => {
     });
   });
 
+  describe("a schema given as a value", () => {
+    const registry = registryOf(fixtures, v1DialectUri);
+
+    test("isn't given the URI it was found by", async () => {
+      const bundled = await bundle(allDialects(), { $schema: v1DialectUri, type: "string" }, { registry });
+
+      expect(bundled).to.eql({ $schema: v1DialectUri, type: "string" });
+    });
+
+    test("isn't given the URI it was found by when it embeds schemas", async () => {
+      const bundled = await bundle(allDialects(), { $schema: v1DialectUri, $ref: `${testDomain}/string` }, { registry });
+
+      expect(bundled).to.eql({
+        $schema: v1DialectUri,
+        $ref: `${testDomain}/string`,
+        $defs: { [`${testDomain}/string`]: { $id: `${testDomain}/string`, title: "String", type: "string" } }
+      });
+    });
+
+    test("is identified by the id option", async () => {
+      const bundled = /** @type Record<string, Json> */ (await bundle(allDialects(), { $schema: v1DialectUri, $ref: `${testDomain}/string` }, { registry, id: "https://example.com/bundle" }));
+
+      expect(bundled.$id).to.equal("https://example.com/bundle");
+    });
+
+    test("keeps its own $id", async () => {
+      const bundled = /** @type Record<string, Json> */ (await bundle(allDialects(), { $schema: v1DialectUri, $id: "https://example.com/own", type: "string" }, { registry, id: "https://example.com/bundle" }));
+
+      expect(bundled.$id).to.equal("https://example.com/own");
+    });
+  });
+
   describe("files", () => {
     // Files in the working directory are allowed by default
     const fileJsonSchema = allDialects();

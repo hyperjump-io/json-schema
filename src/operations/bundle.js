@@ -8,5 +8,5 @@ import { callSession } from "./call-session.js";
 /** @type typeof API.bundle */
 export const bundle = async (config, schema, options = {}) => {
   const { session, uri } = callSession(config, schema, options);
-  return bundleSchema(session, uri, options);
+  return bundleSchema(session, uri, options, typeof schema === "string" ? undefined : uri);
 };

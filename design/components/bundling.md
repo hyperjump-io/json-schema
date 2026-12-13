@@ -95,6 +95,11 @@ being considered (see [Open questions](#open-questions)).
   embedded file not a resource and changes how its own references and
   dynamic anchors resolve, and making up an identifier (`tag:`), which two
   bundles would both claim.
+- A schema given as a value without an `$id` is found by a `urn:uuid:` URI
+  that's only for the call, so its bundle doesn't have it, like a file: it
+  has `id` if that's given, and no identifier otherwise. It can't have a
+  relative reference that finds anything, so leaving it out changes
+  nothing. Rejected: writing the URI, which made every bundle different.
 - Its errors say document URIs relative to the working directory (see
   [Local paths in messages and output](file-uris.md)).
 - `false` is embedded as `{ "not": {} }`, because only an object can have

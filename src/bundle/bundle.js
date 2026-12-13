@@ -40,9 +40,13 @@ const rootOnlyDialects = new Set([
  * is retrieved first: the main document, the documents it references, and
  * their dialects. The bundle is made from them without retrieving anything.
  *
- * @type (session: Hyperjump<JsonSchemaConfig>, uri: string, options?: BundleOptions) => Promise<Json>
+ * `generatedUri` is a URI that's only how the call found its schema, like
+ * the `urn:uuid:` URI of a schema given as a value. A main schema that's
+ * identified by it isn't in the bundle.
+ *
+ * @type (session: Hyperjump<JsonSchemaConfig>, uri: string, options?: BundleOptions, generatedUri?: string) => Promise<Json>
  */
-export const bundle = async (session, uri, options = {}) => {
+export const bundle = async (session, uri, options = {}, generatedUri) => {
   // Relative URIs are resolved the way `browse` resolves them
   const contextUrl = /** @type AbsoluteIri | undefined */ (session.contextUrl);
   const externalSchemas = new Set(options.externalSchemas?.map((uri) => resolveId(uri, contextUrl)));
@@ -60,18 +64,18 @@ export const bundle = async (session, uri, options = {}) => {
     }
   }
 
-  return bundleDocuments(main, documents, dialects, options);
+  return bundleDocuments(main, documents, dialects, options, main.uri === generatedUri);
 };
 
 /**
  * A bundle of the main document and the documents it references, with each
  * document's dialect
  *
- * @type (main: JsonSchemaDocumentNode, documents: JsonSchemaDocumentNode[], dialects: Map<string, Dialect>, options: BundleOptions) => Json
+ * @type (main: JsonSchemaDocumentNode, documents: JsonSchemaDocumentNode[], dialects: Map<string, Dialect>, options: BundleOptions, generated: boolean) => Json
  */
-const bundleDocuments = (main, documents, dialects, options) => {
+const bundleDocuments = (main, documents, dialects, options, generated) => {
   const { alwaysIncludeDialect = false, definitionNamingStrategy = "uri" } = options;
-  const identifier = identifierFor(main, documents, options.id);
+  const identifier = identifierFor(main, documents, options.id, generated);
   /** @type (document: JsonSchemaDocumentNode) => Dialect */
   const dialectOf = (document) => /** @type Dialect */ (dialects.get(/** @type string */ (document.dialectUri)));
 
@@ -138,14 +142,18 @@ const bundleDocuments = (main, documents, dialects, options) => {
  * is identified by the `id` option: the main schema is that, and every
  * other file is where it is relative to the main schema, resolved against
  * it, so references between them find the same schemas. A main schema from
- * a file that embeds nothing isn't given one. Anything that isn't a file
- * keeps its URI.
+ * a file that embeds nothing isn't given one. A main schema whose URI was
+ * generated is identified by the `id` option, or isn't identified, like a
+ * file. Anything else keeps its URI.
  *
- * @type (main: JsonSchemaDocumentNode, documents: JsonSchemaDocumentNode[], id: string | undefined) => (uri: Id) => string | undefined
+ * @type (main: JsonSchemaDocumentNode, documents: JsonSchemaDocumentNode[], id: string | undefined, generated: boolean) => (uri: Id) => string | undefined
  */
-const identifierFor = (main, documents, id) => {
+const identifierFor = (main, documents, id, generated) => {
   const isFile = (/** @type Id */ uri) => getScheme(uri) === "file";
-  if (!isFile(main.uri)) {
+  if (generated) {
+    const base = id === undefined ? undefined : bundleId(id);
+    return (uri) => uri === main.uri ? base : uri;
+  } else if (!isFile(main.uri)) {
     return (uri) => uri;
   }
 
@@ -157,15 +165,25 @@ const identifierFor = (main, documents, id) => {
     return (uri) => isFile(uri) ? undefined : uri;
   }
 
+  const base = bundleId(id);
+  return (uri) => isFile(uri) ? resolveIri(toRelativeIri(uri, main.uri) || base, base) : uri;
+};
+
+/**
+ * The `id` option, checked
+ *
+ * @type (id: string) => AbsoluteIri & NormalizedIri
+ * @throws Error if it isn't an absolute URI that isn't a file, without a fragment
+ */
+const bundleId = (id) => {
   if (!isIri(id)) {
     throw Error(`The bundle's 'id' has to be an absolute URI: '${id}'`);
   }
   const base = normalizeIri(toAbsoluteIri(id));
-  if (isFile(base) || getFragment(id) !== undefined) {
+  if (getScheme(base) === "file" || getFragment(id) !== undefined) {
     throw Error(`The bundle's 'id' has to be an absolute URI that isn't a file, without a fragment: '${id}'`);
   }
-
-  return (uri) => isFile(uri) ? resolveIri(toRelativeIri(uri, main.uri) || base, base) : uri;
+  return base;
 };
 
 /**

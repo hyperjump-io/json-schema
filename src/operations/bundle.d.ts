@@ -62,8 +62,10 @@ export type BundleOptions = {
   externalSchemas?: string[];
 
   /**
-   * The main schema's identifier, for a main schema from a file, like
-   * `https://example.com/schemas/person.schema.json`. A schema can't be
+   * The main schema's identifier, for a main schema from a file or given as
+   * a value without an `$id`, like
+   * `https://example.com/schemas/person.schema.json`. Without it, that
+   * schema has no identifier in the bundle. A schema can't be
    * identified by a file, so each embedded file is identified relative to
    * it, where the file is relative to the main schema
    * (`https://example.com/schemas/common/address.schema.json`), and

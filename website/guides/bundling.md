@@ -74,7 +74,8 @@ against `id`. That's why `./address.schema.json` still finds it. Use the URL
 where the schemas will be published.
 
 A file with its own `$id` keeps it, and so does a schema with a URL. A file
-that doesn't reference anything doesn't need `id`.
+that doesn't reference anything doesn't need `id`. A schema given as a value
+without an `$id` gets `id` too, and has no identifier without it.
 
 What's bundled:
 
