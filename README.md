@@ -16,10 +16,6 @@ A JSON Schema validator and linter built on
 - Custom keywords, formats, dialects, vocabularies, output formats, linter rules,
   and evaluation plugins
 
-**Status:** Experimental and unpublished. It depends on unreleased versions of
-`@hyperjump/browser` (v2) and `@hyperjump/uri`. The API will change. See
-[the design docs](design/README.md) for the decisions made so far.
-
 ## Install
 
 ```bash
