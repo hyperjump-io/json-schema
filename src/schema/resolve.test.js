@@ -232,6 +232,18 @@ describe("jsonSchemaResolve", () => {
       expect(keywordNode(root, "foo").keywordUri).to.equal("https://json-schema.org/keyword/unknown#foo");
     });
 
+    test("an unknown keyword that's close to a keyword suggests it", async () => {
+      const { file } = await resolve(jsonSchema, `{ "$schema": "${strictDialectUri}", "tpye": "string" }`);
+
+      expect(file.messages.map(({ reason }) => reason)).to.eql([`'tpye' isn't a keyword in the '${strictDialectUri}' dialect. Did you mean 'type'?`]);
+    });
+
+    test("an unknown keyword that isn't close to a keyword doesn't suggest one", async () => {
+      const { file } = await resolve(jsonSchema, `{ "$schema": "${strictDialectUri}", "foo": 42 }`);
+
+      expect(file.messages.map(({ reason }) => reason)).to.eql([`'foo' isn't a keyword in the '${strictDialectUri}' dialect`]);
+    });
+
     test("x- keywords are allowed in a dialect that doesn't allow unknown keywords", async () => {
       const { root, file } = await resolve(jsonSchema, `{ "$schema": "${strictDialectUri}", "x-foo": 42 }`);
 

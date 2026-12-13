@@ -28,14 +28,14 @@ try {
 ```
 
 ```text
-5:3-5:19: 'tpye' isn't a keyword in the 'https://json-schema.org/v1' dialect
+5:3-5:19: 'tpye' isn't a keyword in the 'https://json-schema.org/v1' dialect. Did you mean 'type'?
 4:16-4:18: Expected a non-negative integer
 ```
 
 The error's own `message` summarizes them:
 
 ```text
-The schema at 'https://example.com/bad' is invalid: 'tpye' isn't a keyword in the 'https://json-schema.org/v1' dialect (and 1 more problem)
+The schema at 'https://example.com/bad' is invalid: 'tpye' isn't a keyword in the 'https://json-schema.org/v1' dialect. Did you mean 'type'? (and 1 more problem)
 ```
 
 `messages` are `SchemaMessage`s, which are plain objects:

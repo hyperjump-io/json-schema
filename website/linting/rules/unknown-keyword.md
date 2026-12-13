@@ -8,7 +8,8 @@ misspelling. When a keyword's name is close, the message suggests it.
 In 2019-09 and 2020-12, an unknown keyword is an annotation. In draft-04
 through draft-07 it's ignored. Either way, a misspelled keyword silently
 does nothing. In v1 and other dialects where unknown keywords are errors,
-the resolver already reports them, so this rule doesn't.
+the resolver already reports them, with the same suggestion, so this rule
+doesn't.
 
 These aren't reported:
 
