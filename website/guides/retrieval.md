@@ -130,7 +130,7 @@ The store can be any of these:
   the process.
 - Your own, like one that keeps responses in Redis. A store is an object
   with `match`, `put`, and `delete`. See
-  [browser's HTTP caching](https://github.com/hyperjump-io/browser/blob/v2/website/http-caching.md).
+  [browser's HTTP caching](https://github.com/hyperjump-io/browser/blob/main/website/http-caching.md).
 
 For the cache's other options, like a shared cache, put browser's
 `httpCache` on the config's `stack` yourself.
@@ -141,7 +141,7 @@ caches responses already, and setting it throws.
 Retrieval comes from `@hyperjump/browser`. These work the same way here,
 and its docs cover them:
 
-- [HTTP caching](https://github.com/hyperjump-io/browser/blob/v2/website/http-caching.md)
-- [Headers](https://github.com/hyperjump-io/browser/blob/v2/website/sessions.md#headers)
-- [Redirects](https://github.com/hyperjump-io/browser/blob/v2/website/redirects.md)
-- [Layers](https://github.com/hyperjump-io/browser/blob/v2/website/layers.md), for a `stack` of your own, such as one with another URL scheme
+- [HTTP caching](https://github.com/hyperjump-io/browser/blob/main/website/http-caching.md)
+- [Headers](https://github.com/hyperjump-io/browser/blob/main/website/hyperjump-sessions.md#headers)
+- [Redirects](https://github.com/hyperjump-io/browser/blob/main/website/redirects.md)
+- [Layers](https://github.com/hyperjump-io/browser/blob/main/website/layers.md), for a `stack` of your own, such as one with another URL scheme

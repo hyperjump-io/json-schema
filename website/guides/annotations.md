@@ -90,7 +90,7 @@ annotation(config, node, "https://example.com/keyword/units"); // ["kg"]
 
 `node` is the whole value. The `title` of the `name` property is on the
 node for `name`, so get to that node first. The tree is a JSON AST from
-[`@hyperjump/browser`](https://github.com/hyperjump-io/browser/blob/v2/website/parsing.md),
+[`@hyperjump/browser`](https://github.com/hyperjump-io/browser/blob/main/website/parsing.md),
 so its functions read it. `jsonPointerGet` takes a JSON Pointer, and
 `jsonStep` takes one property name or array index:
 

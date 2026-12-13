@@ -65,9 +65,9 @@ every dialect that has the keyword, whatever its name is there.
 `@hyperjump/json-schema/lint` has utilities to find what a rule needs. For
 example, `visitKeywords` visits every keyword with a given URI.
 `siblingKeyword` finds another keyword in the same schema. See
-[`src/lint/index.d.ts`](https://github.com/hyperjump-io/json-schema/blob/v2/src/lint/index.d.ts)
+[`src/lint/index.d.ts`](../../src/lint/index.d.ts)
 for the others. The built-in rules in
-[`src/lint/rules/`](https://github.com/hyperjump-io/json-schema/tree/v2/src/lint/rules)
+[`src/lint/rules/`](../../src/lint/rules/)
 show how they're used.
 
 To find nodes of a type, walk the tree. It's a

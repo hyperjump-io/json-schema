@@ -218,7 +218,7 @@ the life of the session. To send credentials, see
   `"ERR_RETRIEVAL_NOT_ALLOWED"`. A file that doesn't exist is `"ENOENT"`,
   and a response that isn't a success, like a `404`, is
   `"ERR_HTTP_STATUS"`, with its `status`. See
-  [browser's errors](https://github.com/hyperjump-io/browser/blob/v2/website/errors.md).
+  [browser's errors](https://github.com/hyperjump-io/browser/blob/main/website/errors.md).
 - A `SchemaError` when the schema is found but has problems. See
   [Invalid schemas](invalid-schemas.md).
 - An `Error` with the code `"ERR_NOT_A_SCHEMA"` when what's found isn't a

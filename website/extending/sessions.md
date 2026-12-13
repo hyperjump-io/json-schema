@@ -5,12 +5,12 @@ it, including the documents it retrieves and the dialects it builds from
 meta-schemas. All of it goes away with the session.
 
 Each operation, like `validator` or `bundle`, starts a session of its own.
-A session is [`@hyperjump/browser`](https://github.com/hyperjump-io/browser/blob/v2/website/sessions.md)'s,
+A session is [`@hyperjump/browser`](https://github.com/hyperjump-io/browser/blob/main/website/hyperjump-sessions.md)'s,
 a `Hyperjump`, made from your configuration. Start one yourself with
 `new Hyperjump(config)` to:
 
 - **Browse schemas** with the
-  [`@hyperjump/browser`](https://github.com/hyperjump-io/browser/blob/v2/website/README.md)
+  [`@hyperjump/browser`](https://github.com/hyperjump-io/browser/blob/main/website/README.md)
   functions and [follow references](#following-references) in a tool of
   your own. See [Browsing](#browsing).
 
@@ -40,14 +40,14 @@ their configuration has a `stack` with one. See
 ## Browsing
 
 A session is a browser session, a `Hyperjump`, that the functions of
-[`@hyperjump/browser`](https://github.com/hyperjump-io/browser/blob/v2/website/README.md)
+[`@hyperjump/browser`](https://github.com/hyperjump-io/browser/blob/main/website/README.md)
 take, so you browse schemas with them. This package exports `browse` too:
 
 | Function | What it does |
 | --- | --- |
 | `browse(session, uri)` | A target for what a URI identifies: its `node`, and the `document` the node is in. A fragment is an anchor or a JSON Pointer. It follows a draft-04 to draft-07 `$ref`. |
 | `browse(session, uri, { reference: "manual" })` | The same, without following a `$ref`, so the target's `document` is always the document at the URI |
-| `jrefSelect(session, selector, target)` and the other `jref` functions | Find the values under a target, following references. See browser's [Read targets](https://github.com/hyperjump-io/browser/blob/v2/website/read-targets.md). |
+| `jrefSelect(session, selector, target)` and the other `jref` functions | Find the values under a target, following references. See browser's [Read values](https://github.com/hyperjump-io/browser/blob/main/website/read-values.md). |
 | `getDialect(session, uri)` | A dialect, from the configuration or from a meta-schema the session finds |
 
 A session looks for a schema in the configuration's registry first, and

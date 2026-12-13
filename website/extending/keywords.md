@@ -128,9 +128,9 @@ The kernel has these operations:
 | Annotations | `annotate` |
 
 They're listed in the `Expression` type in
-[`src/kernel/kernel.d.ts`](https://github.com/hyperjump-io/json-schema/blob/v2/src/kernel/kernel.d.ts).
+[`src/kernel/kernel.d.ts`](../../src/kernel/kernel.d.ts).
 The built-in keywords in
-[`src/keywords/`](https://github.com/hyperjump-io/json-schema/tree/v2/src/keywords)
+[`src/keywords/`](../../src/keywords/)
 have examples of each.
 
 To read expressions, for example in a lint rule, use these exports of
