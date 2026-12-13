@@ -28,8 +28,11 @@ It says the property is meant to have any value, which is what
 for.
 
 A keyword that applies a schema with no effect to every property or item
-other keywords don't cover, like `additionalProperties: true`, is also a
-keyword without effect. `empty-catch-all-schema` reports it too. Some
+other keywords don't cover, like `additionalProperties: true`, marks them
+all as evaluated. So, like `properties`, it's only reported if nothing can
+read the marks, which is in a subschema. `empty-catch-all-schema` reports
+it everywhere, so a schema that relies on those marks can turn that rule
+off and still have this one report the ones without effect. Some
 other rules report a keyword that has no effect because of its siblings,
 like `contentSchema` without `contentMediaType`. Unknown keywords are left
 to `unknown-keyword` so that its `ignore` option works. An empty array
@@ -92,6 +95,19 @@ is treated as having an effect.
 
 > 'dependencies' has no effect
 
+#### A catch-all in a subschema
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "foo": { "additionalProperties": true }
+  }
+}
+```
+
+> 'additionalProperties' has no effect
+
 ### Not reported
 
 #### A sibling that's read is used
@@ -101,6 +117,18 @@ is treated as having an effect.
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "properties": { "a": true },
   "additionalProperties": false
+}
+```
+
+#### A catch-all at the root
+
+Another document's `unevaluatedProperties` could read its marks.
+`empty-catch-all-schema` reports it.
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": true
 }
 ```
 

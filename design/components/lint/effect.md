@@ -49,7 +49,12 @@ The rules built on it:
   (`additionalProperties: true`, `items: {}`, `unevaluatedProperties:
   true`): `eachProperty` with an `except` or `unevaluated` selector, or
   `eachItem`. It's reported even when an `unevaluated*` could read its
-  marks, because writing it is a mistake.
+  marks, because writing it is a mistake. So in a subschema where
+  nothing reads marks, `keyword-without-effect` reports it too, and a
+  schema that relies on the marks can turn this rule off and still have
+  the other report the catch-alls that do nothing. Rejected:
+  `keyword-without-effect` leaving catch-alls to this rule, which would
+  hide those (see [Rules](rules.md)).
 
 - **`empty-then-else`** reports a branch of a `cases` (`then`, `else`, a
   schema in v1's `conditional` or `dependentSchemas`) whose schema has no
