@@ -12,7 +12,7 @@ These stay public, because something users write depends on them.
 | What | What it's for |
 | --- | --- |
 | Keyword definitions: the `check`, `resolve`, `lower`, and `evaluate` hooks and their contexts | Custom keywords |
-| Kernel expressions, the `Kernel` format (versioned with `kernel: 1`), and helpers like `subexpressions` | Custom keywords lower to expressions, and `serialize` returns a `Kernel` |
+| Kernel expressions, the `Kernel` format (versioned with `kernel: 1`), and the helpers `subexpressions`, `mapSubexpressions`, `hasOp`, and `readsMarks` | Custom keywords lower to expressions, lint rules read them, and `serialize` returns a `Kernel` |
 | `EvaluationPlugin` | Custom output formats, and anything that watches evaluation, like coverage |
 | Schema AST types, `jsonSchemaConfig`, `isSchemaNode`, `isSchemaDocument`, `resolveSchema`, `jsonSchemaResolve`, `jsonSchemaValidate` | Editors and the language server, schemas in other formats, like YAML |
 | The lint toolkit (`./lint`) | Lint rules |

@@ -133,6 +133,15 @@ The built-in keywords in
 [`src/keywords/`](https://github.com/hyperjump-io/json-schema/tree/v2/src/keywords)
 have examples of each.
 
+To read expressions, for example in a lint rule, use these exports of
+`@hyperjump/json-schema`:
+
+- `subexpressions`: the expressions directly in an expression
+- `mapSubexpressions`: an expression with each of those mapped
+- `hasOp`: whether an expression is or has an operation
+- `readsMarks`: whether an expression reads what other keywords evaluated,
+  like `unevaluatedProperties` does
+
 ### `siblings`
 
 Some keywords depend on another keyword in the same schema. For example,

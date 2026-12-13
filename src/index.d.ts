@@ -22,6 +22,7 @@ export type * from "./keyword.d.ts";
 export type * from "./dialect.d.ts";
 export type * from "./format.d.ts";
 export type * from "./kernel/kernel.d.ts";
+export { subexpressions, mapSubexpressions, hasOp, readsMarks } from "./kernel/kernel.js";
 export type * from "./kernel/evaluation-plugin.d.ts";
 export * from "./registry/schema-registry.js";
 export type { SchemaSource } from "./operations/schema-source.d.ts";
