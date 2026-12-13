@@ -29,7 +29,7 @@ describe("mergeable-schemas", () => {
     });
   });
 
-  test("$ref is a keyword, from 2019-09", async () => {
+  test("$ref is a keyword in 2019-09 and later", async () => {
     expect(await reasons(`{ "$schema": "${draft2020}", "$defs": { "a": {} }, "allOf": [{ "$ref": "#/$defs/a" }] }`)).to.eql([mergeable]);
     expect(await reasons(`{ "$schema": "${draft2020}", "$defs": { "a": {} }, "allOf": [{ "$ref": "#/$defs/a" }, { "required": ["b"] }] }`))
       .to.eql([mergeable, mergeable]);

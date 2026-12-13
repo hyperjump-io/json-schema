@@ -33,7 +33,7 @@ These can't be moved:
   `unevaluatedProperties`.
 
 A schema that a `$ref` refers to isn't inside the parent schema, so it
-isn't reported. From 2019-09 on, `$ref` is a keyword like any other, so
+isn't reported. In 2019-09 and later, `$ref` is a keyword like any other, so
 `allOf: [{ "$ref": … }]` is reported. In draft-04 through draft-07, a schema
 that's a `$ref` replaces the schema it's in. So it's only reported if it's
 the only schema in `allOf` and the parent has nothing but `allOf`. Booleans
@@ -59,7 +59,7 @@ This rule doesn't look for those. It has no options.
 
 > This schema's keywords can be moved into the schema 'allOf' is in
 
-#### $ref is a keyword, from 2019-09
+#### $ref is a keyword in 2019-09 and later
 
 ```json
 {
