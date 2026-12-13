@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
+import { cwd } from "node:process";
 import { pathToFileURL } from "node:url";
 import { describe, test, beforeAll, expect } from "vitest";
 import { isCompatible } from "../../test/test-suite.js";
@@ -403,6 +404,19 @@ describe("bundle", () => {
 
     test("a file that embeds nothing doesn't need 'id'", async () => {
       expect(await bundle(fileJsonSchema, fileUri("string.schema.json"))).to.eql({ $schema: draft202012DialectUri, type: "string" });
+    });
+
+    test("a relative path is resolved against the working directory", async () => {
+      const path = `./${relative(cwd(), join(import.meta.dirname, "file-schemas", "main.schema.json"))}`;
+
+      expect(await bundle(fileJsonSchema, path, { id })).to.eql(await bundle(fileJsonSchema, fileUri("main.schema.json"), { id }));
+    });
+
+    test("a relative path in externalSchemas is resolved against the working directory", async () => {
+      const path = `./${relative(cwd(), join(import.meta.dirname, "file-schemas", "string.schema.json"))}`;
+      const bundled = /** @type Record<string, Json> */ (await bundle(fileJsonSchema, fileUri("main.schema.json"), { externalSchemas: [path] }));
+
+      expect(bundled.$defs).to.equal(undefined);
     });
 
     test("a document that isn't a schema is an error", async () => {

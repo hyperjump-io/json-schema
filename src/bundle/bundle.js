@@ -1,7 +1,7 @@
 import { jsonValue, relativeFileUrl } from "@hyperjump/browser";
 import { visit } from "unist-util-visit";
 import { getFragment, getScheme, isIri, isIriReference, normalizeIri, resolveIri, toAbsoluteIri, toRelativeIri } from "@hyperjump/uri";
-import { toId } from "../identifiers.js";
+import { resolveId } from "../identifiers.js";
 import { browse, getDialect } from "../session.js";
 import { isSchemaDocument } from "../schema/schema-nodes.js";
 import { differentResources, sameResource } from "../schema/same-resource.js";
@@ -12,7 +12,7 @@ import { loadAhead } from "../load-ahead.js";
  * @import { Dialect } from "../dialect.d.ts"
  * @import { BundleOptions } from "../operations/bundle.d.ts"
  * @import { JsonSchemaDocumentNode, JsonSchemaNode, JsonSchemaReferenceNode } from "../schema/schema-ast.d.ts"
- * @import { NormalizedIri } from "@hyperjump/uri"
+ * @import { AbsoluteIri, NormalizedIri } from "@hyperjump/uri"
  * @import { Id } from "../identifiers.js"
  * @import { Hyperjump, ReferenceTarget, Target } from "@hyperjump/browser"
  * @import { JsonSchemaConfig } from "../json-schema.d.ts"
@@ -43,9 +43,11 @@ const rootOnlyDialects = new Set([
  * @type (session: Hyperjump<JsonSchemaConfig>, uri: string, options?: BundleOptions) => Promise<Json>
  */
 export const bundle = async (session, uri, options = {}) => {
-  const externalSchemas = new Set(options.externalSchemas?.map((uri) => toId(uri)));
+  // Relative URIs are resolved the way `browse` resolves them
+  const contextUrl = /** @type AbsoluteIri | undefined */ (session.contextUrl);
+  const externalSchemas = new Set(options.externalSchemas?.map((uri) => resolveId(uri, contextUrl)));
 
-  const mainTarget = await schemaTarget(session, toId(uri));
+  const mainTarget = await schemaTarget(session, resolveId(uri, contextUrl));
   const main = mainTarget.document;
   const documents = await referencedDocuments(session, mainTarget, externalSchemas);
 
