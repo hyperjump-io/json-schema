@@ -5,4 +5,4 @@ import type { AnnotationResult, EvaluationOptions, Input, InstanceOf } from "./v
 export function validatorFor<R = boolean, I extends Input = "value">(compiled: CompiledSchema, options?: EvaluationOptions<R, I>): (instance: InstanceOf<I>) => R;
 
 /** A function that annotates instances with a compiled schema */
-export function annotatorFor<R = boolean, I extends Input = "value">(compiled: CompiledSchema, options?: EvaluationOptions<R, I>): (instance: InstanceOf<I>) => AnnotationResult<R>;
+export function annotatorFor<R = boolean, I extends Input = "value">(compiled: CompiledSchema, options?: EvaluationOptions<R, I>): (instance: InstanceOf<I>) => AnnotationResult<R, I>;

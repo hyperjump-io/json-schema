@@ -31,7 +31,7 @@ const annotatePerson = await annotator(config, "https://example.com/person");
 const { output, node } = annotatePerson({ name: "Jason" });
 
 output; // true
-node.data.annotations;
+node.data?.annotations;
 // Map { "https://json-schema.org/keyword/title" => ["Person"] }
 ```
 
@@ -119,7 +119,7 @@ const { node } = annotatePerson(text);
 
 visit(node, "json", (valueNode) => {
   if (annotation(config, valueNode, "deprecated").includes(true)) {
-    console.log(`Line ${valueNode.position.start.line} is deprecated`);
+    console.log(`Line ${valueNode.position?.start.line} is deprecated`);
   }
 });
 ```

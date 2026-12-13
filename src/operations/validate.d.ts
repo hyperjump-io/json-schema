@@ -33,10 +33,10 @@ export function validator<S, R = boolean, I extends Input = "value">(config: Jso
  * `annotation`. It compiles the schema every time, like
  * {@link validate}.
  */
-export function annotate<S, R = boolean, I extends Input = "value">(config: JsonSchemaConfig<S>, schema: NoInfer<SchemaSource<S>>, instance: InstanceOf<I>, options?: ValidationOptions<R, I>): Promise<AnnotationResult<R>>;
+export function annotate<S, R = boolean, I extends Input = "value">(config: JsonSchemaConfig<S>, schema: NoInfer<SchemaSource<S>>, instance: InstanceOf<I>, options?: ValidationOptions<R, I>): Promise<AnnotationResult<R, I>>;
 
 /** Compile a schema into a function that annotates instances, like {@link validator} */
-export function annotator<S, R = boolean, I extends Input = "value">(config: JsonSchemaConfig<S>, schema: NoInfer<SchemaSource<S>>, options?: ValidationOptions<R, I>): Promise<(instance: InstanceOf<I>) => AnnotationResult<R>>;
+export function annotator<S, R = boolean, I extends Input = "value">(config: JsonSchemaConfig<S>, schema: NoInfer<SchemaSource<S>>, options?: ValidationOptions<R, I>): Promise<(instance: InstanceOf<I>) => AnnotationResult<R, I>>;
 
 /**
  * What an instance is:
@@ -83,17 +83,20 @@ export type ValidationOptions<R = boolean, I extends Input = Input> = SessionOpt
 
 /**
  * The validation output is a separate property because the FLAG output is a
- * boolean and can't be combined with the other properties.
+ * boolean and can't be combined with the other properties. Its types come
+ * from the {@link Input}: only JSON text can be malformed, and only a node
+ * can already have error nodes.
  */
-export type AnnotationResult<R> = {
+export type AnnotationResult<R, I extends Input = Input> = {
   output: R;
 
   /** Always `"success"` for a value or a node */
-  status: JsonParseStatus;
+  status: I extends "json" ? JsonParseStatus : "success";
 
   /**
-   * The annotated instance. It's a {@link JsonErrorNode} if the text was so
-   * malformed that it has no value at all.
+   * The annotated instance. For JSON text, it's a {@link JsonErrorNode} if
+   * the text was so malformed that it has no value at all, and it can have
+   * error nodes below it, like a node that's given.
    */
-  node: JsonNode<{ type: "json" }, JsonErrorNode> | JsonErrorNode;
+  node: I extends "value" ? JsonNode : JsonNode<{ type: "json" }, JsonErrorNode> | JsonErrorNode;
 };

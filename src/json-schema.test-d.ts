@@ -16,8 +16,8 @@ import { annotate, validate, validator } from "./operations/validate.js";
 import { annotatorFor, validatorFor } from "./operations/validate-compiled.js";
 import { browse } from "./session.js";
 import { isSchemaDocument, isSchemaNode } from "./schema/schema-nodes.js";
-import { jrefMediaType, jrefSelect, Hyperjump } from "@hyperjump/browser";
-import type { DocumentNode, FollowedNode, JrefNode, JsonNode, MediaTypePlugin } from "@hyperjump/browser";
+import { jrefMediaType, jrefSelect, jsonStep, Hyperjump } from "@hyperjump/browser";
+import type { DocumentNode, FollowedNode, JrefNode, JsonNode, JsonParseStatus, MediaTypePlugin } from "@hyperjump/browser";
 import type { JsonSchemaNode } from "./schema/schema-ast.d.ts";
 
 // What's only read can be readonly
@@ -45,6 +45,16 @@ await validate(jsonSchema, "https://example.com/schema", instance, { input: "jso
 const check = await validator(jsonSchema, "https://example.com/schema", { input: "json", output: BASIC });
 const errors = check("[]").errors;
 errors satisfies BasicOutput["errors"];
+
+// An annotated value has no error nodes, so browser's functions take it
+const annotated = await annotate(jsonSchema, "https://example.com/schema", instance);
+annotated.status satisfies "success";
+jsonStep("tags", annotated.node);
+const annotatedText = await annotate(jsonSchema, "https://example.com/schema", "{}", { input: "json" });
+annotatedText.status satisfies JsonParseStatus;
+// @ts-expect-error
+jsonStep("tags", annotatedText.node);
+annotatorFor(compiled)(instance).node satisfies JsonNode;
 
 // A schema can be a value
 await validate(jsonSchema, { $schema: "https://json-schema.org/v1", type: "string" }, "foo");

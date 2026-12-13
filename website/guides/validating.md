@@ -106,7 +106,7 @@ The position is the error's `place`. A `place` is a
 `line`, `column`, and `offset` of its `start` and `end`:
 
 ```typescript
-result.errors[0].place.start; // { line: 1, column: 27, offset: 26 }
+result.errors[0].place?.start; // { line: 1, column: 27, offset: 26 }
 ```
 
 Any syntax error makes the value invalid. That includes errors the parser
