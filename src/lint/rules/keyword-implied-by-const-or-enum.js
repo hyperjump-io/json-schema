@@ -1,3 +1,4 @@
+import { keywordDefinitionUri } from "../../keywords/unknown.js";
 import { constOrEnumKeywords } from "../const-or-enum-keywords.js";
 import { documentForLint } from "../document.js";
 import { lintRule } from "../lint-rule.js";
@@ -5,6 +6,8 @@ import { lintRule } from "../lint-rule.js";
 /**
  * @import { JsonSchemaDocumentNode } from "../../schema/schema-ast.d.ts"
  */
+
+const unknownUri = "https://json-schema.org/keyword/unknown";
 
 /** @type import("unified-lint-rule").Plugin<JsonSchemaDocumentNode, void> */
 const keywordImpliedByConstOrEnum = lintRule({ origin: "json-schema-lint:keyword-implied-by-const-or-enum", url: "https://hyperjump.io/json-schema/linting/rules/keyword-implied-by-const-or-enum/" }, async (tree, file) => {
@@ -17,6 +20,11 @@ const keywordImpliedByConstOrEnum = lintRule({ origin: "json-schema-lint:keyword
     // `type` is type-implied-by-const-or-enum's, so a user whose tools need
     // `type` can turn that rule off without losing the rest
     if (isType) {
+      continue;
+    }
+
+    // An unknown keyword is `unknown-keyword`'s, so its `ignore` option works
+    if (keywordDefinitionUri(keywordNode.keywordUri) === unknownUri) {
       continue;
     }
 

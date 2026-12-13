@@ -4,6 +4,8 @@ import { linter } from "../test-linter.js";
 import keywordImpliedByConstOrEnum from "./keyword-implied-by-const-or-enum.js";
 
 const draft04 = "http://json-schema.org/draft-04/schema#";
+const draft06 = "http://json-schema.org/draft-06/schema#";
+const draft07 = "http://json-schema.org/draft-07/schema#";
 const draft202012 = "https://json-schema.org/draft/2020-12/schema";
 
 describe("keyword-implied-by-const-or-enum", () => {
@@ -113,6 +115,11 @@ describe("keyword-implied-by-const-or-enum", () => {
     }`)).to.eql([
       "'unevaluatedProperties' has no effect, because it allows every value in 'enum'"
     ]);
+  });
+
+  test("an unknown keyword isn't reported", async () => {
+    expect(await reasons(`{ "$schema": "${draft06}", "$comment": "a", "enum": ["a", "b"] }`)).to.eql([]);
+    expect(await reasons(`{ "$schema": "${draft07}", "const": "a", "deprecated": true, "x-foo": 1 }`)).to.eql([]);
   });
 
   test("a keyword that might reject a value isn't reported", async () => {

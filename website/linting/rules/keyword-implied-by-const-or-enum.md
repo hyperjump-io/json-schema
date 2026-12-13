@@ -23,7 +23,8 @@ A keyword with no effect at all, like `minLength: 0`, is reported too.
 turned off on its own. In a schema with both `const` and `enum`, `enum`
 counts as a keyword next to `const`. A keyword that rejects a value is
 reported by `const-or-enum-value-rejected`. A keyword that only might
-reject a value isn't reported.
+reject a value isn't reported. An unknown keyword is left to
+`unknown-keyword`, so its `ignore` option works.
 
 It has no options.
 
@@ -79,6 +80,16 @@ It has no options.
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "enum": ["one", "three"],
   "maxLength": 3
+}
+```
+
+#### An unknown keyword in draft-07
+
+```json
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "enum": ["active", "retired"],
+  "x-display-name": "Status"
 }
 ```
 
