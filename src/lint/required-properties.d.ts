@@ -28,6 +28,13 @@ export const propertyAlternatives: (schemaNode: JsonSchemaNode, keywords: Lowere
 export const fewestProperties: (alternatives: Alternative[]) => { count: number; exact: boolean };
 
 /**
+ * The fewest properties, for a message: "1 property", "3 properties", or
+ * "at least 2 properties" if the ways to pass with that few have different
+ * ones
+ */
+export const propertiesText: (fewest: { count: number; exact: boolean }) => string;
+
+/**
  * The properties every object that passes a schema's other keywords than
  * one has. It's undefined if no object passes them.
  */

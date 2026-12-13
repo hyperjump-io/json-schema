@@ -157,6 +157,18 @@ export const fewestProperties = (alternatives) => {
 };
 
 /**
+ * The fewest properties, for a message: "1 property", "3 properties", or
+ * "at least 2 properties" if the ways to pass with that few have different
+ * ones
+ *
+ * @type (fewest: { count: number; exact: boolean }) => string
+ */
+export const propertiesText = ({ count, exact }) => {
+  const properties = `${count} ${count === 1 ? "property" : "properties"}`;
+  return exact ? properties : `at least ${properties}`;
+};
+
+/**
  * The properties every object that passes a schema's other keywords than
  * one has (see {@link propertyAlternatives}). It's undefined if no object
  * passes them, which `contradictory-limits` reports.

@@ -104,6 +104,13 @@ describe("contradictory-limits", () => {
     expect(file.messages[1].column).to.equal(json.indexOf(`"required"`) + 1);
   });
 
+  test("one required property when maxProperties is 0", async () => {
+    expect(await reasons(`{ "$schema": "${v1}", "maxProperties": 0, "required": ["a"] }`)).to.eql([
+      "1 property is required, but 'maxProperties' allows at most 0, so no object is valid",
+      "'required' requires 1 property, but 'maxProperties' allows at most 0, so no object is valid"
+    ]);
+  });
+
   test("as many required properties as maxProperties allows", async () => {
     expect(await reasons(`{ "$schema": "${v1}", "required": ["a", "b"], "maxProperties": 2 }`)).to.eql([]);
   });

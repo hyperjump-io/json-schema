@@ -2,7 +2,7 @@ import { operationsOf } from "../analysis.js";
 import { documentForLint } from "../document.js";
 import { lintRule } from "../lint-rule.js";
 import { list } from "../list.js";
-import { fewestProperties, propertyAlternatives } from "../required-properties.js";
+import { fewestProperties, propertiesText, propertyAlternatives } from "../required-properties.js";
 
 /**
  * @import { JsonSchemaDocumentNode, JsonSchemaKeywordNode } from "../../schema/schema-ast.d.ts"
@@ -43,8 +43,7 @@ const minPropertiesCoveredByRequired = lintRule({ origin: "json-schema-lint:min-
       const children = /** @type JsonSchemaKeywordNode[] */ (schemaNode.jsonType === "object" ? schemaNode.children : []);
       const names = children.filter((keywordNode) => requiring.has(keywordNode)).map((keywordNode) => `'${keywordNode.children[0].value}'`);
       const requires = names.length === 1 ? "requires" : "require";
-      const properties = fewest.count === 1 ? "property" : "properties";
-      const count = fewest.exact ? `${fewest.count} ${properties}` : `at least ${fewest.count} ${properties}`;
+      const count = propertiesText(fewest);
       const name = keyword.keywordNode.children[0].value;
       file.message(`'${name}' has no effect, because ${list(names)} already ${requires} ${count}`, { place: keyword.keywordNode.position });
     }

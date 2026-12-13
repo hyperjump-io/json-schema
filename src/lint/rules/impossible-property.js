@@ -1,7 +1,7 @@
 import { operationsOf } from "../analysis.js";
 import { documentForLint } from "../document.js";
 import { lintRule } from "../lint-rule.js";
-import { fewestProperties, propertyAlternatives } from "../required-properties.js";
+import { fewestProperties, propertiesText, propertyAlternatives } from "../required-properties.js";
 import { nodeFor } from "../utilities.js";
 
 /**
@@ -52,9 +52,8 @@ const impossibleProperty = lintRule({ origin: "json-schema-lint:impossible-prope
         continue;
       }
 
-      const count = fewest.exact ? `${fewest.count}` : `at least ${fewest.count}`;
       const maxName = `'${max.keywordNode.children[0].value}'`;
-      const reason = `An object with '${name}' needs ${count} properties, but ${maxName} allows at most ${max.value}, so no valid object has '${name}'`;
+      const reason = `An object with '${name}' needs ${propertiesText(fewest)}, but ${maxName} allows at most ${max.value}, so no valid object has '${name}'`;
       file.message(reason, { place: max.keywordNode.position });
       for (const keywordNode of new Set(keywordNodes)) {
         file.message(reason, { place: (nodeFor(keywordNode, name) ?? keywordNode).position });

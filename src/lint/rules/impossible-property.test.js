@@ -19,6 +19,13 @@ describe("impossible-property", () => {
     expect(file.messages[1].column).to.equal(json.indexOf(`"maxProperties"`) + 1);
   });
 
+  test("a property when maxProperties is 0", async () => {
+    expect(await reasons(`{ "$schema": "${v1}", "properties": { "a": {} }, "maxProperties": 0 }`)).to.eql([
+      "An object with 'a' needs 1 property, but 'maxProperties' allows at most 0, so no valid object has 'a'",
+      "An object with 'a' needs 1 property, but 'maxProperties' allows at most 0, so no valid object has 'a'"
+    ]);
+  });
+
   test("a dependency that fits", async () => {
     expect(await reasons(`{ "$schema": "${v1}", "dependentRequired": { "a": ["b"] }, "maxProperties": 2 }`)).to.eql([]);
   });

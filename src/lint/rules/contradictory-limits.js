@@ -4,7 +4,7 @@ import { documentForLint } from "../document.js";
 import { keywordsThatMustPass } from "../in-place.js";
 import { lintRule } from "../lint-rule.js";
 import { list } from "../list.js";
-import { fewestProperties, propertyAlternatives } from "../required-properties.js";
+import { fewestProperties, propertiesText, propertyAlternatives } from "../required-properties.js";
 
 /**
  * @import { JsonSchemaDocumentNode, JsonSchemaKeywordNode, JsonSchemaNode } from "../../schema/schema-ast.d.ts"
@@ -88,9 +88,10 @@ const contradictoryLimits = lintRule({ origin: "json-schema-lint:contradictory-l
     const alternatives = maxProperties ? propertyAlternatives(schemaNode, keywords, schemas) : [];
     const fewest = alternatives.length > 0 ? fewestProperties(alternatives) : undefined;
     if (maxProperties && fewest && fewest.count > maxProperties.value) {
-      const count = fewest.exact ? `${fewest.count}` : `at least ${fewest.count}`;
+      const count = propertiesText(fewest);
+      const are = fewest.count === 1 ? "is" : "are";
       const allowed = `but ${maxProperties.label} allows at most ${maxProperties.value}, so no object is valid`;
-      file.message(`${count} properties are required, ${allowed}`, { place: maxProperties.keywordNode.position });
+      file.message(`${count} ${are} required, ${allowed}`, { place: maxProperties.keywordNode.position });
 
       const requiring = new Set(alternatives.flatMap(({ keywordNodes }) => [...keywordNodes]));
       const children = /** @type JsonSchemaKeywordNode[] */ (schemaNode.jsonType === "object" ? schemaNode.children : []);
@@ -98,7 +99,7 @@ const contradictoryLimits = lintRule({ origin: "json-schema-lint:contradictory-l
       for (const keywordNode of keywordNodes) {
         const others = keywordNodes.filter((other) => other !== keywordNode);
         const requires = others.length === 0 ? "requires" : "require";
-        file.message(`${list([keywordNode, ...others].map(nameOf))} ${requires} ${count} properties, ${allowed}`, { place: keywordNode.position });
+        file.message(`${list([keywordNode, ...others].map(nameOf))} ${requires} ${count}, ${allowed}`, { place: keywordNode.position });
       }
     }
   }
