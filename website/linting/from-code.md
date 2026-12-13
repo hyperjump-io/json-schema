@@ -22,9 +22,22 @@ It finds the schema the same way `compile` does. The URI can be in a
 registry, a file, or anywhere [`allowRetrieval`](../guides/retrieval.md)
 allows.
 
+You can also give it the schema as a value, as you can to
+[`validate`](../guides/validating.md). A value has no positions, so its
+results don't have a `place`. If it doesn't have an `$id`, its results'
+`uri` is a new `urn:uuid:` URI.
+
+```typescript
+const results = await lint(config, {
+  $schema: "https://json-schema.org/v1",
+  type: "object",
+  required: ["name"]
+});
+```
+
 ## What's linted
 
-- The whole document the URI is in, including definitions that nothing
+- The whole document the schema is in, including definitions that nothing
   references.
 - Not the documents it references. Rules can look at them, for example to
   check that a `$ref` finds a schema. But their problems aren't reported.

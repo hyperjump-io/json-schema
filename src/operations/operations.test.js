@@ -178,4 +178,19 @@ describe("operations", () => {
 
     expect(messages.map(({ ruleId }) => ruleId)).to.include("required-property-not-defined");
   });
+
+  test("lint a schema given as a value", async () => {
+    const messages = await lint(jsonSchema, v1({ type: "object", properties: { name: { type: "string" } }, required: ["nmae"] }));
+
+    expect(messages.map(({ ruleId }) => ruleId)).to.eql(["required-property-not-defined"]);
+    expect(messages[0].uri).to.match(/^urn:uuid:/);
+    expect(messages[0].place).to.equal(undefined);
+  });
+
+  test("lint a schema value with problems", async () => {
+    const messages = await lint(jsonSchema, v1({ type: "nope" }));
+
+    expect(messages.map(({ ruleId, severity }) => [ruleId, severity])).to.eql([["https://json-schema.org/keyword/type", "error"]]);
+    expect(messages[0].uri).to.match(/^urn:uuid:/);
+  });
 });

@@ -14,8 +14,8 @@ import { isSchemaDocument } from "../schema/schema-nodes.js";
  */
 
 /** @type typeof API.lint */
-export const lint = async (config, uri, options = {}) => {
-  const { session } = callSession(config, uri, options);
+export const lint = async (config, schema, options = {}) => {
+  const { session, uri } = callSession(config, schema, options);
 
   let document;
   try {

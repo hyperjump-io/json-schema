@@ -13,6 +13,7 @@ import { fullFormats } from "./formats/full.js";
 import type { BasicOutput } from "./output/output-format.d.ts";
 import { BASIC } from "./output/index.js";
 import { compile, restore, serialize } from "./operations/compile.js";
+import { lint } from "./operations/lint.js";
 import { annotate, validate, validator } from "./operations/validate.js";
 import { annotatorFor, validatorFor } from "./operations/validate-compiled.js";
 import { browse } from "./session.js";
@@ -94,6 +95,8 @@ await validate(v1Only, { $schema: "https://json-schema.org/v1", minLenght: 1 }, 
 await validator(v1Only, { type: "strin" });
 // @ts-expect-error
 await compile(v1Only, { minLength: "1" });
+// Linting is for finding what's wrong with a schema, so it takes any JSON
+await lint(v1Only, { $schema: "https://json-schema.org/v1", minLenght: 1 });
 // @ts-expect-error
 await bundle(v1Only, { minLenght: 1 });
 
