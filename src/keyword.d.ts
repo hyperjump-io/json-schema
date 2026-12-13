@@ -216,7 +216,6 @@ export type LowerContext = {
  * Keywords that check the type first skip them, so the syntax error is the
  * only error reported for them.
  */
-// TODO: Benchmark whether sharing keyword code between kinds of instances makes evaluation slower
 export type InstanceOps<I> = {
   /** Undefined for a value that couldn't be parsed */
   typeOf: (instance: I) => JsonType | undefined;

@@ -20,7 +20,6 @@ import type { DetailedValidationError, toVFileMessage, ValidationError } from ".
  * such as `@hyperjump/json-schema-errors`. {@link toVFileMessage} gives an
  * error a generic message to report it with unified tooling.
  */
-// TODO: Support the output format being developed for the next spec release
 export type OutputFormat<R = unknown> = () => {
   plugin?: EvaluationPlugin;
 
