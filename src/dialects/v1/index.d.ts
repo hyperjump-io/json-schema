@@ -122,3 +122,5 @@ export type V1Keywords = {
 
 type ItemPatternShape = { array: ("schema" | "data" | ItemPatternShape)[] };
 type ItemPatternRule = Expression | "*" | "+" | "?" | "|" | ItemPatternRule[];
+
+export {};

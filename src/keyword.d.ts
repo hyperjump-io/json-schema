@@ -407,3 +407,5 @@ export type ResolveContext = {
    */
   message: (reason: string, node?: Node) => void;
 };
+
+export {};

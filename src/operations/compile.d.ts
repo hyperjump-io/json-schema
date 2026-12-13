@@ -68,3 +68,5 @@ export type RestoreOptions = {
    */
   uri?: string;
 };
+
+export {};
