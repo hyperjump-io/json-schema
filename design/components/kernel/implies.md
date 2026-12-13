@@ -138,10 +138,17 @@ took minutes. What's kept:
   (`once`).
 - Whether an instance of a type can pass an expression of an `any` or
   `one` (`branchCanPassType`).
+- Whether no instance of a type passes two sides, by the type and the
+  expressions on each side (`excludeFor`). `excludes` splits an `any` or
+  `one` into its expressions on both sides, so schemas that are each a
+  `one` of the next one twice were compared about three times as often at
+  each level: 12 levels took 2 seconds. With it, 24 levels take 30 ms, and
+  the benchmark corpora get the same messages in the same time.
 
 What's known is sure, so it's always kept. What isn't known is kept only
 if nothing was cut off while finding it: a pair that's being compared, a
-schema that's being expanded, or a schema `conjuncts` left out because the
+schema that's being expanded, a pair being compared for excluding each
+other, a comparison too deep, or a schema `conjuncts` left out because the
 expression is already in its groups. Cut off, it's only what's known from
 there, and it might be known from somewhere else.
 

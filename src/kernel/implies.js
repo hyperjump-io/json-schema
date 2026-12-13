@@ -326,17 +326,27 @@ const relations = (schemas) => {
   // other through `not` aren't compared forever
   let depth = 0;
 
+  // The pairs of schemas being compared for excluding each other, and how
+  // many times something wasn't known only because a pair was being
+  // compared already or the comparisons were too deep
+  /** @type Set<string> */
+  const excluding = new Set();
+  let excludeCutOffs = 0;
+
   /** @type (a: Expression, b: Expression) => boolean */
   const expressionExcludes = (a, b) => {
     if (depth >= maxDepth) {
+      excludeCutOffs++;
       return false;
     }
 
     const pair = a.op === "apply" && b.op === "apply" ? [a.schema, b.schema].sort() : undefined;
     let result = pair === undefined ? undefined : knownToExclude.get(pair[0], pair[1]);
     if (result === undefined) {
+      const key = pair && `${pair[0]}\0${pair[1]}`;
       if (pair !== undefined) {
         knownToExclude.set(pair[0], pair[1], false);
+        excluding.add(/** @type string */ (key));
       }
       depth++;
       const aSide = conjuncts(a, noSchemas);
@@ -344,8 +354,11 @@ const relations = (schemas) => {
       result = jsonTypes.every((type) => excludeFor(type, aSide, bSide));
       depth--;
       if (pair !== undefined) {
+        excluding.delete(/** @type string */ (key));
         knownToExclude.set(pair[0], pair[1], result);
       }
+    } else if (!result && pair !== undefined && excluding.has(`${pair[0]}\0${pair[1]}`)) {
+      excludeCutOffs++;
     }
     return result;
   };
@@ -393,12 +406,56 @@ const relations = (schemas) => {
     return { parts, applied };
   };
 
+  // Whether no instance of a type passes everything on two sides, by the
+  // type and the parts of each side, so sides that are reached through
+  // more than one schema are compared once. Without it, schemas that are
+  // each a `one` of the next one twice are compared about three times as
+  // often at each level, because each side's `one` is split on both
+  // sides. What's known is sure. What isn't known is only kept if nothing
+  // was left out or cut off on the way, because it might be known from
+  // somewhere else.
+  /** @type Map<string, boolean> */
+  const sidesExcluding = new Map();
+  /** @type WeakMap<Expression, number> */
+  const expressionIds = new WeakMap();
+
+  let nextExpressionId = 0;
+
+  /** @type (part: Expression) => number */
+  const expressionId = (part) => {
+    let id = expressionIds.get(part);
+    if (id === undefined) {
+      id = nextExpressionId++;
+      expressionIds.set(part, id);
+    }
+    return id;
+  };
+
+  /** @type (side: Side) => string */
+  const sideKey = ({ parts }) => parts.map(expressionId)
+    .sort((x, y) => x - y)
+    .join(",");
+
   /**
    * Whether no instance of a type passes everything on both sides
    *
    * @type (type: JsonTypeName, a: Side, b: Side) => boolean
    */
   const excludeFor = (type, a, b) => {
+    const key = `${type}|${sideKey(a)}|${sideKey(b)}`;
+    let result = sidesExcluding.get(key);
+    if (result === undefined) {
+      const before = [leftOut, cutOffs, excludeCutOffs];
+      result = sidesExclude(type, a, b);
+      if (result || (leftOut === before[0] && cutOffs === before[1] && excludeCutOffs === before[2])) {
+        sidesExcluding.set(key, result);
+      }
+    }
+    return result;
+  };
+
+  /** @type (type: JsonTypeName, a: Side, b: Side) => boolean */
+  const sidesExclude = (type, a, b) => {
     if (!canPassType(type, a) || !canPassType(type, b)) {
       return true;
     }
