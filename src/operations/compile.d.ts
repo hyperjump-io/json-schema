@@ -56,8 +56,10 @@ export function serialize(compiled: CompiledSchema): Json;
  * are its files. Without it, they stay relative.
  *
  * @throws Error if the compiled schema is in a kernel version other than
- * this library's (`kernel: 1`), or if a keyword or asserting format in it
- * isn't in the config.
+ * this library's (`kernel: 1`), if it doesn't have the top level of one
+ * (`uri`, `schemas`, and `resources`), or if a keyword or asserting format
+ * in it isn't in the config. Its expressions aren't checked, so a
+ * compiled schema that `serialize` didn't make can fail in other ways.
  */
 export function restore(config: JsonSchemaConfig, serialized: ReadonlyJson, options?: RestoreOptions): CompiledSchema;
 

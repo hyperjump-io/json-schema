@@ -1782,6 +1782,18 @@ describe("Validator", () => {
       delete withoutVersion.kernel;
       expect(() => restore(jsonSchema, withoutVersion)).to.throw("kernel version undefined");
     });
+
+    test("a compiled schema that isn't from serialize says so", async () => {
+      const compiled = await compile(jsonSchema, await schemaFile({ type: "number" }));
+      const serialized = /** @type Record<string, Json> */ (serialize(compiled));
+      const notSerialized = "isn't a compiled schema from 'serialize'";
+
+      expect(() => restore(jsonSchema, { kernel: 1 })).to.throw(notSerialized);
+      expect(() => restore(jsonSchema, { ...serialized, uri: 42 })).to.throw(notSerialized);
+      expect(() => restore(jsonSchema, { ...serialized, schemas: [] })).to.throw(notSerialized);
+      expect(() => restore(jsonSchema, { ...serialized, resources: null })).to.throw(notSerialized);
+      expect(() => restore(jsonSchema, { ...serialized, schemas: {} })).to.throw(notSerialized);
+    });
   });
 });
 

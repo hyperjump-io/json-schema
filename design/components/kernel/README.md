@@ -170,7 +170,12 @@ There are two phases:
 The kernel is JSON, so a compiled schema can be serialized
 (`serialize` and `restore`). It's serialized as
 lowered, before any optimization. It has `kernel: 1`, and
-`restore` rejects any other version.
+`restore` rejects any other version. It also rejects one without a `uri`
+that's one of its `schemas`, or without `resources`, which is what a
+truncated file or one that isn't from `serialize` looks like. It doesn't
+check the expressions. A serialized kernel is a build output, like code,
+and checking every expression would slow down restoring, which is what
+it's for. Rejected: a schema for the kernel format.
 
 A compiled schema is its kernel and the definitions the kernel uses
 (`KernelDefinitions`, collected in `src/kernel/definitions.js`): each group's keyword, which plugins see,

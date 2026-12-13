@@ -21,12 +21,21 @@ export const compile = async (config, schema, options) => {
 /** @type typeof API.serialize */
 export const serialize = (compiled) => /** @type Validator */ (/** @type unknown */ (compiled)).serialize();
 
+/** @type (value: unknown) => boolean */
+const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+
 /** @type typeof API.restore */
 export const restore = (config, serialized, options = {}) => {
   const kernel = /** @type Kernel */ (serialized);
-  const version = typeof serialized === "object" && serialized !== null && !Array.isArray(serialized) ? kernel.kernel : undefined;
+  const version = isObject(serialized) ? kernel.kernel : undefined;
   if (version !== 1) {
     throw Error(`Can't restore a compiled schema in kernel version ${JSON.stringify(version)}. This version of the library only supports version 1.`);
+  }
+
+  // A file that's truncated or isn't from `serialize` says so, rather than
+  // failing somewhere in an evaluator. Expressions aren't checked.
+  if (typeof kernel.uri !== "string" || !isObject(kernel.schemas) || !isObject(kernel.resources) || !Object.hasOwn(kernel.schemas, kernel.uri)) {
+    throw Error("Can't restore it, because it isn't a compiled schema from 'serialize'. It needs a 'uri' that's one of its 'schemas', and 'resources'.");
   }
 
   // What's read is worked out again rather than trusted, because an
