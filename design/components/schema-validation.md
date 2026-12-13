@@ -101,7 +101,9 @@ an internal meta-schema.
   next to it is plain JSON, `definitions` included. A reference is a
   scalar, as JRef says, so a JSON Pointer can't go into it, and nothing
   finds what's next to it. `ignored-ref-siblings` reports `definitions`
-  there and says to wrap the `$ref` in an `allOf`.
+  there and says to wrap the `$ref` in an `allOf`. An `$id` next to a root
+  `$ref` is ignored too, so a schema in a registry without a retrieval URI
+  can't be found, and the error says why.
   - Rejected: keeping the schemas in `definitions` next to a `$ref`, which
     tools like `typescript-json-schema` generate as
     `{ "$ref": "#/definitions/root", "definitions": {…} }`. A pointer

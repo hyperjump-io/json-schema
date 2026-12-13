@@ -391,12 +391,17 @@ const identifyRoot = (definitions, entry, registryDialect, root) => {
     let definedDialect;
     /** @type JsonNode | undefined */
     let uriNode;
+    /** @type string | undefined */
+    let ignoredId;
     if (root.isObject && dialect !== undefined) {
-      ({ uri, definedDialect, uriNode } = rootEffects(definitions, root, dialect, retrievalUri));
+      ({ uri, definedDialect, uriNode, ignoredId } = rootEffects(definitions, root, dialect, retrievalUri));
     }
 
     if (uri === undefined) {
-      throw Error("A schema in a registry needs an '$id' or a retrieval URI");
+      const ignored = ignoredId === undefined
+        ? ""
+        : `. Its '${ignoredId}' is ignored, because in draft-04 through draft-07, everything next to '$ref' is. Wrap the '$ref' in an 'allOf'.`;
+      throw Error(`A schema in a registry needs an '$id' or a retrieval URI${ignored}`);
     }
 
     if (getScheme(uri) === "file") {
@@ -415,9 +420,10 @@ const identifyRoot = (definitions, entry, registryDialect, root) => {
  * defines. A root that's a reference (draft-04 through draft-07 `$ref`)
  * ignores both.
  *
- * `uriNode` is the value that set it.
+ * `uriNode` is the value that set it. `ignoredId` is the name of an
+ * identifier a reference ignores, for the error when there's no URI.
  *
- * @type (definitions: JsonSchemaDefinitions, root: Root, dialect: Dialect, retrievalUri: Id | undefined) => { uri?: Id; uriNode?: JsonNode; definedDialect?: DialectDefinition }
+ * @type (definitions: JsonSchemaDefinitions, root: Root, dialect: Dialect, retrievalUri: Id | undefined) => { uri?: Id; uriNode?: JsonNode; definedDialect?: DialectDefinition; ignoredId?: string }
  */
 const rootEffects = (definitions, root, dialect, retrievalUri) => {
   /** @type Id | undefined */
@@ -427,6 +433,8 @@ const rootEffects = (definitions, root, dialect, retrievalUri) => {
   /** @type DialectDefinition | undefined */
   let definedDialect;
   let isReference = false;
+  /** @type string | undefined */
+  let idName;
 
   for (const [name, valueNodeOf] of root.properties) {
     const keywordUri = Object.hasOwn(dialect.keywords, name) ? dialect.keywords[name] : undefined;
@@ -445,6 +453,7 @@ const rootEffects = (definitions, root, dialect, retrievalUri) => {
         try {
           uri = resolveId(reference, retrievalUri);
           uriNode = valueNode;
+          idName = name;
         } catch (error) {
           throw new VFileMessage(`'${reference}' isn't a valid URI reference: ${iriProblem(error)}`, { place: iriPlace(valueNode, error), ruleId: keyword.uri, source: "json-schema" });
         }
@@ -464,7 +473,7 @@ const rootEffects = (definitions, root, dialect, retrievalUri) => {
     keyword.resolve(/** @type any */ (valueNode), context);
   }
 
-  return isReference ? { uri: retrievalUri } : { uri: uri ?? retrievalUri, uriNode: uri === undefined ? undefined : uriNode, definedDialect };
+  return isReference ? { uri: retrievalUri, ignoredId: idName } : { uri: uri ?? retrievalUri, uriNode: uri === undefined ? undefined : uriNode, definedDialect };
 };
 
 /**

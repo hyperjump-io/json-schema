@@ -3,6 +3,8 @@ import { describe, test, beforeEach, expect } from "vitest";
 import { jsonSchemaConfig } from "../json-schema.js";
 import { SchemaRegistry } from "./schema-registry.js";
 import { v1Dialect, v1DialectUri } from "../dialects/v1/index.js";
+import { draft04Dialect } from "../dialects/draft-04/index.js";
+import { draft07Dialect } from "../dialects/draft-07/index.js";
 import vocabularyKeyword from "../keywords/vocabulary.js";
 import idKeyword from "../keywords/id.js";
 import typeKeyword from "../keywords/type.js";
@@ -140,6 +142,26 @@ describe("SchemaRegistry", () => {
       const registry = registryOf(v1({ type: "string" }));
 
       await expect(compile(registry, "https://example.com/a")).rejects.toMatchObject({ cause: { code: "ERR_RETRIEVAL_NOT_ALLOWED" } });
+    });
+
+    describe("a root $ref ignores the $id next to it", () => {
+      beforeEach(() => {
+        jsonSchema = offline({ dialects: [draft04Dialect, draft07Dialect] });
+      });
+
+      const ignored = "is ignored, because in draft-04 through draft-07, everything next to '$ref' is. Wrap the '$ref' in an 'allOf'.";
+
+      test("draft-07's $id", async () => {
+        const registry = registryOf({ $schema: "http://json-schema.org/draft-07/schema#", $id: "https://example.com/a", $ref: "#/definitions/a", definitions: { a: true } });
+
+        await expect(compile(registry, "https://example.com/a")).rejects.toThrow(`A schema in a registry needs an '$id' or a retrieval URI. Its '$id' ${ignored}`);
+      });
+
+      test("draft-04's id", async () => {
+        const registry = registryOf({ $schema: "http://json-schema.org/draft-04/schema#", id: "https://example.com/a", $ref: "#/definitions/a", definitions: { a: {} } });
+
+        await expect(compile(registry, "https://example.com/a")).rejects.toThrow(`Its 'id' ${ignored}`);
+      });
     });
 
     test("a miss for another URI keeps its own error, even if a schema can't be identified", async () => {
@@ -466,7 +488,7 @@ describe("SchemaRegistry", () => {
       test("a meta-schema replaced in the config's registry", async () => {
         jsonSchema = offline({ dialects: [v1Dialect, metaDialect], registry: registryOf(metaSchema({})) });
         const registry = registryOf(schema);
-        await expect(compile(registry, "https://example.com/a")).rejects.toThrow("needs an '$id' or a retrieval URI");
+        await expect(compile(registry, "https://example.com/a")).rejects.toThrow(/^A schema in a registry needs an '\$id' or a retrieval URI$/);
 
         jsonSchema = offline({ dialects: [v1Dialect, metaDialect], registry: registryOf(metaSchema()) });
         expect(validatorFor(await compile(registry, "https://example.com/a"))(42)).to.equal(false);
