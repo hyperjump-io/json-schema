@@ -70,6 +70,7 @@ import jsonPointerFormat from "../../formats/json-pointer.js";
 import relativeJsonPointerFormat from "../../formats/relative-json-pointer.js";
 import regexFormat from "../../formats/regex.js";
 import vocabularyKeyword from "../../keywords/vocabulary.js";
+import { deepFreeze } from "../../deep-freeze.js";
 
 /**
  * @import { VocabularyConfig } from "../../dialect.d.ts"
@@ -186,11 +187,11 @@ const vocabularies = {
 };
 
 /** @type typeof API.draft201909Dialect */
-export const draft201909Dialect = {
+export const draft201909Dialect = deepFreeze({
   uri: draft201909DialectUri,
   keywords: Object.assign({}, ...Object.values(vocabularies).map((vocabulary) => vocabulary.keywords)),
   unknownKeywords: "annotation",
   formats: dialectFormats,
   assertFormats: false,
   vocabularies: vocabularies
-};
+});

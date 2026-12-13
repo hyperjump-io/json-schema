@@ -44,6 +44,7 @@ import uriFormat from "../../formats/uri.js";
 import uriReferenceFormat from "../../formats/uri-reference.js";
 import uriTemplateFormat from "../../formats/uri-template.js";
 import jsonPointerFormat from "../../formats/json-pointer.js";
+import { deepFreeze } from "../../deep-freeze.js";
 
 /**
  * @import * as API from "./index.d.ts"
@@ -53,7 +54,7 @@ import jsonPointerFormat from "../../formats/json-pointer.js";
 export const draft06DialectUri = "http://json-schema.org/draft-06/schema";
 
 /** @type typeof API.draft06Dialect */
-export const draft06Dialect = {
+export const draft06Dialect = deepFreeze({
   uri: draft06DialectUri,
   keywords: {
     additionalItems: additionalItemsKeyword,
@@ -107,4 +108,4 @@ export const draft06Dialect = {
     "json-pointer": jsonPointerFormat
   },
   assertFormats: true
-};
+});

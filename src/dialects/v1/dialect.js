@@ -74,6 +74,7 @@ import uriTemplateFormat from "../../formats/uri-template.js";
 import jsonPointerFormat from "../../formats/json-pointer.js";
 import relativeJsonPointerFormat from "../../formats/relative-json-pointer.js";
 import regexFormat from "../../formats/regex.js";
+import { deepFreeze } from "../../deep-freeze.js";
 
 /**
  * @import * as API from "./index.d.ts"
@@ -83,7 +84,7 @@ import regexFormat from "../../formats/regex.js";
 export const v1DialectUri = "https://json-schema.org/v1";
 
 /** @type typeof API.v1Dialect */
-export const v1Dialect = {
+export const v1Dialect = deepFreeze({
   uri: v1DialectUri,
   keywords: {
     // Core
@@ -185,4 +186,4 @@ export const v1Dialect = {
     "regex": regexFormat
   },
   assertFormats: true
-};
+});

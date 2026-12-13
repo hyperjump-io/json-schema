@@ -10,8 +10,13 @@ import { defaultMediaTypes, fetcher, browse, fromJson, Hyperjump, jsonPointerGet
 import { jsonSchemaConfig, extendDialect } from "./json-schema.js";
 import { jsonSchemaMediaTypes } from "./media-types.js";
 import { v1Dialect, v1DialectUri } from "./dialects/v1/index.js";
+import { draft04Dialect } from "./dialects/draft-04/index.js";
+import { draft06Dialect } from "./dialects/draft-06/index.js";
 import { draft07Dialect } from "./dialects/draft-07/index.js";
+import { draft201909Dialect } from "./dialects/draft-2019-09/index.js";
 import { draft202012Dialect } from "./dialects/draft-2020-12/index.js";
+import { fullFormats } from "./formats/full.js";
+import { liteFormats } from "./formats/lite.js";
 import { SchemaRegistry } from "./registry/schema-registry.js";
 import vocabularyKeyword from "./keywords/vocabulary.js";
 import idKeyword from "./keywords/id.js";
@@ -319,6 +324,33 @@ describe("jsonSchemaMediaTypes", () => {
       expect(await errors({ idIsString: true }, { id: 1 })).to.eql([idIsString.uri]);
       expect(await errors({ numbers: true }, [1, "x"])).to.eql([numbers.uri]);
       expect(await errors({ shortNames: 2 }, { abc: 1 })).to.eql([shortNames.uri]);
+    });
+  });
+
+  describe("the built-in definitions can't be changed", () => {
+    const dialects = [v1Dialect, draft202012Dialect, draft201909Dialect, draft07Dialect, draft06Dialect, draft04Dialect];
+
+    test.each(dialects)("$uri", (dialect) => {
+      const anyDialect = /** @type any */ (dialect);
+      expect(() => {
+        anyDialect.keywords.even = "https://example.com/keyword/even";
+      }).toThrow(TypeError);
+      expect(() => {
+        anyDialect.keywords.type.lower = () => ({ op: "pass" });
+      }).toThrow(TypeError);
+      expect(() => {
+        anyDialect.unknownKeywords = "ignore";
+      }).toThrow(TypeError);
+    });
+
+    test("the format sets", () => {
+      for (const formats of [liteFormats, fullFormats]) {
+        const anyFormats = /** @type any */ (formats);
+        expect(() => anyFormats.push(anyFormats[0])).toThrow(TypeError);
+        expect(() => {
+          anyFormats[0].validate = () => true;
+        }).toThrow(TypeError);
+      }
     });
   });
 

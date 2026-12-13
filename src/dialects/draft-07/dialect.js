@@ -57,6 +57,7 @@ import uriTemplateFormat from "../../formats/uri-template.js";
 import jsonPointerFormat from "../../formats/json-pointer.js";
 import relativeJsonPointerFormat from "../../formats/relative-json-pointer.js";
 import regexFormat from "../../formats/regex.js";
+import { deepFreeze } from "../../deep-freeze.js";
 
 /**
  * @import * as API from "./index.d.ts"
@@ -66,7 +67,7 @@ import regexFormat from "../../formats/regex.js";
 export const draft07DialectUri = "http://json-schema.org/draft-07/schema";
 
 /** @type typeof API.draft07Dialect */
-export const draft07Dialect = {
+export const draft07Dialect = deepFreeze({
   uri: draft07DialectUri,
   keywords: {
     additionalItems: additionalItemsKeyword,
@@ -136,4 +137,4 @@ export const draft07Dialect = {
     "regex": regexFormat
   },
   assertFormats: true
-};
+});

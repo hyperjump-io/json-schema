@@ -9,6 +9,7 @@ import type { Draft202012Schema } from "./dialects/draft-2020-12/index.d.ts";
 import idKeyword from "./keywords/id.js";
 import { bundle } from "./operations/bundle.js";
 import type { Format } from "./format.d.ts";
+import { fullFormats } from "./formats/full.js";
 import type { BasicOutput } from "./output/output-format.d.ts";
 import { BASIC } from "./output/index.js";
 import { compile, restore, serialize } from "./operations/compile.js";
@@ -69,6 +70,15 @@ await validate(jsonSchema, true, "foo");
     return Array.isArray(value) && value.length === 2;
   }
 }) satisfies Format;
+
+// The built-in definitions are readonly, and the options take readonly lists
+// @ts-expect-error
+v1Dialect.keywords = {};
+// @ts-expect-error
+v1Dialect.keywords.type = v1Dialect.keywords.minimum;
+// @ts-expect-error
+fullFormats.push(fullFormats[0]);
+jsonSchemaConfig({ dialects: [v1Dialect] as const, formats: fullFormats });
 
 // Schema types from the config
 

@@ -27,19 +27,19 @@ export type JsonSchemaOptions<D extends DialectConfig<any, any, any> = DialectCo
    * used. A dialect can't be in the list twice. Their schema types are the
    * config's.
    */
-  dialects?: D[];
+  dialects?: readonly D[];
 
   /**
    * Keywords that replace a dialect's definition with the same URI, or that
    * a dialect names by URI
    */
-  keywords?: Keyword<any, any, any>[];
+  keywords?: readonly Keyword<any, any, any>[];
 
   /**
    * Formats that replace a dialect's definition with the same URI, or that
    * a dialect names by URI, like `fullFormats`
    */
-  formats?: Format[];
+  formats?: readonly Format[];
 
   /**
    * More vocabularies `$vocabulary` can use, by URI, in addition to the ones

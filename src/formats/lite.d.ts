@@ -6,4 +6,4 @@ import type { Format } from "../format.d.ts";
  * 2020-12's `hostname`). See
  * `full.js` for those.
  */
-export const liteFormats: Format[];
+export const liteFormats: readonly Format[];

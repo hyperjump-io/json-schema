@@ -6,4 +6,4 @@ import type { Format } from "../format.d.ts";
  * so they're only loaded if this module is imported. Pass them in the
  * `formats` config.
  */
-export const fullFormats: Format[];
+export const fullFormats: readonly Format[];

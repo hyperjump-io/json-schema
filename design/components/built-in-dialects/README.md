@@ -29,6 +29,16 @@ Any of them can be in one set of options.
 - Formats that need Unicode data aren't in any dialect. A dialect names
   them by URI, and they're only supported when `fullFormats` is in the
   options' `formats`.
+- The built-in dialects, their maps, the definitions in them, and
+  `liteFormats` and `fullFormats` are frozen (`deepFreeze`), and typed
+  readonly. Every config in a process shares them, so a change one module
+  made would reach the configs every other module makes, and a change to a
+  definition would reach configs that already exist. That's global state
+  (see [No global state](../../principles/no-global-state.md)).
+  `extendDialect` is how to change one. The options take readonly lists,
+  so `[v1Dialect] as const` works. Rejected: leaving them mutable, because
+  freezing them after the first release would break code that changes
+  them.
 
 - Rejected: a separate preset value (`{ dialect, keywords, formats }`) for
   each dialect, which was only needed while a dialect named its keywords by

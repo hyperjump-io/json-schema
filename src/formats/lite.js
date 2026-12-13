@@ -15,13 +15,14 @@ import uriTemplateFormat from "./uri-template.js";
 import jsonPointerFormat from "./json-pointer.js";
 import relativeJsonPointerFormat from "./relative-json-pointer.js";
 import regexFormat from "./regex.js";
+import { deepFreeze } from "../deep-freeze.js";
 
 /**
  * @import * as API from "./lite.d.ts"
  */
 
 /** @type typeof API.liteFormats */
-export const liteFormats = [
+export const liteFormats = deepFreeze([
   dateTimeFormat,
   dateFormat,
   timeFormat,
@@ -39,4 +40,4 @@ export const liteFormats = [
   jsonPointerFormat,
   relativeJsonPointerFormat,
   regexFormat
-];
+]);
