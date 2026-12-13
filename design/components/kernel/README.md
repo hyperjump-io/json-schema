@@ -203,6 +203,20 @@ JSON text (`input: "json"`) is parsed with browser's error-tolerant
 `fromJson`, and then the AST is evaluated. Validating while parsing is a possible
 optimization later. The two phases don't rule it out.
 
+## Known limitations
+
+- A schema nested a few hundred levels deep runs out of call stack while
+  it's resolved or its evaluators are built. In a new process,
+  `{ "items": { "items": … } }` compiled 600 levels deep and not 800, as
+  JSON text or a value. That's a `RangeError` that doesn't say which
+  schema. JSON text deeper than 1,000 levels is a `SchemaError` from
+  browser's parser instead. Real schemas aren't that deep, and the error
+  can be caught. Rejected: turning it into an error that says why.
+  Resolving could catch it, but evaluators are built the first time
+  they're used, so catching it there needs a `try` around every
+  evaluation. `fast` leaves one out for speed, and throws a `RangeError`
+  while evaluating as it is, too (see **Lower** above).
+
 ## Contents
 
 - [Evaluators](evaluators.md)
