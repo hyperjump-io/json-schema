@@ -4,10 +4,10 @@ In `recommended`, as a warning.
 
 A keyword that applies a schema with no effect to every property or item
 that other keywords don't cover. Examples are `additionalProperties: true`,
-`items: {}`, and `unevaluatedProperties: true`. In terms of what it lowers
-to, that's `eachProperty` with an `except` or `unevaluated` selector, or
-`eachItem`, applying a schema that counts as `true`. See
-`keyword-without-effect`.
+`items: {}`, and `unevaluatedProperties: true`. It's found from what the
+keyword lowers to, so a custom keyword that does the same is reported too.
+[`keyword-without-effect`](keyword-without-effect.md) also reports one in a
+subschema, where nothing can read what it marks.
 
 It still marks what it applies to as evaluated, so removing it can change
 what an `unevaluated*` keyword allows. Relying on that is a mistake, so
