@@ -18,6 +18,11 @@ That's how a schema describes a tree, and it ends when the value does.
 References are followed into other documents. What a `$dynamicRef`
 applies isn't known until a value is validated, so it isn't followed.
 
+In draft-04 through draft-07, a schema that's a `$ref` is the schema it
+refers to. So references that lead back to each other, or a reference to
+itself, are a schema that applies itself, wherever they are, and they're
+reported at the first of them in the document.
+
 It needs the schema to be resolved first with `jsonSchemaResolve`.
 Otherwise it does nothing. It has no options.
 
@@ -59,6 +64,20 @@ Otherwise it does nothing. It has no options.
 ```
 
 > This schema can apply itself to the same value, and validating never ends when it does
+
+#### References that lead back to each other in draft-07
+
+```json
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "a": { "$ref": "#/definitions/b" },
+    "b": { "$ref": "#/definitions/a" }
+  }
+}
+```
+
+> This schema applies itself to the same value, so validating with it never ends
 
 ### Not reported
 

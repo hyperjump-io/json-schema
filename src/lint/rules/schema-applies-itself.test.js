@@ -68,6 +68,35 @@ describe("schema-applies-itself", () => {
     expect(await reasons(`{ "$schema": "${draft07}", "allOf": [{ "$ref": "#" }] }`)).to.eql([always]);
     expect(await reasons(`{ "$schema": "${draft07}", "properties": { "a": { "$ref": "#" } } }`)).to.eql([]);
   });
+
+  test("in draft-07, a reference to itself", async () => {
+    const json = `{ "$schema": "${draft07}", "properties": { "a": { "$ref": "#/properties/a" } } }`;
+    const file = await lint(json);
+    expect(file.messages.map((message) => message.reason)).to.eql([always]);
+    const offset = json.indexOf(`{ "$ref"`);
+    expect(file.messages[0].place).to.eql({
+      start: { line: 1, column: offset + 1, offset },
+      end: { line: 1, column: offset + 29, offset: offset + 28 }
+    });
+  });
+
+  test("in draft-07, references that lead back to each other are reported once", async () => {
+    expect(await reasons(`{
+      "$schema": "${draft07}",
+      "definitions": { "a": { "$ref": "#/definitions/b" }, "b": { "$ref": "#/definitions/a" } }
+    }`)).to.eql([always]);
+  });
+
+  test("in draft-07, a reference that only leads to a reference to itself isn't reported", async () => {
+    const json = `{
+      "$schema": "${draft07}",
+      "properties": { "a": { "$ref": "#/definitions/b" } },
+      "definitions": { "b": { "$ref": "#/definitions/b" } }
+    }`;
+    const file = await lint(json);
+    expect(file.messages.map((message) => message.reason)).to.eql([always]);
+    expect(file.messages[0].place).to.have.nested.property("start.offset", json.indexOf(`{ "$ref": "#/definitions/b" } }\n`));
+  });
 });
 
 /** @type (json: string) => Promise<VFile> */

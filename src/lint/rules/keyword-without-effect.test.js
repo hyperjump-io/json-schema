@@ -44,6 +44,15 @@ describe("keyword-without-effect", () => {
     expect(await reasons(`{ "$schema": "${draft04}", "dependencies": {} }`)).to.eql(["'dependencies' has no effect"]);
   });
 
+  test("a reference that leads back to itself does something that isn't known", async () => {
+    expect(await reasons(`{ "$schema": "${draft07}", "properties": { "a": { "$ref": "#/properties/a" } } }`)).to.eql([]);
+    expect(await reasons(`{
+      "$schema": "${draft04}",
+      "properties": { "a": { "$ref": "#/definitions/b" } },
+      "definitions": { "b": { "$ref": "#/definitions/c" }, "c": { "$ref": "#/definitions/b" } }
+    }`)).to.eql([]);
+  });
+
   test("lower limits", async () => {
     expect(await reasons(`{
       "$schema": "${draft202012}",

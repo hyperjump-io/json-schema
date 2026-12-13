@@ -1,3 +1,4 @@
+import { visit } from "unist-util-visit";
 import { appliedInPlace, leadsBackTo, selfApplication } from "../../kernel/self-application.js";
 import { appliedSchemas } from "../applied.js";
 import { documentForLint } from "../document.js";
@@ -11,7 +12,9 @@ import { lintRule } from "../lint-rule.js";
  * A schema applies another to the same value if a keyword of its lowers to
  * an `apply` that isn't on a property, an item, or a name
  * (`appliedInPlace`), so no keyword is named. A reference is followed to
- * what it found, into another document too.
+ * what it found, into another document too. In draft-04 through draft-07,
+ * a schema that's a reference is the schema it finds, so references that
+ * lead back to one of them are a schema that applies itself.
  *
  * @type import("unified-lint-rule").Plugin<JsonSchemaDocumentNode, void>
  */
@@ -78,6 +81,38 @@ const schemaAppliesItself = lintRule({ origin: "json-schema-lint:schema-applies-
   for (const schemaNode of document.schemas.keys()) {
     nodes.set(schemaNode.location, schemaNode);
   }
+
+  // Each way around is reported once, at its first reference in the
+  // document. A reference that only leads to one isn't reported, and one
+  // that's only in other documents is reported when they're linted.
+  /** @type Set<JsonSchemaNode> */
+  const reportedReferences = new Set();
+  visit(tree, "jref-reference", (referenceNode) => {
+    const node = /** @type JsonSchemaNode */ (/** @type unknown */ (referenceNode));
+    if (node.type !== "jref-reference" || node.toSchema === false) {
+      return;
+    }
+
+    /** @type JsonSchemaNode[] */
+    const chain = [];
+    /** @type JsonSchemaNode | undefined */
+    let each = node;
+    while (each?.type === "jref-reference" && !chain.includes(each)) {
+      chain.push(each);
+      each = find(each.href);
+    }
+    if (each === undefined || !chain.includes(each)) {
+      return;
+    }
+
+    const wayAround = chain.slice(chain.indexOf(each));
+    if (wayAround.includes(node) && !wayAround.some((reference) => reportedReferences.has(reference))) {
+      for (const reference of wayAround) {
+        reportedReferences.add(reference);
+      }
+      file.message("This schema applies itself to the same value, so validating with it never ends", { place: node.position });
+    }
+  });
 
   // Nearly every document has none, which is found by following each
   // schema once. Only then is each schema asked for its own way back.

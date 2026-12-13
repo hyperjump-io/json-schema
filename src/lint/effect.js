@@ -73,7 +73,15 @@ export const effectOf = (document, keyword, handle) => {
     if (node === undefined) {
       return "some";
     } else if (node.type === "jref-reference") {
-      return ofSchema(find(node.href));
+      // References that lead back to one being followed don't end, which
+      // is what isn't known
+      if (following.has(node)) {
+        return "some";
+      }
+      following.add(node);
+      const effect = ofSchema(find(node.href));
+      following.delete(node);
+      return effect;
     } else if (node.jsonType === "boolean") {
       return node.value ? "none" : "some";
     }
