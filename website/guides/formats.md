@@ -51,11 +51,6 @@ const config = jsonSchemaConfig({
 | draft-06 | `date-time`, `email`, `hostname`, `ipv4`, `ipv6`, `uri`, `uri-reference`, `uri-template`, `json-pointer` |
 | draft-04 | `date-time`, `email`, `hostname`, `ipv4`, `ipv6`, `uri` |
 
-OpenAPI's formats are in [`@hyperjump/openapi`](https://github.com/hyperjump-io/openapi/blob/main/website/dialects.md#formats).
-
-The [Hyperjump CLI](https://github.com/hyperjump-io/cli/blob/main/website/README.md)
-loads every format.
-
 ## Formats that can't be checked
 
 When formats are validated, `compile` throws if a schema uses a format that

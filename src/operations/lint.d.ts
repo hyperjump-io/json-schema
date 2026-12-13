@@ -23,8 +23,7 @@ export function lint(config: JsonSchemaConfig, uri: string, options?: SessionOpt
 
 export type LintOptions = {
   /**
-   * The lint plugins, in the shape of `.hyperjumprc`'s: rules and presets,
-   * each optionally with its config (`[recommended, [rule, ["error"]]]`).
+   * The lint plugins: rules and presets, each optionally with its config (`[recommended, [rule, ["error"]]]`).
    * The default is `lint/recommended`.
    */
   plugins?: PluggableList;

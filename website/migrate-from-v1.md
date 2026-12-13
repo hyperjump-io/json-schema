@@ -284,8 +284,7 @@ function.
   schemas in a session. See [Sessions](extending/sessions.md).
 - Every `set` and `get` function for global settings. Their settings are
   options of the config or of each call.
-- The OpenAPI dialects. They're in
-  [`@hyperjump/openapi`](https://github.com/hyperjump-io/openapi/blob/main/website/dialects.md).
+- The OpenAPI dialects.
 
 ## What's new
 

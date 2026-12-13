@@ -59,8 +59,7 @@ const hasErrors = results.some((result) => result.severity === "error");
 ## Choosing rules
 
 The default is the recommended preset. Pass `plugins` to choose other
-rules. It has the same shape as [the CLI's configuration](choosing-rules.md),
-except that you import the modules instead of naming them.
+rules. [Choosing rules](choosing-rules.md) explains the list.
 
 ```typescript
 import recommended from "@hyperjump/json-schema/lint/recommended";

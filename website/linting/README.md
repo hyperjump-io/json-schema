@@ -26,11 +26,6 @@ how to fix it. Each page has examples. Messages link to these pages.
 
 ## Running the linter
 
-- **From the command line** with
-  [Hyperjump CLI](https://github.com/hyperjump-io/cli/blob/main/website/README.md).
-  It lints every schema in your project and also validates your JSON files
-  against their schemas. This is what most projects want, whether in an
-  editor workflow or in CI.
 - **From code** with [`lint`](from-code.md). It returns the problems as
   data. Use it in a tool of your own or to lint schemas your users give
   you.

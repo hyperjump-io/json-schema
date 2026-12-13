@@ -2,9 +2,7 @@
 
 Every rule is in the `recommended` preset, except the ones listed under
 [Not in a preset](#not-in-a-preset) (see
-[Choosing rules](../choosing-rules.md)). OpenAPI's rules are in
-[`@hyperjump/openapi`](https://github.com/hyperjump-io/openapi/blob/main/website/linting/rules/README.md).
-Each rule's page explains why what it reports matters and lists its
+[Choosing rules](../choosing-rules.md)). Each rule's page explains why what it reports matters and lists its
 options. It also has examples of what it reports and what it doesn't.
 
 | Rule | Reports |
@@ -31,7 +29,7 @@ options. It also has examples of what it reports and what it doesn't.
 | [`single-type-array`](single-type-array.md) | `type` that's an array of one type, like `["string"]`, instead of the type on its own |
 | [`mergeable-schemas`](mergeable-schemas.md) | A schema in `allOf`, or alone in `anyOf` or `oneOf`, whose keywords can be moved into its parent without changing what's valid |
 | [`additional-items-without-items-array`](additional-items-without-items-array.md) | `additionalItems` without an `items` that's an array of schemas (draft-04 through 2019-09) |
-| [`exclusive-limit-without-limit`](exclusive-limit-without-limit.md) | `exclusiveMaximum` without `maximum`, or `exclusiveMinimum` without `minimum`, in draft-04 and OpenAPI 3.0. It has no effect. |
+| [`exclusive-limit-without-limit`](exclusive-limit-without-limit.md) | `exclusiveMaximum` without `maximum`, or `exclusiveMinimum` without `minimum`, in draft-04. It has no effect. |
 | [`ignored-ref-siblings`](ignored-ref-siblings.md) | A property next to `$ref` in draft-04 through draft-07, where `$ref` replaces the whole schema |
 | [`misnamed-definitions`](misnamed-definitions.md) | `definitions` in 2019-09 and later, or `$defs` in draft-04 through draft-07. It isn't a keyword there, so what's in it isn't a schema. |
 | [`single-value-enum`](single-value-enum.md) | `enum` with only one value. `const` says it more directly (draft-06 and later). |

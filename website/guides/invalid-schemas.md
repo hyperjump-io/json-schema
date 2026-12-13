@@ -59,8 +59,5 @@ about the first document found to have problems.
 ## Finding problems before compiling
 
 Lint your schemas to see every problem during development instead of when
-your application starts. The
-[Hyperjump CLI](https://github.com/hyperjump-io/cli/blob/main/website/README.md)
-reports schema problems as errors along with lint warnings. It doesn't
-compile anything. From code, [`lint`](../linting/from-code.md) returns a
+your application starts. [`lint`](../linting/from-code.md) returns a
 schema's problems instead of throwing them.

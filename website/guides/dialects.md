@@ -108,12 +108,6 @@ Multilingual Plane, like an emoji.
 In every dialect, the `regex` format needs a pattern that's valid with the
 `u` flag.
 
-## OpenAPI
-
-The dialects of OpenAPI's Schema Objects, and reading the Schema Objects
-in OpenAPI documents, are in
-[`@hyperjump/openapi`](https://github.com/hyperjump-io/openapi/blob/main/website/dialects.md).
-
 ## Custom meta-schemas
 
 In 2019-09 and 2020-12, a meta-schema can define its own dialect with

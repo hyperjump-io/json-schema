@@ -7,15 +7,10 @@ import type { Preset } from "unified";
  * requirement of the spec that this implementation recovers from but others
  * might not, like `misplaced-dialect`.
  *
- * Use it in the CLI's `.hyperjumprc`, and adjust rules after it:
+ * Use it in `lint`'s `plugins`, and adjust rules after it:
  *
- * ```json
- * {
- *   "plugins": [
- *     "@hyperjump/json-schema/lint/recommended",
- *     ["@hyperjump/json-schema/lint/rules/then-else-without-if", ["error"]]
- *   ]
- * }
+ * ```typescript
+ * lint(config, uri, { plugins: [recommended, [thenElseWithoutIf, ["error"]]] });
  * ```
  */
 declare const recommended: Preset;

@@ -1,22 +1,25 @@
 # Choosing rules
 
 Rules are configured as a list of plugins. The list holds presets and
-rules, and each can have an optional setting. The list looks the same
-everywhere. That includes the CLI's
-[`.hyperjumprc`](https://github.com/hyperjump-io/cli/blob/main/website/configuration.md)
-and the `plugins` option of [`lint`](from-code.md).
+rules, and each can have an optional setting. It's the `plugins` option of
+[`lint`](from-code.md). In a
+[unified pipeline](../unified/linting-in-a-pipeline.md), `use` each one
+with its setting.
 
-```json
-{
-  "plugins": [
-    "@hyperjump/json-schema/lint/recommended",
-    ["@hyperjump/json-schema/lint/rules/then-else-without-if", ["error"]],
-    [
-      "@hyperjump/json-schema/lint/rules/type-implied-by-const-or-enum",
-      ["off"]
-    ]
+```typescript
+import recommended from "@hyperjump/json-schema/lint/recommended";
+import thenElseWithoutIf from
+  "@hyperjump/json-schema/lint/rules/then-else-without-if";
+import typeImpliedByConstOrEnum from
+  "@hyperjump/json-schema/lint/rules/type-implied-by-const-or-enum";
+
+const results = await lint(config, "https://example.com/person", {
+  plugins: [
+    recommended,
+    [thenElseWithoutIf, ["error"]],
+    [typeImpliedByConstOrEnum, ["off"]]
   ]
-}
+});
 ```
 
 ## The recommended preset
@@ -25,12 +28,6 @@ and the `plugins` option of [`lint`](from-code.md).
 few that are matters of style. Start with it and turn off the ones you
 don't want. The [Rules](rules/README.md) page lists them, and the ones
 that aren't in it.
-
-## OpenAPI presets
-
-The presets for OpenAPI's Schema Objects, one for each version, are in
-[`@hyperjump/openapi`](https://github.com/hyperjump-io/openapi/blob/main/website/linting/README.md).
-Each one is the recommended preset with OpenAPI's rules.
 
 ## Changing a rule
 
@@ -41,17 +38,16 @@ with the severity first:
 | Severity | Meaning |
 | --- | --- |
 | `"off"` | Don't run the rule |
-| `"warn"` | Report it as a warning. The CLI doesn't fail on warnings unless you use `--frail`. |
+| `"warn"` | Report it as a warning |
 | `"error"` | Report it as an error |
 
 A rule with options takes them after the severity. Each rule's page lists
 its options.
 
-```json
-[
-  "@hyperjump/json-schema/lint/rules/unknown-keyword",
-  ["warn", { "ignore": ["x-internal"] }]
-]
+```typescript
+import unknownKeyword from "@hyperjump/json-schema/lint/rules/unknown-keyword";
+
+const plugins = [[unknownKeyword, ["warn", { ignore: ["x-internal"] }]]];
 ```
 
 ## Turning a rule off in one place

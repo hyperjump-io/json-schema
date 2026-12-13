@@ -4,9 +4,7 @@
 processing text as syntax trees. It's behind tools like remark, which
 processes markdown. This library has unified plugins for JSON and JSON
 Schema. You can use them to build your own tools that validate and lint
-JSON files and report every problem at its line and column. The
-[Hyperjump CLI](https://github.com/hyperjump-io/cli/blob/main/website/README.md)
-is built this way.
+JSON files and report every problem at its line and column.
 
 A pipeline starts with `rejsonParse` from `@hyperjump/browser`. It
 parses JSON text into a JSON AST. It's error-tolerant. With

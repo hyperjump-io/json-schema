@@ -196,7 +196,6 @@ if (evaluator.schema(schemaNode, defaultNode.children[1]).valid === false) {
 
 ## Publishing rules
 
-A package named `hyperjump-<name>` can be listed in the CLI's
-`.hyperjumprc` as just `<name>`. A package can export a preset, which is a
+A package can export a preset, which is a
 list of rules with their settings. `@hyperjump/json-schema/lint/recommended`
 is an example.

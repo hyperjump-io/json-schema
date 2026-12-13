@@ -45,8 +45,6 @@ Upgrading from version 1.x? See [Migrate from v1](migrate-from-v1.md). The
 
 - New to the library? [Getting started](getting-started.md) takes you from
   installing it to validating, reporting errors, and linting.
-- Want to check schemas and JSON files from the command line or in CI? Use
-  [Hyperjump CLI](https://github.com/hyperjump-io/cli/blob/main/website/README.md).
 - Looking for a lint rule? Every rule has a page in
   [Rules](linting/rules/README.md).
 
