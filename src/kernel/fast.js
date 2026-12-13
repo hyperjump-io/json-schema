@@ -7,7 +7,7 @@ import { readsMarks } from "./kernel.js";
 
 /**
  * @import { Json } from "@hyperjump/browser"
- * @import { Definitions } from "./definitions.js"
+ * @import { KernelDefinitions } from "./kernel.d.ts"
  * @import { EvaluateContext, Keyword } from "../keyword.d.ts"
  * @import { KernelSchema, Expression, Handle, ItemPattern, JsonTypeName, Kernel, Selector, TypeName } from "./kernel.d.ts"
  */
@@ -50,7 +50,7 @@ import { readsMarks } from "./kernel.js";
  * properties. That's what makes real schemas faster than evaluating each
  * operation on its own.
  *
- * @type (definitions: Definitions, kernel: Kernel) => (instance: Json) => boolean
+ * @type (definitions: KernelDefinitions, kernel: Kernel) => (instance: Json) => boolean
  */
 export const fast = (definitions, kernel) => {
   const tracksDynamicScope = kernel.reads.dynamicScope.length > 0;

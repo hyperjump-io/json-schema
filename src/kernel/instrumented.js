@@ -9,7 +9,7 @@ import { addDynamicAnchors, addReachable, dynamicAnchorIn, tooDeep, handleName, 
 /**
  * @import { Data, Node } from "unist"
  * @import { Json, ReadonlyJson } from "@hyperjump/browser"
- * @import { Definitions } from "./definitions.js"
+ * @import { KernelDefinitions } from "./kernel.d.ts"
  * @import { EvaluateContext, InstanceOps } from "../keyword.d.ts"
  * @import { EvaluationLocation, EvaluationPlugin, KeywordInfo, SchemaInfo } from "./evaluation-plugin.d.ts"
  * @import { Expression, Handle, ItemPattern, Kernel, KeywordGroup, TypeName } from "./kernel.d.ts"
@@ -107,7 +107,7 @@ const typeBits = { null: 1, boolean: 2, number: 4, string: 8, array: 16, object:
  * another one is in progress, like one a plugin starts, saves the outer
  * one's state and restores it when it's done.
  *
- * @type <I>(definitions: Definitions, kernel: Kernel, options: InstrumentedOptions<I>) => Instrumented<I>
+ * @type <I>(definitions: KernelDefinitions, kernel: Kernel, options: InstrumentedOptions<I>) => Instrumented<I>
  */
 export const instrumented = (definitions, kernel, options) => {
   const { instance: ops, isAst, annotating, instrumented: tracking } = options;

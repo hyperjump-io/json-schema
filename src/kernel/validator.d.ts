@@ -1,8 +1,7 @@
 import type { Json, JsonErrorNode, JsonNode, ReadonlyJson } from "@hyperjump/browser";
 import type { AnnotationResult, EvaluationOptions } from "../operations/validate.d.ts";
-import type { Kernel } from "./kernel.d.ts";
+import type { Kernel, KernelDefinitions } from "./kernel.d.ts";
 import type { instrumented } from "./instrumented.js";
-import type { Definitions } from "./definitions.js";
 
 /**
  * A compiled schema's evaluators, which `CompiledSchema` is. It isn't part
@@ -14,7 +13,7 @@ import type { Definitions } from "./definitions.js";
  * that need it import it and pass it.
  */
 export class Validator {
-  constructor(definitions: Definitions, kernel: Kernel);
+  constructor(definitions: KernelDefinitions, kernel: Kernel);
 
   readonly uri: string;
 

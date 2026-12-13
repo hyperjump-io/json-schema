@@ -1,4 +1,6 @@
 import type { Json } from "@hyperjump/browser";
+import type { Format } from "../format.d.ts";
+import type { Keyword } from "../keyword.d.ts";
 
 /**
  * The kernel: the expressions every keyword lowers to (see `design/specs/kernel/`). The
@@ -183,6 +185,17 @@ export type Kernel = {
    * reading every expression. `restore` works it out again.
    */
   reads: Record<EvaluationState, Handle[]>;
+};
+
+/**
+ * The definitions a kernel uses, by URI: each group's keyword, which
+ * plugins see, the formats that assert, and the keywords of escape hatches,
+ * for their `evaluate`. Evaluators read these, not all of the JSON Schema
+ * definitions, so a compiled schema is a kernel and its definitions.
+ */
+export type KernelDefinitions = {
+  keywords: Readonly<Record<string, Keyword>>;
+  formats: Readonly<Record<string, Format>>;
 };
 
 /**

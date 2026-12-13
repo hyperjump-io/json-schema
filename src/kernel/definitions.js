@@ -6,26 +6,14 @@ import { formatOf, keywordOf } from "../definition-of.js";
  * @import { Format } from "../format.d.ts"
  * @import { JsonSchemaDefinitions } from "../json-schema.d.ts"
  * @import { Keyword } from "../keyword.d.ts"
- * @import { Expression, Kernel } from "./kernel.d.ts"
- */
-
-/**
- * The definitions a kernel uses, by URI: each group's keyword, which
- * plugins see, the formats that assert, and the keywords of escape hatches,
- * for their `evaluate`. Evaluators read these, not all of the JSON Schema
- * definitions, so a compiled schema is a kernel and its definitions.
- *
- * @typedef {{
- *   keywords: Readonly<Record<string, Keyword>>;
- *   formats: Readonly<Record<string, Format>>;
- * }} Definitions
+ * @import { Expression, Kernel, KernelDefinitions } from "./kernel.d.ts"
  */
 
 /**
  * A kernel's definitions. One that's missing throws, so a schema that can't
  * be evaluated isn't compiled or restored.
  *
- * @type (schemaDefinitions: JsonSchemaDefinitions, kernel: Kernel) => Definitions
+ * @type (schemaDefinitions: JsonSchemaDefinitions, kernel: Kernel) => KernelDefinitions
  */
 export const kernelDefinitions = (schemaDefinitions, kernel) => {
   /** @type MutableDefinitions */
@@ -47,7 +35,7 @@ export const kernelDefinitions = (schemaDefinitions, kernel) => {
  * The definitions expressions use, without the ones that aren't in the JSON
  * Schema definitions, for lint, which evaluates what it can
  *
- * @type (schemaDefinitions: JsonSchemaDefinitions, expressions: Iterable<Expression>) => Definitions
+ * @type (schemaDefinitions: JsonSchemaDefinitions, expressions: Iterable<Expression>) => KernelDefinitions
  */
 export const availableDefinitions = (schemaDefinitions, expressions) => {
   /** @type MutableDefinitions */
@@ -61,7 +49,7 @@ export const availableDefinitions = (schemaDefinitions, expressions) => {
 /**
  * The `evaluate` of the keyword an escape hatch is for
  *
- * @type (definitions: Definitions, uri: string) => NonNullable<Keyword["evaluate"]>
+ * @type (definitions: KernelDefinitions, uri: string) => NonNullable<Keyword["evaluate"]>
  */
 export const keywordEvaluate = (definitions, uri) => {
   const evaluate = definitions.keywords[uri]?.evaluate;

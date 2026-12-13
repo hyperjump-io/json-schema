@@ -10,7 +10,7 @@ import { noUrl } from "../identifiers.js";
 /**
  * @import { Json } from "@hyperjump/browser"
  * @import * as API from "./validator.d.ts"
- * @import { Definitions } from "./definitions.js"
+ * @import { KernelDefinitions } from "./kernel.d.ts"
  * @import { EvaluationOptions } from "../operations/validate.d.ts"
  * @import { JsonSyntaxError, OutputFormat } from "../output/output-format.d.ts"
  * @import { EvaluationPlugin } from "./evaluation-plugin.d.ts"
@@ -31,7 +31,7 @@ const noSyntaxErrors = /** @type JsonSyntaxError[] */ (/** @type unknown */ (Obj
 
 /** @implements API.Validator */
 export class Validator {
-  /** @type Definitions */
+  /** @type KernelDefinitions */
   #definitions;
 
   /** @type Kernel */
@@ -58,7 +58,7 @@ export class Validator {
   #jsFlag;
 
   /**
-   * @param {Definitions} definitions
+   * @param {KernelDefinitions} definitions
    * @param {Kernel} kernel
    */
   constructor(definitions, kernel) {

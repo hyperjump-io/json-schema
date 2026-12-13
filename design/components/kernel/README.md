@@ -173,7 +173,7 @@ lowered, before any optimization. It has `kernel: 1`, and
 `restore` rejects any other version.
 
 A compiled schema is its kernel and the definitions the kernel uses
-(`src/kernel/definitions.js`): each group's keyword, which plugins see,
+(`KernelDefinitions`, collected in `src/kernel/definitions.js`): each group's keyword, which plugins see,
 the formats that assert, and the keywords of escape hatches, for their
 `evaluate`. Compiling and restoring collect them from the config's
 definitions, so a definition that's missing fails there, not on the first

@@ -1,7 +1,6 @@
 import type { VFile } from "vfile";
 import type { Dialect } from "../dialect.d.ts";
-import type { Definitions } from "../kernel/definitions.js";
-import type { KeywordGroup } from "../kernel/kernel.d.ts";
+import type { KernelDefinitions, KeywordGroup } from "../kernel/kernel.d.ts";
 import type { JsonSchemaDocumentNode, JsonSchemaNode } from "../schema/schema-ast.d.ts";
 import type { FindSchemaResult } from "./find-schema.d.ts";
 import type { LintSchemas } from "./lower.d.ts";
@@ -52,7 +51,7 @@ export type LintDocument = {
    * The keywords and formats these documents use that the JSON Schema
    * definitions have, by URI
    */
-  definitions: Definitions;
+  definitions: KernelDefinitions;
 };
 
 /**
