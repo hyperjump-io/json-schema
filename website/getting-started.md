@@ -16,6 +16,11 @@ later, or Safari 18.4 or later. In an older one, importing it throws an
 error. In a browser, use a bundler that supports the `imports` field of
 `package.json`. Vite, webpack, esbuild, and Rollup all do.
 
+[`@hyperjump/browser`](https://github.com/hyperjump-io/browser/blob/main/website/README.md)
+is a peer dependency, so your code and this library share one copy of it.
+npm installs it along with this package. Some guides import from it, like
+`Hyperjump` for a session.
+
 ## Create a config
 
 The config holds everything your schemas need. That's the dialects it

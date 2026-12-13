@@ -13,8 +13,10 @@ retrieved, which don't change any types.
 ## Requirements
 
 v2 needs Node.js 24 or later. In a web browser, it needs Chrome 126 or later,
-Edge 126 or later, Firefox 131 or later, or Safari 18.4 or later. For more
-information, see [Getting started](getting-started.md#install).
+Edge 126 or later, Firefox 131 or later, or Safari 18.4 or later.
+`@hyperjump/browser` v2 is a peer dependency, and npm installs it along with
+this package. For more information, see
+[Getting started](getting-started.md#install).
 
 ## A config replaces global state
 

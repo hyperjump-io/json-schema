@@ -102,6 +102,7 @@
     "version": "node scripts/version-docs.js && git add website"
   },
   "devDependencies": {
+    "@hyperjump/browser": "^2.2.0",
     "@stylistic/eslint-plugin": "*",
     "@types/node": "*",
     "@vitest/coverage-v8": "*",
@@ -112,8 +113,10 @@
     "vite": "*",
     "vitest": "*"
   },
+  "peerDependencies": {
+    "@hyperjump/browser": "^2.2.0"
+  },
   "dependencies": {
-    "@hyperjump/browser": "^2.2.0",
     "@hyperjump/json-pointer": "^2.0.1",
     "@hyperjump/json-schema-formats": "^1.0.8",
     "@hyperjump/uri": "^2.0.0",

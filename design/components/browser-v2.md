@@ -6,6 +6,13 @@ is in browser's [design docs](https://github.com/hyperjump-io/browser/blob/v2/de
 - The versions it runs in, which are browser's: Node.js 24, Chrome and
   Edge 126, Firefox 131, and Safari 18.4. `engines` and the install docs
   say them, and they change when browser's do.
+- Browser is a peer dependency. Users make a session, a cache store, and a
+  trace with their own import of it, and browser keeps what it knows about
+  a response in a module `WeakMap` (`responseMeta`), so two copies would
+  lose redirects without an error. As a peer, there's one copy, and a
+  version conflict is an install error. Rejected: exporting what users
+  need from browser from this package too, which would make it this
+  package's API and still leaves two copies when a user imports browser.
 - The JSON AST: a type parameter for property node annotations, utilities
   that are generic over the node type, and a generic `DocumentNode<T>`.
 - A session is a `Hyperjump`, made from a configuration that's a plain
