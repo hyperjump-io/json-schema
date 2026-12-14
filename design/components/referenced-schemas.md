@@ -27,7 +27,6 @@ what it finds. Linting doesn't.
   For linting, that's what the reference finds. For compiling, it's only
   where references end, so a reference can pass through a document that
   isn't a schema, like JRef. Only what's compiled has to be a schema.
-- Bundling gathers whole documents (see [Bundling](bundling.md)).
 
 Rejected:
 
@@ -48,6 +47,3 @@ Rejected:
   lookup could fail. A target has its document.
 - A node that refers to its document. Simplest, but unist ASTs are
   JSON-serializable, and such a tree is cyclic.
-- Bundling by following references. A reference is looked for in every
-  gathered document, and only whole documents are embedded (see
-  [Bundling](bundling.md)).

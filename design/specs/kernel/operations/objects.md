@@ -9,13 +9,7 @@
 | `{ op: "eachProperty", select: Selector, of: Expression }` | object | every selected property's value passes | each name it passes |
 | `{ op: "eachPropertyName", of: Expression }` | object | every property name passes, as a string | – |
 
-`Selector` is:
-
-- `{ pattern: string }`: names the ECMA-262 pattern matches, with the `u`
-  flag as in `matches`
-- `{ except: { names: string[]; patterns: string[] } }`: names that aren't
-  listed and don't match any of the patterns
-- `{ unevaluated: true }`: names not marked yet
+A `Selector`'s patterns are ECMA-262, with the `u` flag as in `matches`.
 
 - `property`, `eachProperty`, and `eachPropertyName` explain their
   failures if what they apply does, like a schema, because property values

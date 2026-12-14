@@ -7,7 +7,7 @@ registry.
 
 - Only what the application allows is retrieved, and by default only
   what's local to it (see
-  [`allowRetrieval`](../components/sessions/allow-retrieval.md)).
+  [`allowRetrieval`](../components/sessions/README.md#what-can-be-retrieved-allowretrieval)).
 - A schema can't be identified by a `file:` URI, and a reference can't be
   written as one, so only a file can reference files, and only relative to
   itself (see [Schema validation](../components/schema-validation.md)).

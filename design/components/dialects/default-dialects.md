@@ -8,26 +8,17 @@
   3. Its `Content-Type`'s `schema`/`profile` parameter, which the server
      says about that one document
   4. `defaultDialects`
-- `defaultDialects` maps URLs to dialect URIs. It's a config and a
-  session option, and a session's replaces the config's, so a tool with
-  settings per folder, like the CLI, needs no config per folder.
-- Keys follow browser's rule for `headers` and `allowRetrieval`: a key
-  ending in `/` covers every URL under it, and the longest match wins.
-  Keys are compared parsed, without fragments. Relative keys resolve
-  against the session's `contextUrl` when it's first used. An absolute
-  `file:` key works, but only on one machine.
-- Exact keys are a `Map`, and only prefixes are tried one by one, so the
-  CLI's expanded globs cost nothing.
+- `defaultDialects` is a config and a session option, and a session's
+  replaces the config's, so a tool with settings per folder, like the CLI,
+  needs no config per folder.
+- Keys follow browser's rule for `headers` and `allowRetrieval`, compared
+  parsed, without fragments. Exact keys are a `Map`, and only prefixes are
+  tried one by one, so the CLI's expanded globs cost nothing.
 - The rule is copied from browser's `src/url-entries.js`. Rejected:
   exporting it from browser, an API only this would use. Rejected:
   browser holding URL-keyed maps for other packages, which puts this
   package's concern in browser.
-- A JSON document matching a key, without a top-level `$schema`, is a
-  schema in that dialect, the same rule as `$schema`. A top-level
-  `openapi` makes it an OpenAPI document whose Schema Objects get the
-  dialect (see
-  [OpenAPI documents](https://github.com/hyperjump-io/openapi/blob/main/design/components/documents.md)).
-  A key under which data files live reads them as schemas, so keys should
+- A key under which data files live reads them as schemas, so keys should
   name schemas' folders or files.
 
 Rejected:

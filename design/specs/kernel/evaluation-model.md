@@ -25,8 +25,4 @@ annotations it makes.
   be parsed is still present for `hasProperty`.
 - **Explains its failure.** An operation explains its failure if it fails
   only when a subexpression fails, and their failures say why. For those,
-  the BASIC output format reports only the subexpressions' errors. This
-  replaced `simpleApplicator`, and differs from it for `conditional`,
-  `dependencies` when every dependency is a schema, and `anyOf` and
-  `oneOf` of one schema, which explain their failures, so BASIC reports
-  less.
+  the BASIC output format reports only the subexpressions' errors.

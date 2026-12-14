@@ -1,9 +1,7 @@
 # `shape`
 
-Where the value contains schemas, using combinators: `"schema"`,
-`"unappliedSchema"`, `"reference"`, `"data"`, `{ array: Shape }`,
-`{ map: Shape }`, or `Shape[]` (the first alternative whose JSON type
-matches).
+Where the value contains schemas. The combinators are in
+`src/keyword.d.ts`.
 
 - **`shape` is `lower`'s input type.** The kernel parses the value by its
   shape, reports values that don't fit, and gives `lower` the value with
@@ -16,21 +14,8 @@ matches).
   Only alternatives are chosen by the value. A value matching none of
   them, or a map or array of the wrong type, is reported with the
   keyword's URI as the `ruleId` and is data.
-- **`"data"`** matches anything, so as an alternative it leaves the rest
-  to the keyword's check. Only `itemPattern` uses one, because its
-  operators are strings, which a shape can't describe.
-- **`"reference"`** is a URI reference to a schema, resolved against the
-  base URI (`$ref`, 2020-12's `$dynamicRef`, `$recursiveRef`). The
-  resolver makes its node a `reference` node with the resolved URI as
-  `href`, like a schema that's a reference, so browser follows it, and
-  lint and bundling find references by the AST without knowing keywords.
-  Its input to `lower` is
-  `{ uri: string; schema: Expression; handle: Handle; dynamicAnchors: Record<string, Handle> | undefined }`:
-  `$dynamicRef` reads the fragment, and the dynamic anchors of the
-  resource it resolved to are what `$dynamicRef` and `$recursiveRef`
-  decide with. They're undefined when lint doesn't know them (see
-  [Lowering for lint](../kernel/lowering-for-lint.md)).
-- **`"unappliedSchema"`** is a schema the keyword doesn't apply
-  (`contentSchema`). It's resolved like any schema, so its identifiers are
-  found and lint and the language server know it's a schema, but it isn't
-  compiled, and `lower` gets its JSON.
+- **`"data"`** as an alternative: only `itemPattern` uses one.
+- **`"reference"`**: the resolver makes its node a reference node, like a
+  schema that's a reference, so browser follows it, and lint and bundling
+  find references by the AST without knowing keywords.
+- **`"unappliedSchema"`**: `lower` gets its JSON.

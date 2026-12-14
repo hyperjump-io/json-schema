@@ -12,7 +12,7 @@ something true. What can never change or be wrong:
   can't pass the instance's type or tag isn't stopping early, because it's
   decided before anything is evaluated.
 
-So optimizations with plugins are judged by correctness, not by whether
-hook calls match the unoptimized ones. Optimizations like dispatch run
-with plugins too (see [Optimizer](../specs/kernel/optimizer.md) and
+So optimizations run with plugins too, judged by correctness, not by
+whether hook calls match the unoptimized ones (see
+[Optimizer](../specs/kernel/optimizer.md) and
 [Plugins](../components/kernel/plugins.md)).

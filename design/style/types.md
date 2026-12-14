@@ -1,12 +1,9 @@
 # Types
 
-- The API is declared in hand-written `.d.ts` files next to the JS, the
-  source of truth for it. Their JSDoc explains the details, which editors
-  show.
+- The API is declared in hand-written `.d.ts` files next to the JS. Their
+  JSDoc explains the details, which editors show.
 - A `.d.ts` next to a `.js` file declares that module's API. One without a
   `.js` file declares a concept (`keyword.d.ts`, `output-format.d.ts`).
-- The JS is typed with JSDoc. Type-checking (`npm run type-check`)
-  includes the declaration files.
 - Each lint rule has a `.d.ts` that explains why what it reports matters,
   and its options.
 - A value declared in a `.d.ts` is used as a type with `typeof`:

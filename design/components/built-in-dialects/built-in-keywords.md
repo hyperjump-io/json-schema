@@ -1,24 +1,16 @@
 # Built-in keywords
 
-- The v1 dialect (`src/dialects/v1`) includes the `propertyDependencies`
-  proposal, and `conditional`, `itemPattern`, and `requireAllExcept` under
-  a comment, because they aren't full proposals yet.
 - `itemPattern`'s check rejects `"*"`, `"+"`, or `"?"` with nothing before
-  it to repeat (at the start of a pattern or group, or after `"|"`).
-  Without it, lowering threw a `TypeError` with no place in the schema.
-  An operator after another repeats the repeat, and nothing forbids it.
+  it to repeat. Without it, lowering threw a `TypeError` with no place in
+  the schema. An operator after another repeats the repeat, and nothing
+  forbids it.
 - Equality (`const`, `enum`, `uniqueItems`) compares through
   `InstanceOps`, without copying the AST. An unparsable value is equal for
   `const` and `enum` and different for `uniqueItems`, so it never causes
   an error of its own.
-- Keywords that depend on a sibling (`additionalProperties`, `items`,
-  `contains`, `if`) read it from the schema AST when compiled. `then`,
-  `else`, `minContains`, and `maxContains` have no effect on their own.
 - Compiled maps of schemas are `[name, handle]` pairs, because
   `__proto__` can't be a plain object's property.
-- The meta-data and content keywords are annotations. Content keywords
-  only annotate strings, `contentSchema` only with a `contentMediaType`,
-  and content isn't decoded or validated.
+- Content isn't decoded or validated.
 
 ## `multipleOf`
 
@@ -42,17 +34,13 @@
 
 - v1's `pattern` and `patternProperties` need a pattern valid with the `u`
   flag, as v1 says. Before v1, a pattern only valid without the flag is
-  used without it. 2020-12 allows some flexibility, and real schemas
-  escape punctuation, like `\&` and `\%`, valid only without the flag.
-  `jsonschema-benchmark`'s `krakend` schema (draft-07) has
-  `^\/[^\*\?\&\%]*(\/\*)?$`, which blaze, boon, Go's `jsonschema`,
-  corvus-ts, ata-validator, and jsu-js accept and v2 failed. Without the
-  flag, `.` and character classes match code units.
-- The difference is only in the checks: the drafts' `pattern`,
-  `patternProperties`, and `additionalProperties` are in
-  `src/keywords/draft-2020-12/`. Everything compiles patterns with
-  `patternRegExp` (`src/keywords/utilities.js`), which drops the flag only
-  for a pattern that needs that.
+  used without it. Real schemas escape punctuation, like `\&` and `\%`,
+  valid only without the flag: `jsonschema-benchmark`'s `krakend` schema
+  (draft-07) has `^\/[^\*\?\&\%]*(\/\*)?$`, which six other
+  implementations accept. Without the flag, `.` and character classes
+  match code units.
+- The difference is only in the checks. Everything compiles patterns with
+  `patternRegExp`, which drops the flag only for a pattern that needs it.
 - The `regex` format needs the `u` flag in every dialect, because a
   pattern that needs the fallback isn't an ECMA-262 pattern in Unicode
   mode.
@@ -72,3 +60,12 @@
   outermost schema in the dynamic scope with it, with no lexical fallback.
   With none in scope, evaluation throws, because that's a problem with
   the schema, not the instance.
+
+## `type` and `contains`
+
+- 2020-12's `type` can be an empty array, which the drafts allow and v1
+  doesn't; draft-04 through 2019-09 use it too.
+- Its `contains` (`src/keywords/draft-2019-09/contains.js`) doesn't mark
+  the items that pass, because `unevaluatedItems` doesn't read
+  `contains` before 2020-12. draft-06 and draft-07 use 2020-12's, which
+  is the same without `unevaluatedItems`.

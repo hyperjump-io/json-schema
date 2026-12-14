@@ -3,9 +3,8 @@
 Identifiers are IRIs, handled with `@hyperjump/uri` v2, like browser's
 (see its
 [Identifiers are IRIs](https://github.com/hyperjump-io/browser/blob/main/design/principles/identifiers-are-iris.md)).
-Its functions don't check input or normalize output, and its types say
-which a string is (`Iri`, `AbsoluteIri`, `NormalizedIri`). Where a value
-comes from decides its type:
+Its functions don't check input or normalize output. Where a value comes
+from decides its type:
 
 - A value from outside is a `string`, checked once where it comes in: URIs
   given to the API and config, `$id`, `$ref`, and `$schema`, and a
@@ -19,10 +18,8 @@ An identifier is normalized where equivalent ones have to be the same,
 because normalizing costs something and changes how it reads.
 
 - Resources, dialects, vocabularies, and registry entries are kept by an
-  `Id` (`src/identifiers.js`), an `AbsoluteIri & NormalizedIri`, made by
-  `toId` from outside strings and by `resolveId` from a reference against
-  a base. A resource's `uri` is an `Id`, so node locations are normalized
-  too.
+  `Id` (`src/identifiers.js`). A resource's `uri` is an `Id`, so node
+  locations are normalized too.
   - Rejected: normalizing a key only on a miss. Only `toId`'s lookups
     normalize, a few times a call, and `resolveId`'s keys must be
     normalized anyway. It adds a second lookup to every miss to save
@@ -73,8 +70,7 @@ resolver resolves it against the schema's base, like `setReference`. So
 ## Messages say what's wrong
 
 A message about an invalid identifier (`$id`, `$ref`, `$schema`,
-`$vocabulary`) gives `@hyperjump/uri`'s explanation:
-`'http://ex ample.com/' isn't a valid URI reference: " " isn't allowed in a host, at 9`.
+`$vocabulary`) gives `@hyperjump/uri`'s explanation.
 
 - `iriProblem` takes the explanation from `InvalidIriError`'s message, so
   a change to that format shows up in these messages' tests. Rejected for

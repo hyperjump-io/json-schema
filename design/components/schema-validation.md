@@ -7,11 +7,9 @@ supports, user-defined keywords included.
 - Schemas are validated keyword by keyword, in every dialect, never
   against a meta-schema. Unsupported keywords are reported by the
   dialect's `unknownKeywords`. Meta-schemas are for dev-time tooling.
-- The resolver is a plain function, `resolveSchema(tree, options)`,
-  returning the schema AST and every problem. `jsonSchemaResolve` is a
-  unified plugin over it, and `resolveSchemaText` resolves retrieved and
-  registry schemas, so code that only loads schemas loads neither
-  `unified` nor `vfile` (see [Bundle size](../benchmarks/bundle-size.md)).
+- The resolver is a plain function, and `jsonSchemaResolve` is a unified
+  plugin over it, so code that only loads schemas loads neither `unified`
+  nor `vfile` (see [Bundle size](../benchmarks/bundle-size.md)).
   Keywords report with `context.message` for the same reason. Rejected:
   the resolver as the plugin's transformer, reporting on a `VFile`. It
   rolled back messages while trying a shape's alternatives, and
@@ -55,11 +53,6 @@ supports, user-defined keywords included.
     Rejected: finding a meta-schema by its path. The JSON-or-schema media
     type reads a `.json` file whose `$schema` is a file as JSON: that's an
     instance naming its schema.
-- Every problem, the resolver's own included, is a `VFileMessage` with
-  `source: "json-schema"`, a `ruleId` (the keyword's URI for keyword
-  messages), and `fatal: true`, because a schema with a problem can't be
-  used. Nothing is thrown until the whole document is checked, then every
-  problem is thrown at once in a `SchemaError`.
 - In draft-04–07, a `$ref` replaces its schema, and its siblings are
   plain JSON, `definitions` included. A reference is a scalar, as JRef
   says, so a JSON Pointer can't go into it. `ignored-ref-siblings` says to
@@ -92,7 +85,7 @@ supports, user-defined keywords included.
   [Validity and lint](lint/validity.md)): a misplaced `$schema` or
   `$vocabulary`, duplicates where items must be unique, empty arrays that
   can't be empty, and draft-04's exclusive limits without their limits.
-  Reviewed 2026-11-21. What stays an error can't be understood one way:
+  What stays an error can't be understood one way:
   duplicate ids and anchors, an `$id` with a fragment, invalid and `file:`
   identifiers, values of the wrong type, regular expressions that don't
   compile, dialects that can't be found, and unsupported keywords and

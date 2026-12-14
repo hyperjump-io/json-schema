@@ -16,13 +16,8 @@
   failure, so the keyword does.
 - **`contains`** with `marks: false` is 2019-09's, where `unevaluatedItems`
   doesn't read `contains`. It's a flag because counting is the same and
-  only what's marked differs. Whatever asks what `contains` marks reads it:
-  the evaluators, `static-unevaluated`, and lint's evaluator, effect, and
-  redundant schemas. Rejected: lowering it to `not` of `not` of
+  only what's marked differs. Rejected: lowering it to `not` of `not` of
   `contains` (which marks nothing, as `not` doesn't), because plugins and
   output would see two `not`s that aren't in the schema.
-- **`itemSequence`** is v1's `itemPattern`. `ItemPattern` is a regular
-  expression over item expressions: `{ item: Expression }`,
-  `{ sequence: ItemPattern[] }`, `{ either: ItemPattern[] }`, and
-  `{ repeat: ItemPattern, min: 0 | 1, max: 1 | null }` for `?`, `*`, and
-  `+`. Lowering builds the tree; the kernel builds the automaton.
+- **`itemSequence`**: lowering builds the `ItemPattern` tree; the kernel
+  builds the automaton.

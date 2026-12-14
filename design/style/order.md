@@ -6,7 +6,6 @@ shows what it does without scrolling past the helpers.
 - Imports, then constants the exports use, like keyword URIs, then the
   exports, then the helpers that aren't exported.
 - A lint rule's file is its rule, then `export default`, then its helpers.
-- A file with several exports has all of them before its helpers.
 - A test file is its `describe` and `test` calls, then its helpers, like
   the `lint` function a lint rule's tests use.
 - What's used while the module loads comes before what uses it, because

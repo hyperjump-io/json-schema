@@ -1,18 +1,15 @@
 # Evaluating for lint
 
-Lint evaluates the lowered expressions on values in the document, like a
-`default` or the values of an `enum`, without compiling
-(`evaluatorForLint` in `src/lint/evaluate.js`). A result is pass, fail, or
-unknown, so a rule reports only what's sure.
+Lint evaluates the lowered expressions on values in the document without
+compiling (`evaluatorForLint` in `src/lint/evaluate.js`). A result is
+pass, fail, or unknown, so a rule reports only what's sure.
 
 - `documentForLint` finds every schema the document's expressions apply
   before evaluating: a subschema by its location, and a reference by what
   it found, with its document lowered. Evaluating is synchronous.
-- **Unknown** is a reference that can't be followed, a schema whose dialect
-  isn't known, `dynamicApply` (the dynamic scope depends on what applies
-  the schema), `opaque`, and a schema applied to an instance it's already
-  being evaluated on. `predicate` is evaluated with the keyword's
-  `evaluate`.
+- **Unknown**, besides what `evaluate.d.ts` lists, is a schema applied to
+  an instance it's already being evaluated on. `predicate` is evaluated
+  with the keyword's `evaluate`.
 - The logic is Kleene's: `all` fails if one fails, and is unknown if one is
   unknown and none fails; `any` and `one` likewise; `not` of unknown is
   unknown. A `cases` condition that's unknown gives the branch's result if
@@ -23,13 +20,7 @@ unknown, so a rule reports only what's sure.
   (anything), might be. An `unevaluated` selector skips what's sure to be
   marked, and a property or item that might be marked can only make it
   unknown, not fail.
-- A result also says whether it might annotate the value and whether it
-  marks part of it, which are effects for
-  `keyword-implied-by-const-or-enum`.
-- A keyword that wasn't lowered isn't evaluated, so it passes, and a value
-  that couldn't be parsed passes every schema, as when validating. What
-  such a keyword would have marked isn't known, so its schema might mark
-  anything, and an `unevaluated*` next to it is unknown
+- An `unevaluated*` next to a keyword that wasn't lowered is unknown
   (`isWhollyLowered`). Otherwise, `unevaluatedItems` next to an `items`
   that wasn't lowered would reject every item.
 - What a schema does on an instance is kept while one schema is evaluated

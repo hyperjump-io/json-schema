@@ -11,9 +11,7 @@ keyword is optimized, linted, and reported like a built-in one (see
   doesn't say, the kernel is missing an operation.
 - Lint rules are built on the operations, not on a derived summary of what
   a schema allows. Users write rules too and would have to learn the
-  summary, and a summary might not cover custom keywords. Shared lint
-  machinery is generic over operations, like `appliesTo` and
-  `evaluatorForLint`.
+  summary, and a summary might not cover custom keywords.
 - A keyword's syntax is still declared (`shape`, `siblings`), because tools
   need it before lowering, on documents that may be broken. A rule about a
   particular keyword's syntax, like `then-else-without-if`, names it.

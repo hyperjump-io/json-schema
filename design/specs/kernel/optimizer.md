@@ -7,9 +7,8 @@ anything that keeps the result and the marks is allowed, like inlining
 
 With plugins, what plugins see can depend on the optimizations: which
 schemas are evaluated as schemas of their own, how DETAILED nests, the
-order of siblings, how often something is evaluated. A coverage plugin
-reports what was evaluated, which is true of that evaluation. What
-plugins see can't be wrong, though:
+order of siblings, how often something is evaluated. What plugins see
+can't be wrong, though:
 
 - **Every hook call is about what it says.** Each keyword group a merged
   operation came from still gets its own `beforeKeyword` and
@@ -30,11 +29,9 @@ plugins see can't be wrong, though:
 
 An optimization keeps this with a **source map**: each part of an
 optimized expression says which keyword group it came from, so the
-evaluator can make that group's hook calls with its result. Without
-optimizations, evaluation with plugins makes the same hook calls as
-before the kernel. With optimizations, it's checked by validity,
-annotations, and the optimized hook calls being a subsequence of the
-unoptimized ones.
+evaluator can make that group's hook calls with its result. It's checked
+by validity, annotations, and the optimized hook calls being a
+subsequence of the unoptimized ones.
 
 Hook calls nest (see [Schemas and keyword groups](schemas-and-groups.md)),
 so across groups, only the *matching* of a merged property loop can be

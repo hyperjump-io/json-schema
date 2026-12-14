@@ -15,8 +15,7 @@ form of each meaning.
 The rules:
 
 - `all` and `any` in themselves are flattened, and `all` of one is the one
-- `any` of one is the one. Both explain their failures, so BASIC leaves
-  out the `anyOf` error that only said its schema failed.
+- `any` of one is the one
 - `oneOfValues` of one value is `equals`
 - `typeIs` with no types is `fail`
 - `pass` in `all` and `fail` in `any` are dropped

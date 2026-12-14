@@ -5,8 +5,7 @@ it without bending it (see [Browser v2](../components/browser-v2.md)).
 
 - No JSON Schema concepts in browser's API or docs. Embedding, anchors, and
   registries are this package's. A change to browser for this package has
-  to make sense for any HTTP client, like the requested URL versus the one
-  a redirect ended at.
+  to make sense for any HTTP client.
 - Browser's stack, down to the transport's schemes, only retrieves
   resources. Registries aren't retrieved, so they aren't in it: a schema
   in a registry is identified, by `$id`.

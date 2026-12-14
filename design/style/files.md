@@ -8,5 +8,3 @@
   rule per file in `src/lint/rules/`, an optimization pass per file in
   `src/kernel/optimizations/`, with `index.js` listing them in run order.
 - Tests are next to the code they test.
-- A built-in dialect's directory has its dialect and its tests, including
-  the test suite runners.

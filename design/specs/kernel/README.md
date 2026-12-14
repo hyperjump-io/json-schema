@@ -1,7 +1,6 @@
 # The kernel
 
-The specification of the kernel, implemented in `src/kernel/`. How it's
-implemented is in [Compile and evaluate](../../components/kernel/README.md).
+Implemented in `src/kernel/`.
 
 The kernel is a small language that every keyword lowers to. The optimizer,
 the linter, and the output formats only work with kernel expressions, so
@@ -9,16 +8,10 @@ they support any keyword that lowers to them, including user-defined ones,
 without knowing its URI. Without it, each of them needed a table of
 keyword URIs to know what a keyword means.
 
-The implementation was checked against the code before it, on the
-real-world corpora and the test suites: the same results, annotations, and
-output, except where this specification changes BASIC, and the same hook
-calls without optimizations.
-
 ## Principles
 
 - **An operation states one fact about the instance, not a step of an
-  algorithm.** "Every property matching `^x-` is valid against S" is a
-  fact. "Loop over the properties" isn't. Iteration and branching are part
+  algorithm.** Iteration and branching are part
   of what an operation means, never operations of their own, because lint
   and the passes depend on knowing what an operation means.
 - **Small operations.** A keyword that says several things lowers to
@@ -48,5 +41,3 @@ calls without optimizations.
 - [Every keyword](every-keyword.md): what each built-in keyword lowers to
 - [Lowering for lint](lowering-for-lint.md)
 - [Evaluating for lint](evaluating-for-lint.md)
-
-The keyword interface is in [Keywords](../keyword/README.md).

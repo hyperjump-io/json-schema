@@ -1,18 +1,10 @@
 # Built-in dialects
 
-Each dialect's module exports its dialect (`v1Dialect`,
-`draft202012Dialect`, …), carrying the keyword and format definitions it
-uses. The media types have only the dialects in the options, plus
-`$schema` and the unknown keyword.
-
 - `jsonSchemaConfig` registers each definition a dialect brings that
   isn't registered yet, after the options' `keywords` and `formats`, so a
   keyword replaced through the options stays replaced in any order.
-  Dialects are stored with URIs, the form everything that reads them
-  uses.
-- Each dialect imports every definition it uses and names its own
-  formats. A dialect is read on its own, and a shared list would hide what
-  each one uses.
+- Each dialect imports every definition it uses and names its own formats
+  (see [Each definition reads on its own](../../principles/read-on-its-own.md)).
 - Rejected: presets like `addV1(config)`, or a preset value
   (`{ dialect, keywords, formats }`), with a list of the definitions a
   dialect uses. Dialects carry their definitions, so there are no setup
@@ -24,16 +16,13 @@ uses. The media types have only the dialects in the options, plus
   v1.
 - Rejected: adding v1's unfinished proposals with `extendDialect` as a
   reminder.
-- Formats that need Unicode data aren't in any dialect. A dialect names
-  them by URI, and they're supported only when `fullFormats` is in the
-  options.
 - The built-in dialects, their definitions, and `liteFormats` and
   `fullFormats` are frozen (`deepFreeze`) and typed readonly. Every config
   in a process shares them, so a change would reach other modules'
   configs, even existing ones: global state (see
-  [No global state](../../principles/no-global-state.md)). `extendDialect`
-  is how to change one. Rejected: leaving them mutable, because freezing
-  them after the first release would break code that changes them.
+  [No global state](../../principles/no-global-state.md)). Rejected:
+  leaving them mutable, because freezing them after the first release
+  would break code that changes them.
 
 ## Meta-schemas
 
@@ -59,6 +48,4 @@ uses. The media types have only the dialects in the options, plus
 ## Contents
 
 - [Built-in keywords](built-in-keywords.md)
-- [2020-12](draft-2020-12.md)
-- [2019-09](draft-2019-09.md)
 - [draft-04, draft-06, and draft-07](draft-04-06-07.md)

@@ -1,7 +1,6 @@
 # Principles
 
-The rules that decisions are made by. Each one says what it is, why, and
-where it shows up.
+The rules that decisions are made by, each with its reason.
 
 - [No global state](no-global-state.md)
 - [Be tolerant of bad input](tolerant-input.md)
