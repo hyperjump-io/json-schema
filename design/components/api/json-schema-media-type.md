@@ -98,4 +98,3 @@ used is gone by then (see
 
 - JSON-or-schema reads JSON that isn't a schema too, so browser's JSON
   plugin isn't needed.
-- A lint session is `file.data.jsonSchemaSession`.

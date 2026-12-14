@@ -13,8 +13,6 @@ every resolved document, belongs to a session and goes away with it.
   one to follow references.
 - A compiled kernel is self-contained, so it doesn't need its session
   after compiling.
-- A schema with problems fails its retrieval with its `SchemaError`,
-  which `browse` and the operations throw unwrapped.
 
 Rejected:
 

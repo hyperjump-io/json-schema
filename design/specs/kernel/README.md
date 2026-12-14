@@ -38,6 +38,5 @@ keyword URIs to know what a keyword means.
 - [Operations](operations/README.md)
 - [Normal form](normal-form.md)
 - [Optimizer](optimizer.md)
-- [Every keyword](every-keyword.md): what each built-in keyword lowers to
 - [Lowering for lint](lowering-for-lint.md)
 - [Evaluating for lint](evaluating-for-lint.md)

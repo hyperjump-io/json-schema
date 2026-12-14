@@ -34,8 +34,6 @@ What a bundle is and its options are in `src/operations/bundle.d.ts`.
   - 2019-09 says a document's resources should share a dialect, so
     `embedded-dialect-change` warns. 2020-12 and later, and custom
     dialects, allow anything.
-  - The restricting dialects are the bundler's own list of URIs, as they
-    are `misplaced-dialect`'s.
 - A bundle of files is identified by `id`, because a schema can't be
   identified by a `file:` URI (see
   [Schema validation](schema-validation.md)). Embedded files stay

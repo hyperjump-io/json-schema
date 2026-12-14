@@ -46,9 +46,8 @@
 - **A condition has to say its type.** An operation passes instances it
   doesn't apply to, so `cases([[hasProperty(name), S]], null)` would apply
   `S` to every string and array. A condition about properties is
-  `all(typeIs(["object"]), hasProperty(name))` (`isObject` in
-  [Every keyword](../every-keyword.md)). User-defined keywords have to do
-  the same.
+  `all(typeIs(["object"]), hasProperty(name))`, as `dependentSchemas`
+  lowers. User-defined keywords have to do the same.
 - **`any`, `one`**: without plugins, annotations, or a reader of what's
   evaluated, `any` can stop at the first that passes and `one` at the
   second.

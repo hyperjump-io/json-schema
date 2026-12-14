@@ -89,8 +89,6 @@ written. Custom keywords are part of the type.
 
 ## Known limitations
 
-- What a keyword's `check` reports, like a negative `minLength`, isn't in
-  the type.
 - `format` is any string, because whether formats validate is
   configuration.
 - The whole schema is one dialect, so an embedded resource with another

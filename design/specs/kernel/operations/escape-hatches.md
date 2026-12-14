@@ -5,9 +5,6 @@
 | `{ op: "predicate", keyword: string, value: Json, types: TypeName[] }` | `types` | the evaluator the keyword's `evaluate` built returns true |
 | `{ op: "opaque", keyword: string, value: Json, schemas: Expression[], explainsFailure?: boolean, reads?: EvaluationState[] }` | everything | the evaluator the keyword's `evaluate` built returns true |
 
-The keyword's `evaluate` (`src/keyword.d.ts`) is called once per
-operation, when an evaluator is built.
-
 - **`predicate`** is a check that isn't a kernel operation. Its context has
   the `InstanceOps` to read the instance with, so an AST node is never
   converted. The kernel does the type check, so the evaluator only gets
