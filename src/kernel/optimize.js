@@ -16,9 +16,6 @@ import { schemaReads } from "./kernel.js";
  * - `annotations`: Something sees annotations: annotating, or a plugin with
  *   an `annotation` hook. Otherwise, `annotate` has no effect.
  *
- * With plugins, what plugins see can depend on the optimizations, but it
- * can't be wrong: each hook call is still about what it says.
- *
  * @typedef {{ fast: boolean; plugins: boolean; annotations: boolean }} Mode
  */
 

@@ -44,10 +44,6 @@ FLAG is about 15% faster on the v1 and
 on the instance. Annotating OpenAPI 3.1 documents took 0.79–0.85 times as
 long with it.
 
-It runs after [`static-dynamic-scope`](static-dynamic-scope.md), which
-usually leaves an `apply` for a `dynamicApply`, whose marks it can't
-know.
-
 A group that reads marks only sees what the groups before it mark. A
 custom keyword next to `unevaluatedProperties` can give a schema two
 selectors of a kind, and if each counted the other, each would be
@@ -59,11 +55,9 @@ It was worth 10–20% on `package.json`.
 
 ## `drop-groups.js`
 
-Without plugins,
-the evaluators leave out groups with no effect instead. In FLAG, leaving
-out keywords that always pass (`description`, `default`, `title`,
-unknown keywords), which are most calls in real schemas, saves 5–15%. What it does is in the
-[Optimizer](../../../specs/kernel/optimizer.md) spec.
+In FLAG, leaving out keywords that always pass (`description`,
+`default`, `title`, unknown keywords), which are most calls in real
+schemas, saves 5–15%.
 
 ## Open questions
 
