@@ -89,19 +89,10 @@ written. Custom keywords are part of the type.
 
 ## Known limitations
 
-- `format` is any string, because whether formats validate is
-  configuration.
-- The whole schema is one dialect, so an embedded resource with another
-  `$schema` doesn't fit.
-- In draft-04–07, `$ref`'s siblings are ignored, but the type checks them.
+What users see is in the website's
+[schema types guide](../../website/guides/schema-types.md#what-isnt-checked).
+
 - `"data"` types are only as precise as `V`, so a keyword with no `lower`
   still needs one for its value type.
 - JSDoc can't declare a recursive union, so `itemPattern.js` types its
   rules loosely. The precise type is in `v1/index.d.ts`.
-- A dialect built from a meta-schema's `$vocabulary` has no type unless
-  someone writes its keyword map.
-- A keyword written inside the config with untyped function parameters
-  makes them implicitly `any`. Declare it first, with
-  `satisfies Keyword`.
-- A dialect declared as a variable needs `satisfies DialectConfig`, or
-  `unknownKeywords` widens to `string`.

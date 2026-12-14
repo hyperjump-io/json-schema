@@ -27,5 +27,3 @@ says. How browser works, and why, is in its
   resolver would need the response it's resolving to say so. A `file:`
   `$schema` is an error, so a web schema can't make a file be read this
   way.
-- A redirect to a schema in a registry is retrieved: the registries
-  answer a session's `fetch`, and browser follows redirects below that.

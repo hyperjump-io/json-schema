@@ -106,7 +106,6 @@ and a registry one edit away from another is cheap to index.
 - Identification is synchronous and never retrieves, so a schema whose
   meta-schema is only retrievable is found by its `retrievalUri` but not
   by its `$id`.
-
 - An entry with no identifier and no `retrievalUri` is never found and
   never reported by the registry. `with` can't refuse it, because whether
   a schema has an identifier depends on its dialect. The CLI and a
