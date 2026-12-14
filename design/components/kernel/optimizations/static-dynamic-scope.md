@@ -30,6 +30,10 @@ made from the entry and only as needed.
   encodes the paper's proof).
 - **Uncopied schemas that read the dynamic scope are removed**, because
   they'd keep the evaluators tracking it, and nothing left applies them.
+  Not tracking it is most of the gain: with every `dynamicApply`
+  resolved but the scope tracked, FLAG took 0.915–0.972 times as long.
+  Every meta-schema resource defines `"meta"`, so tracking can't be left
+  out only for resources without anchors.
   This is why a pass can return `null`.
 - **A kernel with an `opaque` that reads the dynamic scope** isn't
   changed, because it would get the schema, not its copy.
@@ -39,8 +43,7 @@ made from the entry and only as needed.
 - **It runs first**, so later passes see an `apply`.
 
 On meta-schemas, FLAG `validate` is 37–43% faster, with plugins 8–13%,
-and BASIC up to 12%. The pass costs about 0.12 ms
-([Resolving the dynamic scope](../../../benchmarks/kernel-in-src/static-dynamic-scope.md)).
+and BASIC up to 12%. The pass costs about 0.12 ms.
 
 ## Rejected
 

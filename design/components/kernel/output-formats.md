@@ -16,7 +16,8 @@
   custom one needs declaration merging, and FLAG can't be replaced.
 - Without user plugins, the format's plugin only runs on a second
   evaluation if the fast one fails, so valid instances never pay for
-  error collection.
+  error collection. On the real-world corpora, errors cost at most about
+  1.2 times FLAG.
 - BASIC doesn't give an error of its own to a keyword whose failure its
   subschemas' fully explain (`KeywordInfo.explainsFailure`), and BASIC
   and DETAILED don't report a failing condition's errors
@@ -30,7 +31,10 @@
   nothing is allocated until something fails, and a passing one cuts the
   list back, only when it's longer: setting an array's length is slow
   even when it doesn't change. BASIC's plugin costs about the same as
-  hooks that do nothing.
+  hooks that do nothing. Rejected: writing out the check that cuts the
+  list back instead of calling a method. It saved 3–5% on
+  `tsconfig.json` and 0–2% on OpenAPI, not worth repeating in four
+  places.
 - Errors are created when a keyword fails, even though most are dropped
   when their branch passes. Rejected: creating only the ones that are
   kept. An error is a small object now that locations are cheap to read,

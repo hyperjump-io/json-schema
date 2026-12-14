@@ -106,8 +106,8 @@ implied by. Lint compares only those.
 Lint's `exclusive-one-of-schemas` reads `excludes`. In the 39 benchmark
 schemas, no `allOf` is a contradiction, and 94% of `oneOf`s are
 exclusive. After `fast` optimizations, 211 of the 516 `one`s left are,
-197 in `cql2`. Making those `any` isn't used
-([An exclusive `one` as `any`](../../benchmarks/kernel-in-src/exclusive-one.md)).
+197 in `cql2`. Making those `any` isn't used (see
+[Optimizations that were tried](optimizations/rejected.md)).
 
 ## A schema applied in more than one place
 

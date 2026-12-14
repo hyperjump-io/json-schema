@@ -28,8 +28,8 @@ documentation is in [`website/`](../website/README.md).
   - [Schema AST](specs/schema-ast.md)
 - **Components**: how each part works, what was decided and rejected, and
   its open questions and known limitations.
-- **[Benchmarks](benchmarks/README.md)**: the measurements behind the
-  performance decisions.
+- **[Benchmarks](benchmarks/README.md)**: how performance is measured,
+  and [bundle size](benchmarks/bundle-size.md).
 
 ## Components
 

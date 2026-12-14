@@ -11,7 +11,9 @@ and dialects. `optimizations/index.js` lists them, and
   `annotation` hook). A pass returns the schemas it replaces, by handle
   (`null` removes one), and doesn't change the kernel it's given, which
   the `Validator` keeps for its other evaluators and `serialize`. A
-  kernel no pass changes isn't copied.
+  kernel no pass changes isn't copied. `optimize` puts what they return
+  in one copy, which saved 0.15–0.3 ms on `tsconfig.json` and OpenAPI
+  3.0.
 - The kernel's `reads` lists the schemas with a group that reads marks
   (`evaluated`) or the dynamic scope (`dynamicScope`). Lowering records
   it, `optimize` keeps it right, and `restore` works it out again rather
@@ -35,8 +37,7 @@ and dialects. `optimizations/index.js` lists them, and
 - A pass over a large kernel isn't free. Copying or iterating the 4,304
   schemas of SchemaStore's `package.json` schema takes 0.5–1.6 ms
   (V8's dictionary mode), so a pass only returns what it changes, and has
-  to save more than it costs (see "Optimizations" and "The kernel in
-  `src/`" in [the benchmarks](../../../benchmarks/README.md)).
+  to save more than it costs.
 
 ## Passes
 
@@ -51,3 +52,12 @@ In the order they run:
 
 [Optimizations that were tried and aren't used](rejected.md) are kept so
 they aren't tried again without a new reason.
+
+## Open questions
+
+- **Iterating the kernel's `schemas`** is most of what's left in
+  optimizing. It's an object with 4,304 keys on `package.json`, in V8's
+  dictionary mode: 0.74 ms for a `for … in` table, and 1.0 ms to check
+  whether any group reads marks, paid by each pass and evaluator.
+  Rejected: a `Map` for `fold-passing`'s table, which was slower
+  (4.4 ms), because the kernel needs an object again afterwards.

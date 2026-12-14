@@ -5,7 +5,10 @@ marks where what the other groups in its schema mark is known without
 the instance. `eachProperty({ unevaluated })` selects the names they
 don't mark (`except`), and `eachItem({ unevaluated })` starts after their
 prefix. One whose siblings mark everything is `pass`. When nothing reads
-marks, the evaluators don't track them.
+marks, the evaluators don't track them. FLAG is about 15% faster on the
+v1 and 2020-12 suites, where `unevaluated*` was a third of the time. It
+resolves 55 of the 2020-12 suite's 70 test cases that have them. The
+rest depend on the instance.
 
 What's marked is known from the operations. `any`, `one`, and `cases`
 count only if nothing they apply marks anything. `contains`,
@@ -16,8 +19,7 @@ an `apply` for a `dynamicApply`.
 It only needs a passing schema's marks: if a sibling fails, so does the
 schema. That holds when annotating, because only a passing
 schema's annotations are kept: annotating OpenAPI 3.1 documents took
-0.79–0.85 times as long with it
-([Unevaluated when annotating](../../../benchmarks/kernel-in-src/unevaluated-when-annotating.md)).
+0.79–0.85 times as long with it.
 It doesn't hold with plugins, which see failing results and annotations
 that aren't kept.
 

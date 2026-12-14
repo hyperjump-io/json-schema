@@ -33,8 +33,7 @@ FLAG `validate` is 3–3.4× faster on the 2019-09 and 2020-12
 meta-schemas, 24% on `tsconfig.json`, and 1–6% on the other corpora,
 almost all from inlining and identical operations. With plugins, it's up
 to 11–19% faster on the 2020-12 meta-schema, and within 2% on the other
-corpora
-([Inlining and combining](../../../benchmarks/kernel-in-src/combine.md)).
+corpora.
 
 ## Rejected
 

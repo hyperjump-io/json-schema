@@ -56,9 +56,11 @@ What lint knows from the expressions (`src/lint/analysis.js`: `appliesTo`,
   that are references.
 
 In the prototype, these agreed with the keyword tables they replaced on
-every keyword in the corpora and the test suites, except where the kernel
-knows more
-([Lowering for lint](../../benchmarks/kernel-prototype-from-ast/lowering-for-lint.md)).
+1,483 documents, except where the kernel knows more: 12,054 of 12,637
+types, 12,756 of 12,783 assertions, and every reference. Every type that
+differed, and all but 7 of the assertions, was a keyword with no effect
+in its schema, which applies to nothing. The 7 were `dependencies` with
+only arrays of names, which does assert on its own.
 `contradictory-limits` reads `range`, `stringLength`, `itemCount`,
 `propertyCount`, `contains`, and `hasProperty` without naming a keyword,
 so it also finds v1's `requireAllExcept` with too small a

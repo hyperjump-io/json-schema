@@ -74,18 +74,27 @@ There are two phases:
 2. **Build evaluators** (sync, lazy). The kernel is optimized for what an
    evaluation can observe (see [Optimizations](optimizations/README.md))
    and turned into closures, cached on the compiled schema (`Validator`,
-   not exported). Rejected: a bytecode interpreter, which wasn't faster
-   ([the benchmarks](../../benchmarks/README.md)). Generated code, 0.4–0.7
-   times as long warm, but slower to start and needs `unsafe-eval`.
-   Building each schema's closures on its first call, which didn't help
-   a corpus
-   ([Generating code, and building lazily](../../benchmarks/code-generation.md)).
+   not exported). Rejected: a bytecode interpreter. Bytecode and closures
+   were within about 10% of each other, and neither won consistently.
+   - Rejected: generated code (`new Function`, a function per schema).
+     It took 0.4–0.7 times as long warm, but its first use took 1.11
+     times as long by geometric mean on `jsonschema-benchmark`'s 57
+     schemas, because V8 optimizes each generated function on its own,
+     and it needs `unsafe-eval` in a content security policy.
+   - Rejected: building each schema's closures on its first call,
+     through a stub written over wherever the schema is held. It's
+     faster for one instance of a large schema, but first use was 1.00
+     by geometric mean on the 57 schemas: building is about a tenth of
+     `compile`, and the first pass reaches most of what's reached at all.
+     Rebuilding at calls 2, 4, 8, … instead of replacing stubs made each
+     build's first instances slower, and made new `KeywordInfo`s, which
+     plugins can expect to stay the same.
    - `validator`, `validatorFor`, `annotator`, and `annotatorFor` build
      every evaluator their options can use up front
      (`Validator.prepare`), including the output format plugin's.
      Building the flag evaluator was a median of 76 percent of a first
-     pass over a corpus
-     ([Building the flag evaluator first](../../benchmarks/flag-evaluator-first.md)).
+     pass over a corpus. Moving it doesn't change compiling and the first
+     pass together (24.5 and 24.9 ms by geometric mean on 36 schemas).
      `compile` and methods that take options per call build each
      evaluator when first needed, because they don't know which will be.
      Rejected: building the format plugin's evaluator on the first
@@ -117,8 +126,10 @@ relative to the working directory, like messages. A deployed application
 often runs from another one.
 
 JSON text (`input: "json"`) is parsed with browser's error-tolerant
-`fromJson`, and the AST is evaluated. Validating while parsing is a
-possible optimization later. The two phases don't rule it out.
+`fromJson`, and the AST is evaluated. Parsing costs more than evaluating
+in every mode (about 2–2.5 ms of every run of the v1 suite). Validating
+while parsing is a possible optimization later. The two phases don't
+rule it out.
 
 ## Known limitations
 

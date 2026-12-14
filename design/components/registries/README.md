@@ -68,10 +68,10 @@ So `allowRetrieval` doesn't apply to it. A registry is keyed by IRI, so
 - A schema added as a value has no positions: its text is the registry's,
   so a line and column wouldn't be anywhere its author could find. It's
   resolved from `JSON.parse` and `fromJs` instead of browser's parser,
-  which reads `JSON.stringify`'s text the same way. Building the tree is
-  4 to 10 times as fast, which made compiling a large schema about a
-  quarter faster (see
-  [Registry values](../../benchmarks/registry-values.md)).
+  which reads `JSON.stringify`'s text the same way. Building the tree of
+  a 46–393 KB schema is about 5 times as fast warm and 3 to 10 times on
+  the first call, and compiling took 0.76 times as long by geometric
+  mean on `jsonschema-benchmark`'s 36 schemas.
   - The entry is marked with `stringified`, a property that isn't
     enumerable or in `SchemaRegistryEntry`. Rejected: a documented field,
     which adds to the API only to say how an entry is parsed, and a

@@ -15,11 +15,11 @@
   schemas annotate almost every value, so nearly every annotation needs
   its node found, which evaluating the AST already has, and a location
   is made for every value evaluated.
-- Choosing by type in an `any` whose schemas aren't only a `type` was
-  slower: it already stops at the first that passes. So was choosing in
-  a `one` where a type still has more than one schema, or looking the
-  type up by name instead of by index.
+- Choosing by type in a `one` where a type still has more than one
+  schema was slower, and so was looking the type up by name instead of
+  by index.
 - Making a `one` whose expressions all exclude each other an `any`, in
   `fast`. After `dispatch`, it was about 1% on `cql2` and nothing on the
-  other corpora, and the pass cost 0.4–3.6 ms
-  ([An exclusive `one` as `any`](../../../benchmarks/kernel-in-src/exclusive-one.md)).
+  other corpora, and the pass cost 0.4–3.6 ms. `dispatch` already
+  leaves a `one` only the expressions that can pass the instance's type
+  or tag, usually one.

@@ -1,8 +1,7 @@
 # The kernel
 
 The specification of the kernel, implemented in `src/kernel/`. How it's
-implemented is in [Compile and evaluate](../../components/kernel/README.md),
-and its measurements are in [the benchmarks](../../benchmarks/README.md).
+implemented is in [Compile and evaluate](../../components/kernel/README.md).
 
 The kernel is a small language that every keyword lowers to. The optimizer,
 the linter, and the output formats only work with kernel expressions, so
@@ -13,8 +12,7 @@ keyword URIs to know what a keyword means.
 The implementation was checked against the code before it, on the
 real-world corpora and the test suites: the same results, annotations, and
 output, except where this specification changes BASIC, and the same hook
-calls without optimizations. See the
-[Kernel prototype](../../benchmarks/kernel-prototype.md).
+calls without optimizations.
 
 ## Principles
 

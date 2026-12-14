@@ -43,7 +43,9 @@ operations each one is for, testing each pattern once and taking
 `additionalProperties` as "nothing else matched", and which required
 names the instance has. Each group then evaluates its matches between its
 own hooks. The matches, by group, are the source map. Without plugins, the
-evaluation is merged too.
+evaluation is merged too. In a prototype, merged matching was worth 7–25%
+with plugins on `package.json` and OpenAPI 3.0, and nothing where schemas
+rarely have more than one property group.
 
 Inlining a schema with plugins keeps its groups: an `inline` operation
 holds them, so each makes its own hook calls, nested in the group that
@@ -54,5 +56,5 @@ groups in the `inline` are the source map.
 Optimizations can depend on which hooks the plugins have. Without an
 `annotation` hook (BASIC, DETAILED), `annotate` has no effect, so a group
 that only annotates is left out, and a schema left with nothing is `pass`
-where it's applied. That was worth more with BASIC than merging
-([Kernel prototype from the schema AST](../../benchmarks/kernel-prototype-from-ast/README.md)).
+where it's applied. In the prototype, that was worth about 5–15% with
+BASIC.

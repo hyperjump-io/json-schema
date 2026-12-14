@@ -36,8 +36,7 @@ mark in, or nothing if nothing reads what it marks.
   `opaque` applies, and a group in `instrumented.js`), it gets no set if
   it can't mark, an empty one if it marks, and a copy of what's marked so
   far only if it reads marks. Copying for every group was 6–9% of
-  evaluating OpenAPI 3.1 documents with plugins
-  ([Evaluating ASTs](../../benchmarks/kernel-in-src/evaluating-asts.md)).
+  evaluating OpenAPI 3.1 documents with plugins.
 - `not` keeps no marks, but what it applies can read them, so it gets a
   copy, which is thrown away.
 - No built-in keyword reads marks anywhere but as a whole group, so
@@ -53,5 +52,7 @@ they were evaluated through pass, so the language server has its own
 annotation implementation. Plugins see every annotation (see
 [Plugins](plugins.md)). Annotations are collected in one flat list per
 evaluation, which a failing schema cuts back. That was 14–23% faster
-than nested lists for each group and schema
-([Evaluating ASTs](../../benchmarks/kernel-in-src/evaluating-asts.md)).
+than nested lists for each group and schema. The list's length is set
+only when it's longer, because setting it is a call into the runtime
+(1.03–1.07 times as long otherwise), and neither is touched without
+annotating (1.03–1.23 otherwise).
