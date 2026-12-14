@@ -49,6 +49,8 @@ export function serialize(compiled: CompiledSchema): Json;
 /**
  * Restore a compiled schema from {@link serialize}. It doesn't retrieve
  * anything, but it needs the same keywords in the config.
+ * The serialized kernel is copied, so changing it afterward doesn't
+ * affect the restored schema.
  *
  * A schema in a file is serialized with its `file:` URIs relative to it.
  * `uri` is where it is now, like `pathToFileURL("schemas/person.json")`,

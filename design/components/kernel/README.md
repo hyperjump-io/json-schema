@@ -168,7 +168,9 @@ There are two phases:
      one-off validations of valid instances.
 
 The kernel is JSON, so a compiled schema can be serialized
-(`serialize` and `restore`). It's serialized as
+(`serialize` and `restore`). Restoration copies the serialized kernel
+so subsequent changes to it don't affect the restored schema or its
+lazily initialized evaluators. It's serialized as
 lowered, before any optimization. It has `kernel: 1`, and
 `restore` rejects any other version. It also rejects one without a `uri`
 that's one of its `schemas`, or without `resources`, which is what a
