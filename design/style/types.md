@@ -4,8 +4,9 @@
   JSDoc explains the details, which editors show.
 - A `.d.ts` next to a `.js` file declares that module's API. One without a
   `.js` file declares a concept (`keyword.d.ts`, `output-format.d.ts`).
-- Each lint rule has a `.d.ts` that explains why what it reports matters,
-  and its options.
+- A lint rule's `.d.ts` says what it reports in one sentence and links
+  to its page, which explains why it matters and its options. The page's
+  examples are tested, so it's the one full explanation.
 - A value declared in a `.d.ts` is used as a type with `typeof`:
   `/** @type typeof API.compile */`. TypeScript 7 doesn't let JSDoc use a
   value's name as its type.

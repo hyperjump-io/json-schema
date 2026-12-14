@@ -89,10 +89,11 @@
   effect" in 2019-09 and later, because its annotations count for
   `unevaluated*`, so its message is "'if' without 'then' or 'else' only
   collects annotations".
-- Each rule gets a `.d.ts` that explains why it matters, tests (including
-  a dialect without the keyword and a property with the keyword's name), a
-  page in `website/linting/rules/` with examples, a README row, and a
-  place in a preset.
+- Each rule gets a `.d.ts` with a one-sentence summary and an `@see` link
+  to its page, tests (including a dialect without the keyword and a
+  property with the keyword's name), a page in `website/linting/rules/`
+  that explains why it matters, with examples, a README row, and a place
+  in a preset.
 - Rejected: `invalid-default-or-example` reporting a value when any
   schema that applies it rejects it. It fired on shared definitions and
   base schemas, which have a value for themselves.
