@@ -99,9 +99,16 @@ describe("implies", () => {
     expect(none({ op: "equals", value: "a" }, { op: "not", of: isString })).to.equal(false);
   });
 
-  test("a value isn't known to pass what can't be checked without a schema", () => {
-    expect(none({ op: "equals", value: "a" }, { op: "matches", pattern: "a" })).to.equal(false);
+  test("values against a pattern", () => {
+    expect(none({ op: "equals", value: "abc" }, { op: "matches", pattern: "^a" })).to.equal(true);
+    expect(none({ op: "oneOfValues", values: ["abc", "bcd"] }, { op: "matches", pattern: "^a" })).to.equal(false);
     expect(none({ op: "equals", value: 2 }, { op: "matches", pattern: "a" })).to.equal(true);
+    expect(none({ op: "equals", value: "\u{1F600}" }, { op: "matches", pattern: "^.$" })).to.equal(true);
+    expect(none({ op: "equals", value: "a" }, { op: "matches", pattern: "(" })).to.equal(false);
+  });
+
+  test("a value isn't known to pass what can't be checked without a schema", () => {
+    expect(none({ op: "equals", value: { a: 1 } }, { op: "property", name: "a", of: isNumber })).to.equal(false);
   });
 
   test("all and any", () => {
@@ -272,7 +279,9 @@ describe("excludes", () => {
     expectExcludes({ op: "equals", value: "abc" }, { op: "stringLength", max: 2 }, true);
     expectExcludes({ op: "oneOfValues", values: ["abc", 5] }, { op: "stringLength", max: 2 }, false);
     expectExcludes({ op: "equals", value: { a: 1 } }, { op: "hasProperty", name: "b" }, true);
-    expectExcludes({ op: "equals", value: "a" }, { op: "matches", pattern: "b" }, false);
+    expectExcludes({ op: "equals", value: "a" }, { op: "matches", pattern: "b" }, true);
+    expectExcludes({ op: "oneOfValues", values: ["a", "b"] }, { op: "matches", pattern: "b" }, false);
+    expectExcludes({ op: "oneOfValues", values: ["a", 1] }, all(isString, { op: "matches", pattern: "b" }), true);
   });
 
   test("limits that don't overlap exclude only with the type", () => {

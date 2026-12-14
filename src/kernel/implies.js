@@ -1,4 +1,4 @@
-import { codePointLength, instanceEqual } from "../keywords/utilities.js";
+import { codePointLength, instanceEqual, patternRegExp } from "../keywords/utilities.js";
 import { jsInstance } from "./instance.js";
 import { domains, subexpressions } from "./kernel.js";
 import { hasMultiple, intersectLimits, isWithinLimits, limitsExclude, limitsImply } from "./limits.js";
@@ -920,6 +920,8 @@ const valuePasses = (value, expression) => {
       return isWithinLimits(/** @type number */ (value), expression);
     case "multipleOf":
       return multipleOf(expression.divisor)(/** @type number */ (value));
+    case "matches":
+      return matchesPattern(/** @type string */ (value), expression.pattern);
     case "stringLength":
       return isWithinLimits(codePointLength(/** @type string */ (value)), expression);
     case "itemCount":
@@ -933,6 +935,22 @@ const valuePasses = (value, expression) => {
       return Object.hasOwn(object, expression.name) && equal(object[expression.name], expression.value);
     }
   }
+};
+
+/**
+ * Whether a string matches a pattern. A kernel's expressions aren't
+ * checked when it's restored, so a pattern that isn't valid isn't known.
+ *
+ * @type (string: string, pattern: string) => boolean | undefined
+ */
+const matchesPattern = (string, pattern) => {
+  let regExp;
+  try {
+    regExp = patternRegExp(pattern);
+  } catch {
+    return undefined;
+  }
+  return regExp.test(string);
 };
 
 /** @type (a: Json, b: Json) => boolean */

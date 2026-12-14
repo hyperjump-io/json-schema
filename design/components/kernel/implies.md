@@ -21,8 +21,12 @@ knows nothing about documents.
   an operation with both, like `minimum` and `maximum` in one `range`.
 - **Values are checked against operations**, for `equals` and
   `oneOfValues`, where an operation needs no schema: types, other values,
-  limits, `multipleOf`, and an object's properties. So `enum: ["a", "b"]`
-  implies `type: "string"` and `maxLength: 1`.
+  limits, `multipleOf`, patterns, and an object's properties. So
+  `enum: ["a", "b"]` implies `type: "string"` and `maxLength: 1`. A
+  pattern is compiled each time a value is checked against it, which is
+  rare: no schema in the benchmark corpora does it while it's optimized.
+  A pattern that isn't valid isn't known, because a restored kernel's
+  expressions aren't checked.
 - **What depends on more than the instance doesn't imply itself**: an
   `unevaluated` selector, `dynamicApply`, and `opaque`. The same
   expression in two places can have different results.
@@ -184,7 +188,7 @@ there, and it might be known from somewhere else.
 ## Open questions and limitations
 
 - **`excludes` doesn't know** `hasProperty` against an `eachProperty` that
-  rejects the name, or a pattern against a value's string.
+  rejects the name.
 
 - **The dynamic scope.** A schema that both expressions apply is taken to
   have the same result in both. One that reads the dynamic scope could be

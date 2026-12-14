@@ -29,6 +29,11 @@ describe("exclusive-one-of-schemas", () => {
     expect(await reasons(`{ "$schema": "${draft2020}", "oneOf": [{ "type": "string" }, { "not": { "type": "string" } }] }`)).to.eql([message]);
   });
 
+  test("values a pattern doesn't match", async () => {
+    expect(await reasons(`{ "$schema": "${draft2020}", "oneOf": [{ "enum": ["a", "b"] }, { "pattern": "^c" }] }`)).to.eql([message]);
+    expect(await reasons(`{ "$schema": "${draft2020}", "oneOf": [{ "enum": ["a", "cb"] }, { "pattern": "^c" }] }`)).to.eql([]);
+  });
+
   test("integers with limits that only overlap between two integers", async () => {
     expect(await reasons(`{ "$schema": "${draft2020}", "oneOf": [{ "type": "integer", "maximum": 2.5 }, { "type": "integer", "minimum": 2.2 }] }`)).to.eql([message]);
     expect(await reasons(`{ "$schema": "${draft2020}", "oneOf": [{ "type": "integer", "maximum": 3.5 }, { "type": "integer", "minimum": 2.2 }] }`)).to.eql([]);
