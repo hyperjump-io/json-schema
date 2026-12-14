@@ -66,6 +66,15 @@ what implies a `not`.
   different `const`s for a required property exclude each other, which is
   the tag `dispatch` finds. `propertyEquals` is read as requiring the
   property and its value being equal.
+  - What's said about its value is every `property` for it and every
+    `eachProperty` whose selector selects its name, on both sides. Any two
+    that exclude each other exclude the sides, so a required property
+    excludes `additionalProperties: false` without it, and OpenAPI's
+    `Reference`, which requires `$ref`, excludes its `Schema`. One that
+    allows nothing excludes everything on its own.
+  - Its name is checked against `eachPropertyName` (`propertyNames`).
+  - A selector that reads marks (`unevaluated`) isn't known to select a
+    name, and neither is a pattern that isn't valid.
 - **`not`** on one side is excluded by whatever implies its expression,
   for the type. The two functions call each other through `not`, to a
   depth of 16.
@@ -186,9 +195,6 @@ there, and it might be known from somewhere else.
   from one mistake in one schema.
 
 ## Open questions and limitations
-
-- **`excludes` doesn't know** `hasProperty` against an `eachProperty` that
-  rejects the name.
 
 - **The dynamic scope.** A schema that both expressions apply is taken to
   have the same result in both. One that reads the dynamic scope could be

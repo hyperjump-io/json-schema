@@ -3,7 +3,7 @@ import { comparable, excludes, implies, overlapping } from "./implies.js";
 
 /**
  * @import { Json } from "@hyperjump/browser"
- * @import { Expression } from "./kernel.d.ts"
+ * @import { Expression, Selector } from "./kernel.d.ts"
  */
 
 /** @type (schema: string) => Expression */
@@ -365,6 +365,34 @@ describe("excludes", () => {
       true
     );
     expectExcludes({ op: "propertyEquals", name: "type", value: "a" }, { op: "propertyEquals", name: "type", value: "b" }, false);
+  });
+
+  test("a required property that a selector's expression rejects", () => {
+    const isObject = /** @type Expression */ ({ op: "typeIs", types: ["object"] });
+    const requiresA = all(isObject, { op: "hasProperty", name: "a" });
+    /** @type (select: Selector, of?: Expression) => Expression */
+    const each = (select, of = { op: "fail" }) => ({ op: "eachProperty", select, of });
+    const noOthers = each({ except: { names: ["b"], patterns: [] } });
+
+    expectExcludes(requiresA, noOthers, true);
+    expectExcludes(all(isObject, { op: "hasProperty", name: "b" }), noOthers, false);
+    expectExcludes(all(isObject, noOthers), { op: "hasProperty", name: "a" }, true);
+    expectExcludes(all(requiresA, noOthers), { op: "pass" }, true);
+    expectExcludes(requiresA, each({ except: { names: [], patterns: ["^a"] } }), false);
+    expectExcludes(requiresA, each({ pattern: "^a" }), true);
+    expectExcludes(requiresA, each({ pattern: "^b" }), false);
+    expectExcludes(requiresA, each({ unevaluated: true }), false);
+    expectExcludes(requiresA, each({ pattern: "(" }), false);
+    expectExcludes(all(requiresA, { op: "property", name: "a", of: isString }), each({ pattern: "^a" }, isNumber), true);
+    expectExcludes(all(requiresA, { op: "property", name: "a", of: isString }), each({ pattern: "^a" }, isString), false);
+    expectExcludes(isObject, noOthers, false);
+  });
+
+  test("a required property whose name the names' expression rejects", () => {
+    const requiresAbc = all({ op: "typeIs", types: ["object"] }, { op: "hasProperty", name: "abc" });
+    expectExcludes(requiresAbc, { op: "eachPropertyName", of: { op: "stringLength", max: 2 } }, true);
+    expectExcludes(requiresAbc, { op: "eachPropertyName", of: { op: "stringLength", max: 3 } }, false);
+    expectExcludes(requiresAbc, { op: "eachPropertyName", of: { op: "matches", pattern: "^x" } }, true);
   });
 
   test("schemas", () => {

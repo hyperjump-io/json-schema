@@ -3,10 +3,11 @@ import { jsInstance } from "./instance.js";
 import { domains, subexpressions } from "./kernel.js";
 import { hasMultiple, intersectLimits, isWithinLimits, limitsExclude, limitsImply } from "./limits.js";
 import { multipleOf } from "./multiple-of.js";
+import { selector } from "./selector.js";
 
 /**
  * @import { Json } from "@hyperjump/browser"
- * @import { Expression, ExpressionOf, Handle, JsonTypeName, TypeName } from "./kernel.d.ts"
+ * @import { Expression, ExpressionOf, Handle, JsonTypeName, Selector, TypeName } from "./kernel.d.ts"
  * @import { RangeLimits } from "./limits.js"
  */
 
@@ -63,8 +64,10 @@ export const implies = (schemas) => relations(schemas).implies;
  *   `multipleOf` divisor, and no integer if one of them requires one
  * - Every value of the type one allows fails an operation of the other
  * - One is `not` of something the other implies for the type
- * - For objects, they have expressions for the same property that exclude
- *   each other, and one of them requires the property
+ * - For objects, one of them requires a property, and what they say about
+ *   its value (`property`, or `eachProperty` with a selector that selects
+ *   it) excludes each other, or what they say about property names
+ *   (`eachPropertyName`) excludes its name
  *
  * Each side is everything that has to pass: what's in `all`, and the
  * groups of the schemas it applies. `any` and `one` exclude what every one
@@ -501,14 +504,20 @@ const relations = (schemas) => {
       }
     }
 
-    // A property both sides say something about, which an object has to have
+    // A property an object has to have: what either side says about its
+    // value, by its name or by a selector, and about its name
     if (type === "object") {
-      for (const x of a.parts) {
-        for (const y of b.parts) {
-          if (x.op === "property" && y.op === "property" && x.name === y.name
-            && both.some((part) => part.op === "hasProperty" && part.name === x.name) && expressionExcludes(x.of, y.of)) {
-            return true;
-          }
+      for (const part of both) {
+        if (part.op !== "hasProperty") {
+          continue;
+        }
+
+        const { name } = part;
+        const values = both.flatMap((x) => (x.op === "property" && x.name === name) || (x.op === "eachProperty" && selectsName(x.select, name)) ? [x.of] : []);
+        if (values.some((x, index) => values.slice(index).some((y) => expressionExcludes(x, y)))) {
+          return true;
+        } else if (both.some((x) => x.op === "eachPropertyName" && expressionExcludes({ op: "equals", value: name }, x.of))) {
+          return true;
         }
       }
     }
@@ -934,6 +943,24 @@ const valuePasses = (value, expression) => {
       const object = /** @type Record<string, Json> */ (value);
       return Object.hasOwn(object, expression.name) && equal(object[expression.name], expression.value);
     }
+  }
+};
+
+/**
+ * Whether a selector is known to select a name. What's marked isn't known,
+ * and neither is a pattern that isn't valid.
+ *
+ * @type (select: Selector, name: string) => boolean
+ */
+const selectsName = (select, name) => {
+  if ("unevaluated" in select) {
+    return false;
+  }
+
+  try {
+    return selector(select)(name);
+  } catch {
+    return false;
   }
 };
 

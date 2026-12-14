@@ -29,6 +29,23 @@ describe("exclusive-one-of-schemas", () => {
     expect(await reasons(`{ "$schema": "${draft2020}", "oneOf": [{ "type": "string" }, { "not": { "type": "string" } }] }`)).to.eql([message]);
   });
 
+  test("a required property the other schema doesn't allow", async () => {
+    expect(await reasons(`{
+      "$schema": "${draft2020}",
+      "oneOf": [
+        { "type": "object", "required": ["a"] },
+        { "type": "object", "properties": { "b": true }, "additionalProperties": false }
+      ]
+    }`)).to.eql([message]);
+    expect(await reasons(`{
+      "$schema": "${draft2020}",
+      "oneOf": [
+        { "type": "object", "required": ["b"] },
+        { "type": "object", "properties": { "b": true }, "additionalProperties": false }
+      ]
+    }`)).to.eql([]);
+  });
+
   test("values a pattern doesn't match", async () => {
     expect(await reasons(`{ "$schema": "${draft2020}", "oneOf": [{ "enum": ["a", "b"] }, { "pattern": "^c" }] }`)).to.eql([message]);
     expect(await reasons(`{ "$schema": "${draft2020}", "oneOf": [{ "enum": ["a", "cb"] }, { "pattern": "^c" }] }`)).to.eql([]);
