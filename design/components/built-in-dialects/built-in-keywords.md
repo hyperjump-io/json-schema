@@ -1,25 +1,15 @@
 # Built-in keywords
 
-- `itemPattern`'s check rejects `"*"`, `"+"`, or `"?"` with nothing before
-  it to repeat. Without it, lowering threw a `TypeError` with no place in
-  the schema. An operator after another repeats the repeat, and nothing
-  forbids it.
-- Equality (`const`, `enum`, `uniqueItems`) compares through
-  `InstanceOps`, without copying the AST. An unparsable value is equal for
-  `const` and `enum` and different for `uniqueItems`, so it never causes
-  an error of its own.
-- Compiled maps of schemas are `[name, handle]` pairs, because
-  `__proto__` can't be a plain object's property.
-- Content isn't decoded or validated.
+- `itemPattern` has a check for an operator with nothing before it,
+  because lowering threw a `TypeError` with no place in the schema. An
+  operator after another repeats the repeat, and nothing forbids it.
 
 ## `multipleOf`
 
-- `multipleOf` is exact for numbers as the decimals they're written as
-  (`src/kernel/multiple-of.js`). Both are scaled by a power of ten to
-  integers, exact below 2^50, with the scale found at compile time: 5–15ns
-  a value, about what a tolerance took. Larger numbers compare their
-  shortest decimals as `BigInt`s (about 0.5µs). Past about 17 significant
-  digits, a number has lost them when parsed.
+- How `multipleOf` is exact is in `src/kernel/multiple-of.js`. Scaled
+  integers take 5–15ns a value, about what a tolerance took, and
+  `BigInt`s about 0.5µs. Past about 17 significant digits, a number has
+  lost them when parsed.
 - Rejected: a fixed tolerance of 1.19e-7. With a divisor like 1e-8,
   every number was a multiple. Scaled by the divisor, the remainder's
   error still grows with the value, so a large integer wasn't a multiple
@@ -33,14 +23,13 @@
 ## Patterns and the `u` flag
 
 - v1's `pattern` and `patternProperties` need a pattern valid with the `u`
-  flag, as v1 says. Before v1, a pattern only valid without the flag is
-  used without it. Real schemas escape punctuation, like `\&` and `\%`,
-  valid only without the flag: `jsonschema-benchmark`'s `krakend` schema
+  flag, as v1 says. Before v1, one only valid without it is used without
+  it (`patternRegExp`): `jsonschema-benchmark`'s `krakend` schema
   (draft-07) has `^\/[^\*\?\&\%]*(\/\*)?$`, which six other
   implementations accept. Without the flag, `.` and character classes
   match code units.
-- The difference is only in the checks. Everything compiles patterns with
-  `patternRegExp`, which drops the flag only for a pattern that needs it.
+- The difference is only in the checks: every dialect compiles patterns
+  with `patternRegExp`.
 - The `regex` format needs the `u` flag in every dialect, because a
   pattern that needs the fallback isn't an ECMA-262 pattern in Unicode
   mode.
@@ -53,16 +42,13 @@
 
 ## `$dynamicRef` in v1
 
-- In v1, `$dynamicRef` names a dynamic anchor, not a URI, and uses the
-  outermost schema in the dynamic scope with it, with no lexical fallback.
-  With none in scope, evaluation throws, because that's a problem with
-  the schema, not the instance.
+- v1's `$dynamicRef` has no lexical fallback. With no anchor in scope,
+  evaluation throws, because that's a problem with the schema, not the
+  instance.
 
 ## `type` and `contains`
 
 - 2020-12's `type` can be an empty array, which the drafts allow and v1
   doesn't; draft-04 through 2019-09 use it too.
-- Its `contains` (`src/keywords/draft-2019-09/contains.js`) doesn't mark
-  the items that pass, because `unevaluatedItems` doesn't read
-  `contains` before 2020-12. draft-06 and draft-07 use 2020-12's, which
-  is the same without `unevaluatedItems`.
+- 2019-09 has its own `contains`. draft-06 and draft-07 use 2020-12's,
+  which is the same without `unevaluatedItems`.
