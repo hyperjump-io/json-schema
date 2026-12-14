@@ -1,16 +1,13 @@
 # Design
 
-A from-scratch rewrite of `@hyperjump/json-schema` v1 (the `main` branch)
-built on [`@hyperjump/browser`](https://github.com/hyperjump-io/browser) v2
-and [unified](https://unifiedjs.com/). Most of the same concepts are
-included, but often redesigned.
+How `@hyperjump/json-schema` is designed. It's built on
+[`@hyperjump/browser`](https://github.com/hyperjump-io/browser) v2 and
+[unified](https://unifiedjs.com/).
 
 These documents record decisions: what the code does, why, and what was
-rejected and why. They don't record history, such as what the code used
-to do or when it changed. That's in git. The `.d.ts`
-files in `src/` are the source of truth for the API. They're written by
-hand and have JSDoc explaining the details. Documentation for users is in
-[`website/`](../website/README.md).
+rejected and why. History is in git. The hand-written `.d.ts` files in
+`src/`, with their JSDoc, are the source of truth for the API. User
+documentation is in [`website/`](../website/README.md).
 
 ## Goals
 
@@ -20,9 +17,6 @@ hand and have JSDoc explaining the details. Documentation for users is in
   [No global state](principles/no-global-state.md)).
 - Built on unified so schema documents and instances can be ASTs with
   positions. The language server is a first-class use case.
-- Dependent projects (`json-schema-errors`, `json-schema-coverage`,
-  `json-schema-language-tools`) don't need to keep working. They'll be
-  migrated if this works out.
 
 ## How it's organized
 
@@ -32,9 +26,8 @@ hand and have JSDoc explaining the details. Documentation for users is in
   - [The kernel](specs/kernel/README.md): the language keywords lower to
   - [Keywords](specs/keyword/README.md): what a keyword definition is
   - [Schema AST](specs/schema-ast.md)
-- **Components**: how each part works, what was decided, and what was
-  rejected. Open questions and known limitations are with the component
-  they're about.
+- **Components**: how each part works, what was decided and rejected, and
+  its open questions and known limitations.
 - **[Benchmarks](benchmarks/README.md)**: the measurements behind the
   performance decisions.
 

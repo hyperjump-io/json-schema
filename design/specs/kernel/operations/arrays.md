@@ -10,20 +10,19 @@
 | `{ op: "contains", of: Expression, min: number, max: number \| null, marks?: false }` | array | the number of items that pass is within the limits | each index that passes, unless `marks` is `false` |
 | `{ op: "itemSequence", pattern: ItemPattern }` | array | the items, in order, match the pattern | every index, if it passes |
 
-- `item` and `eachItem` explain their failures if what they apply to the
-  item does, like a schema. They evaluate items, which are children. With
-  an operation that doesn't, like `typeIs`, nothing else reports the
+- `item` and `eachItem` explain their failures if what they apply does,
+  like a schema, because they evaluate items, which are children. With an
+  operation that doesn't explain, like `typeIs`, nothing else reports the
   failure, so the keyword does.
 - **`contains`** with `marks: false` is 2019-09's, where `unevaluatedItems`
-  doesn't read `contains`. It's a flag on the operation because counting
-  is the same and only what's marked differs. Whatever asks what
-  `contains` marks reads it: the evaluators, `static-unevaluated`, and
-  lint's evaluator, effect, and redundant schemas. Rejected: lowering it to
-  `not` of `not` of `contains`, which marks nothing because `not` doesn't,
-  but plugins and output would see two `not`s that aren't in the schema.
+  doesn't read `contains`. It's a flag because counting is the same and
+  only what's marked differs. Whatever asks what `contains` marks reads it:
+  the evaluators, `static-unevaluated`, and lint's evaluator, effect, and
+  redundant schemas. Rejected: lowering it to `not` of `not` of
+  `contains` (which marks nothing, as `not` doesn't), because plugins and
+  output would see two `not`s that aren't in the schema.
 - **`itemSequence`** is v1's `itemPattern`. `ItemPattern` is a regular
   expression over item expressions: `{ item: Expression }`,
   `{ sequence: ItemPattern[] }`, `{ either: ItemPattern[] }`, and
   `{ repeat: ItemPattern, min: 0 | 1, max: 1 | null }` for `?`, `*`, and
-  `+`. Lowering builds this tree, and the kernel builds the automaton
-  `itemPattern` built in `compile` before the kernel.
+  `+`. Lowering builds the tree; the kernel builds the automaton.

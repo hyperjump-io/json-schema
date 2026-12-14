@@ -1,28 +1,22 @@
 # Benchmarks
 
 Measurements behind the performance decisions in [the design docs](../README.md),
-one experiment per file, with the date it was first recorded.
-
-Comparisons with other implementations are
+one experiment per file, with the date it was first recorded. Comparisons
+with other implementations are
 [`jsonschema-benchmark`](https://github.com/sourcemeta-research/jsonschema-benchmark)'s
-job, so its reports are what the entries compare with.
+job.
 
 The benchmark code is in `benchmark/`:
 
-- The A/B harness in `ab/` times two revisions of `src/` in one process
-  (`ab.ts`) and checks that they give the same results (`ab-equal.ts`). It
-  runs on real-world schemas and instances in `data/`, which aren't
-  committed. They're built from files on one machine, most of them other
+- `ab/` times two revisions of `src/` in one process (`ab.ts`) and checks
+  they give the same results (`ab-equal.ts`), on real-world schemas and
+  instances in `data/`. They aren't committed, since most are other
   projects' files. `CORPORA` gives it others.
-- `npm run bundle-size` measures bundles of small entry scripts in
+- `npm run bundle-size` bundles the small entry scripts in
   `bundle-size/entries/`.
 
-The rest was deleted on 2026-10-31, along with the worktrees it compared
-with. That includes the scripts written for one-off investigations, the
-benchmarks comparing v2 with v1 and other implementations
-(`test-suite.bench.ts` and `real-world.bench.ts`), and `modes.bench.ts`. So
-when an entry names one, it's saying how its numbers were measured, not
-something that can be run.
+The other benchmarks and scripts were deleted, so a script an entry names
+says how its numbers were measured, not something that can be run.
 
 - [Bytecode and closures](bytecode-and-closures.md) (2026-10-18)
 - [Modes](modes.md) (2026-10-19)

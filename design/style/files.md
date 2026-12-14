@@ -5,9 +5,8 @@
   `src/keywords/draft-2019-09/items.js`. A variant is named after the last
   draft that uses it, so draft-04 uses `draft-2019-09/items`.
 - One thing per file where the file structure says what exists: a lint
-  rule per file in `src/lint/rules/`, and an optimization pass per file in
-  `src/kernel/optimizations/`, with `index.js` listing them in the order
-  they run.
+  rule per file in `src/lint/rules/`, an optimization pass per file in
+  `src/kernel/optimizations/`, with `index.js` listing them in run order.
 - Tests are next to the code they test.
-- A built-in dialect's directory has its dialect and its tests, including the test
-  suite runners.
+- A built-in dialect's directory has its dialect and its tests, including
+  the test suite runners.

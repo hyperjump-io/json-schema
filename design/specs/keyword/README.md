@@ -1,8 +1,8 @@
 # Keywords (`src/keyword.d.ts`)
 
-Keywords are plain, stateless objects so one definition can be shared by
-every config and every dialect. What a hook needs comes to it as values in
-its context argument (see [Dependencies](#dependencies)).
+Keywords are plain, stateless objects, so one definition is shared by
+every config and dialect. A hook gets what it needs as values in its
+context (see [Dependencies](#dependencies)).
 
 ```ts
 type Keyword = {
@@ -18,10 +18,10 @@ type Keyword = {
 type Shape = "schema" | "unappliedSchema" | "reference" | "data" | { array: Shape } | { map: Shape } | Shape[];
 ```
 
-- `uri` identifies the keyword independent of its name in any dialect.
-- [`shape`](shape.md) says where the value contains schemas and references.
-  Its type is a parameter of `Keyword`, so a literal shape and the type of
-  `lower`'s value give the type of the keyword's value in a schema (see
+- `uri` identifies the keyword whatever its name in a dialect.
+- [`shape`](shape.md) says where the value has schemas and references. It's
+  a type parameter of `Keyword`, so a literal shape and `lower`'s value type
+  give the value's type in a schema (see
   [Schema types](../../components/schema-types.md)).
 - [`siblings`](siblings.md) declares the sibling keywords it reads.
 - [`check`](check.md) reports what the shape can't say about the value.
@@ -33,28 +33,18 @@ type Shape = "schema" | "unappliedSchema" | "reference" | "data" | { array: Shap
 
 Draft-specific identifier rules live in keyword definitions, not the core.
 
-## Before the kernel
-
-A keyword had `compile`, which returned an opaque JSON value, and
-`evaluate`, a closure, so everything that needed to know what a keyword
-means had a table of keyword URIs: the optimization passes, lint's
-`keywordType` and list of assertions, and the output formats' `if` and
-`conditional`. Removed with the kernel: `compile`, `simpleApplicator` (the
-operations say), `reads` (except on `opaque`), the keywords'
-`siblingKeyword`, `compileSchemaArray`, and `compileSchemaMap` utilities,
-and `siblings.test.js`.
+Because `lower` says what a keyword means, optimization passes, lint, and
+output formats don't need tables of keyword URIs.
 
 ## Dependencies
 
-Each hook's context has the values that hook needs: `check` has the
-dialect, the declared siblings, and `message`; `resolve` has the
-vocabularies and the dialect URI; `lower` has the dialect and the keyword's
-name; `evaluate` has the instance operations. A keyword that depends on the
-config reads it from the dialect, like `format`, which looks its format up
-in `dialect.formats` and puts the result in the operation it returns.
+Each hook's context has only what it needs: `check` the dialect, declared
+siblings, and `message`; `resolve` the vocabularies and dialect URI;
+`lower` the dialect and keyword name; `evaluate` the instance operations.
+Config comes through the dialect, like `format` looking up its format in
+`dialect.formats` and putting it in the operation it returns.
 
-Rejected: classes with constructor injection, like browser's plugins. A
-keyword would be an instance per config, so one definition couldn't be
-shared by every config and dialect, and something would have to build and
-keep the instances. Browser's plugins hold behavior (retrieval), and
-keywords don't need any.
+Rejected: classes with constructor injection, like browser's plugins.
+Keywords would be instances per config, so one definition couldn't be
+shared, and something would have to build and keep them. Browser's plugins
+hold behavior (retrieval); keywords hold none.

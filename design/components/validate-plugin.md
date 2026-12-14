@@ -7,9 +7,9 @@ validates instances, and how other unified tools can.
 - It takes a `CompiledSchema`, not a schema URI. Compiling is the caller's
   business: which session, registries, and `allowRetrieval`, and whether a
   validator is shared between files.
-- It uses `validatorFor` with `input: "node"` and BASIC output and adds each error with
-  `file.message`, described by `outputErrorMessage`, as an error
-  (`fatal: true`). The rule ID is the keyword URI and the source is
-  `json-schema`, as in the output. The tree isn't changed.
-- Syntax errors are the parser's to report. Values that couldn't be parsed
-  aren't evaluated, so they don't add errors of their own.
+- Each BASIC error is added with `file.message` as `fatal: true`,
+  described by `outputErrorMessage`, with the keyword URI as the rule ID
+  and `json-schema` as the source, as in the output. The tree isn't
+  changed.
+- Syntax errors are the parser's to report. Values that couldn't be
+  parsed aren't evaluated, so they add no errors of their own.
