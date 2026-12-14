@@ -4,7 +4,13 @@ import { codePointLengthIsWithin, instanceEqual, patternRegExp } from "../keywor
 import { jsInstance } from "./instance.js";
 import { conditionsOf, explainsFailure, readsMarks, subexpressions } from "./kernel.js";
 import { keywordEvaluate } from "./definitions.js";
-import { addDynamicAnchors, addReachable, dynamicAnchorIn, tooDeep, handleName, itemSequenceStates, multipleOf, selector, typeIndexes } from "./fast.js";
+import { handleName } from "./kernel-uris.js";
+import { tooDeep } from "./too-deep.js";
+import { typeIndexes } from "./type-indexes.js";
+import { multipleOf } from "./multiple-of.js";
+import { addDynamicAnchors, dynamicAnchorIn } from "./dynamic-scope.js";
+import { selector } from "./selector.js";
+import { addReachable, itemSequenceStates } from "./item-sequence.js";
 
 /**
  * @import { Data, Node } from "unist"

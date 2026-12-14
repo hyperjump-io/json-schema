@@ -124,7 +124,7 @@ A kernel's handles stay `string`s. A kernel is serialized and restored,
 and a restored one without a URI keeps relative handles. Optimizations
 name the copies they make with a space (`static-dynamic-scope.js`), so no copy can be a location, and
 a copy isn't an IRI-reference. A message names a handle with `handleName`
-(`src/kernel/fast.js`), which says one that isn't an IRI-reference as it
+(`src/kernel/kernel-uris.js`), which says one that isn't an IRI-reference as it
 is. A keyword's location isn't a handle: a copy keeps its keywords'
 locations, so an output's `absoluteKeywordLocation` is always an
 IRI-reference, and output formats give it to `relativeFileUrl` without a

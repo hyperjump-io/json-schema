@@ -1,5 +1,5 @@
 import { describe, test, expect } from "vitest";
-import { multipleOf } from "./fast.js";
+import { multipleOf } from "./multiple-of.js";
 
 describe("multipleOf", () => {
   test.for(/** @type [number, number, boolean][] */ ([

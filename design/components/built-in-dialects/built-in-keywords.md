@@ -24,7 +24,7 @@
   `contentSchema` only annotates if there's a `contentMediaType`. Content
   isn't decoded or validated.
 - `multipleOf` treats numbers as the decimals they're written as, and is
-  exact (`multipleOf` in `src/kernel/fast.js`). JSON numbers are
+  exact (`src/kernel/multiple-of.js`). JSON numbers are
   decimals that floating point can't always represent, so `0.3` divided by
   `0.1` is a little less than 3. Instead, both numbers are scaled by a
   power of ten to integers with as many decimal places as the divisor,

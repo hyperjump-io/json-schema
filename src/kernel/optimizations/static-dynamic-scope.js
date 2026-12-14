@@ -1,4 +1,4 @@
-import { addDynamicAnchors } from "../fast.js";
+import { addDynamicAnchors } from "../dynamic-scope.js";
 import { mapSubexpressions, subexpressions } from "../kernel.js";
 
 /**
