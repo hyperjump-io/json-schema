@@ -1,5 +1,5 @@
 import { describe, test, expect } from "vitest";
-import { hasInteger, intersectLimits, isWithinLimits, limitsExclude, limitsImply } from "./limits.js";
+import { hasMultiple, intersectLimits, isWithinLimits, limitsExclude, limitsImply } from "./limits.js";
 
 describe("intersectLimits", () => {
   test("the greater minimum and the lesser maximum", () => {
@@ -101,35 +101,54 @@ describe("isWithinLimits", () => {
   });
 });
 
-describe("hasInteger", () => {
-  test("limits around an integer", () => {
-    expect(hasInteger({ min: 1.2, max: 2.5 })).toBe(true);
-    expect(hasInteger({ min: 2, max: 2 })).toBe(true);
+describe("hasMultiple", () => {
+  test("an integer is a multiple of 1", () => {
+    expect(hasMultiple({ min: 1.2, max: 2.5 }, [1])).toBe(true);
+    expect(hasMultiple({ min: 2, max: 2 }, [1])).toBe(true);
+    expect(hasMultiple({ min: 1.2, max: 1.8 }, [1])).toBe(false);
+    expect(hasMultiple({ min: -1.8, max: -1.2 }, [1])).toBe(false);
   });
 
-  test("limits between two integers", () => {
-    expect(hasInteger({ min: 1.2, max: 1.8 })).toBe(false);
-    expect(hasInteger({ min: -1.8, max: -1.2 })).toBe(false);
+  test("exclusive limits at multiples", () => {
+    expect(hasMultiple({ min: 1, max: 2, exclusiveMin: true, exclusiveMax: true }, [1])).toBe(false);
+    expect(hasMultiple({ min: 1, max: 3, exclusiveMin: true, exclusiveMax: true }, [1])).toBe(true);
+    expect(hasMultiple({ min: 1, max: 2, exclusiveMin: true }, [1])).toBe(true);
+    expect(hasMultiple({ min: 1.5, max: 2, exclusiveMin: true, exclusiveMax: true }, [1])).toBe(false);
   });
 
-  test("exclusive limits at integers", () => {
-    expect(hasInteger({ min: 1, max: 2, exclusiveMin: true, exclusiveMax: true })).toBe(false);
-    expect(hasInteger({ min: 1, max: 3, exclusiveMin: true, exclusiveMax: true })).toBe(true);
-    expect(hasInteger({ min: 1, max: 2, exclusiveMin: true })).toBe(true);
-    expect(hasInteger({ min: 1.5, max: 2, exclusiveMin: true, exclusiveMax: true })).toBe(false);
+  test("a divisor", () => {
+    expect(hasMultiple({ min: 1, max: 4 }, [5])).toBe(false);
+    expect(hasMultiple({ min: 1, max: 5 }, [5])).toBe(true);
+    expect(hasMultiple({ min: -4, max: -1 }, [5])).toBe(false);
+    expect(hasMultiple({ min: -6, max: -1 }, [5])).toBe(true);
+  });
+
+  test("decimals floating point can't represent", () => {
+    expect(hasMultiple({ min: 0.25, max: 0.35 }, [0.1])).toBe(true);
+    expect(hasMultiple({ min: 0.31, max: 0.39 }, [0.1])).toBe(false);
+    expect(hasMultiple({ min: 0.3, max: 0.3 }, [0.1])).toBe(true);
+  });
+
+  test("a multiple of every divisor", () => {
+    expect(hasMultiple({ min: 1, max: 5 }, [2, 3])).toBe(false);
+    expect(hasMultiple({ min: 1, max: 6 }, [2, 3])).toBe(true);
+    expect(hasMultiple({ min: 1, max: 2.9 }, [1, 1.5])).toBe(false);
+    expect(hasMultiple({ min: 1, max: 3 }, [1, 1.5])).toBe(true);
   });
 
   test("a limit that's left out", () => {
-    expect(hasInteger({ min: 1.2 })).toBe(true);
-    expect(hasInteger({ max: 1.8 })).toBe(true);
-    expect(hasInteger({})).toBe(true);
+    expect(hasMultiple({ min: 1.2 }, [1])).toBe(true);
+    expect(hasMultiple({ max: 1.8 }, [5])).toBe(true);
+    expect(hasMultiple({}, [5])).toBe(true);
   });
 
   test("limits that don't overlap", () => {
-    expect(hasInteger({ min: 5, max: 4 })).toBe(false);
+    expect(hasMultiple({ min: 5, max: 4 }, [1])).toBe(false);
   });
 
-  test("limits past 2^53 are taken to have one", () => {
-    expect(hasInteger({ min: 2 ** 60, max: 2 ** 60, exclusiveMin: true })).toBe(true);
+  test("limits past 2^53", () => {
+    expect(hasMultiple({ min: 2 ** 60, max: 2 ** 60, exclusiveMin: true }, [1])).toBe(false);
+    expect(hasMultiple({ min: 2 ** 60, max: 2 ** 61 }, [1])).toBe(true);
+    expect(hasMultiple({ min: 1e300, max: 1e300 }, [7])).toBe(false);
   });
 });

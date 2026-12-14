@@ -21,8 +21,8 @@ knows nothing about documents.
   an operation with both, like `minimum` and `maximum` in one `range`.
 - **Values are checked against operations**, for `equals` and
   `oneOfValues`, where an operation needs no schema: types, other values,
-  limits, and an object's properties. So `enum: ["a", "b"]` implies
-  `type: "string"` and `maxLength: 1`.
+  limits, `multipleOf`, and an object's properties. So `enum: ["a", "b"]`
+  implies `type: "string"` and `maxLength: 1`.
 - **What depends on more than the instance doesn't imply itself**: an
   `unevaluated` selector, `dynamicApply`, and `opaque`. The same
   expression in two places can have different results.
@@ -49,10 +49,15 @@ what implies a `not`.
 - **A side's own limits count**, so `minimum: 5` with `maximum: 4` and a
   `type` excludes everything. `excludes(a, pass)` is "nothing passes
   `a`".
-- **`integer` needs an integer within the limits.** When either side
-  requires an integer, every `range` on both sides together has to allow
-  one, so `type: "integer"` with `maximum: 2.5` excludes `minimum: 2.2`.
-  Past 2^53, where adding 1 isn't exact, the limits are taken to allow one.
+- **`multipleOf` and `integer` need a multiple within the limits.** A
+  number both sides allow is a multiple of every `multipleOf` divisor on
+  either side, and of 1 if either requires an integer, so it's a multiple
+  of their least common multiple. Every `range` on both sides together has
+  to allow one. So `type: "integer"` with `maximum: 2.5` excludes
+  `minimum: 2.2`, and `multipleOf: 5` with `minimum: 1` excludes
+  `maximum: 4`. It's worked out with the decimals' digits, like
+  `multipleOf` itself, so it's exact. Two divisors alone never exclude
+  each other, because 0 is a multiple of both.
 - **A property decides if one side requires it**, so schemas with
   different `const`s for a required property exclude each other, which is
   the tag `dispatch` finds. `propertyEquals` is read as requiring the
@@ -179,7 +184,7 @@ there, and it might be known from somewhere else.
 ## Open questions and limitations
 
 - **`excludes` doesn't know** `hasProperty` against an `eachProperty` that
-  rejects the name, a pattern against a value's string, or `multipleOf`.
+  rejects the name, or a pattern against a value's string.
 
 - **The dynamic scope.** A schema that both expressions apply is taken to
   have the same result in both. One that reads the dynamic scope could be

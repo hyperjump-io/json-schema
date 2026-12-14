@@ -1,7 +1,8 @@
 import { codePointLength, instanceEqual } from "../keywords/utilities.js";
 import { jsInstance } from "./instance.js";
 import { domains, subexpressions } from "./kernel.js";
-import { hasInteger, intersectLimits, isWithinLimits, limitsExclude, limitsImply } from "./limits.js";
+import { hasMultiple, intersectLimits, isWithinLimits, limitsExclude, limitsImply } from "./limits.js";
+import { multipleOf } from "./multiple-of.js";
 
 /**
  * @import { Json } from "@hyperjump/browser"
@@ -58,8 +59,8 @@ export const implies = (schemas) => relations(schemas).implies;
  * - One of them can't pass the type (`typeIs`, `equals`, `oneOfValues`,
  *   `fail`)
  * - Their limits for the type don't overlap, or one side's own don't
- * - For numbers, one of them requires an integer, and their limits
- *   together allow none
+ * - For numbers, their limits together allow no multiple of every
+ *   `multipleOf` divisor, and no integer if one of them requires one
  * - Every value of the type one allows fails an operation of the other
  * - One is `not` of something the other implies for the type
  * - For objects, they have expressions for the same property that exclude
@@ -469,18 +470,22 @@ const relations = (schemas) => {
       return true;
     }
 
-    // An integer, which every limit for numbers on both sides together
-    // has to allow
-    if (type === "number" && both.some(requiresInteger)) {
-      /** @type RangeLimits */
-      let limits = {};
-      for (const part of both) {
-        if (part.op === "range") {
-          limits = intersectLimits(limits, part);
+    // A multiple of every divisor on both sides, and an integer if one is
+    // required, which every limit for numbers on both sides together has
+    // to allow
+    if (type === "number") {
+      const divisors = both.flatMap((part) => part.op === "multipleOf" ? [part.divisor] : requiresInteger(part) ? [1] : []);
+      if (divisors.length > 0) {
+        /** @type RangeLimits */
+        let limits = {};
+        for (const part of both) {
+          if (part.op === "range") {
+            limits = intersectLimits(limits, part);
+          }
         }
-      }
-      if (!hasInteger(limits)) {
-        return true;
+        if (!hasMultiple(limits, divisors)) {
+          return true;
+        }
       }
     }
 
@@ -913,6 +918,8 @@ const valuePasses = (value, expression) => {
     }
     case "range":
       return isWithinLimits(/** @type number */ (value), expression);
+    case "multipleOf":
+      return multipleOf(expression.divisor)(/** @type number */ (value));
     case "stringLength":
       return isWithinLimits(codePointLength(/** @type string */ (value)), expression);
     case "itemCount":

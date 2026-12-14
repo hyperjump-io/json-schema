@@ -1,3 +1,5 @@
+import { decimal } from "./multiple-of.js";
+
 /**
  * What the optimizer and `implies` know about the limits of `range`,
  * `stringLength`, `itemCount`, and `propertyCount`. A count's limits are
@@ -67,18 +69,32 @@ export const isWithinLimits = (number, { min, max, exclusiveMin, exclusiveMax })
 };
 
 /**
- * Whether an integer is allowed by the limits. Past 2^53, where every
- * number is an integer but adding 1 isn't exact, it's taken to be.
+ * Whether the limits allow a multiple of every one of `divisors`, as the
+ * decimals they're written as, like `multipleOf`. An integer is a multiple
+ * of 1. Every multiple of them is a multiple of their least common
+ * multiple, so it's whether the limits allow one of those. It's worked out
+ * with the decimals' digits, so it's exact.
  *
- * @type (limits: RangeLimits) => boolean
+ * @type (limits: RangeLimits, divisors: number[]) => boolean
  */
-export const hasInteger = (limits) => {
+export const hasMultiple = (limits, divisors) => {
   const { min, max } = limits;
-  if (min === undefined || max === undefined || Math.abs(min) > Number.MAX_SAFE_INTEGER || Math.abs(max) > Number.MAX_SAFE_INTEGER) {
+  if (min === undefined || max === undefined) {
     return true;
   }
-  const least = limits.exclusiveMin ? Math.floor(min) + 1 : Math.ceil(min);
-  return isWithinLimits(least, limits);
+
+  // Every number as an integer, scaled by the same power of ten
+  const decimals = [min, max, ...divisors].map(signedDecimal);
+  const exponent = Math.min(...decimals.map(([, exponent]) => exponent));
+  const [low, high, ...scaledDivisors] = decimals.map(([digits, numberExponent]) => digits * 10n ** BigInt(numberExponent - exponent));
+  const step = scaledDivisors.reduce(leastCommonMultiple);
+
+  // The least multiple the minimum allows
+  let least = floorDivide(low, step) * step;
+  if (least < low || (least === low && limits.exclusiveMin)) {
+    least += step;
+  }
+  return least < high || (least === high && !limits.exclusiveMax);
 };
 
 /**
@@ -95,6 +111,24 @@ const compareLimit = (a, aExclusive, b, bExclusive, direction) => {
     return (a - b) * direction;
   }
   return Number(!!aExclusive) - Number(!!bExclusive);
+};
+
+/** @type (number: number) => [bigint, number] */
+const signedDecimal = (number) => {
+  const [digits, exponent] = decimal(number);
+  return [number < 0 ? -digits : digits, exponent];
+};
+
+/** @type (a: bigint, b: bigint) => bigint */
+const leastCommonMultiple = (a, b) => a / greatestCommonDivisor(a, b) * b;
+
+/** @type (a: bigint, b: bigint) => bigint */
+const greatestCommonDivisor = (a, b) => b === 0n ? a : greatestCommonDivisor(b, a % b);
+
+/** @type (a: bigint, b: bigint) => bigint */
+const floorDivide = (a, b) => {
+  const quotient = a / b;
+  return quotient * b > a ? quotient - 1n : quotient;
 };
 
 /** @type (a: RangeLimits, b: RangeLimits) => boolean */

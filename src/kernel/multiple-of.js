@@ -50,7 +50,7 @@ const decimalIsMultipleOf = (value, divisor) => {
  *
  * @type (number: number) => [bigint, number]
  */
-const decimal = (number) => {
+export const decimal = (number) => {
   const [mantissa, exponent = "0"] = String(Math.abs(number)).split("e");
   const [whole, fraction = ""] = mantissa.split(".");
   return [BigInt(whole + fraction), Number(exponent) - fraction.length];

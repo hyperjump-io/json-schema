@@ -87,6 +87,9 @@ describe("implies", () => {
     expect(none({ op: "equals", value: 3 }, { op: "range", max: 4 })).to.equal(true);
     expect(none({ op: "equals", value: 5 }, { op: "range", max: 4 })).to.equal(false);
     expect(none({ op: "equals", value: "a" }, { op: "range", max: 4 })).to.equal(true);
+    expect(none({ op: "oneOfValues", values: [0.3, 0.6] }, { op: "multipleOf", divisor: 0.1 })).to.equal(true);
+    expect(none({ op: "equals", value: 2 }, { op: "multipleOf", divisor: 2 })).to.equal(true);
+    expect(none({ op: "equals", value: 3 }, { op: "multipleOf", divisor: 2 })).to.equal(false);
     expect(none({ op: "equals", value: "😀" }, { op: "stringLength", max: 1 })).to.equal(true);
     expect(none({ op: "equals", value: [1, 2] }, { op: "itemCount", max: 1 })).to.equal(false);
     expect(none({ op: "equals", value: { a: 1 } }, { op: "hasProperty", name: "a" })).to.equal(true);
@@ -98,7 +101,6 @@ describe("implies", () => {
 
   test("a value isn't known to pass what can't be checked without a schema", () => {
     expect(none({ op: "equals", value: "a" }, { op: "matches", pattern: "a" })).to.equal(false);
-    expect(none({ op: "equals", value: 2 }, { op: "multipleOf", divisor: 2 })).to.equal(false);
     expect(none({ op: "equals", value: 2 }, { op: "matches", pattern: "a" })).to.equal(true);
   });
 
@@ -295,6 +297,20 @@ describe("excludes", () => {
     expectExcludes(all(isNumber, { op: "range", min: 1.2 }), { op: "range", max: 1.8 }, false);
     expectExcludes(all({ op: "typeIs", types: ["integer", "string"] }, { op: "range", min: 1.2, max: 1.8 }), isString, false);
     expectExcludes(all({ op: "typeIs", types: ["integer", "number"] }, { op: "range", min: 1.2, max: 1.8 }), { op: "pass" }, false);
+  });
+
+  test("multipleOf", () => {
+    const multipleOf = (/** @type number */ divisor) => /** @type Expression */ ({ op: "multipleOf", divisor });
+    expectExcludes({ op: "equals", value: 3 }, multipleOf(2), true);
+    expectExcludes({ op: "oneOfValues", values: [3, "a"] }, all(isNumber, multipleOf(2)), true);
+    expectExcludes({ op: "equals", value: 0.3 }, multipleOf(0.1), false);
+    expectExcludes(all(isNumber, multipleOf(5), { op: "range", min: 1 }), { op: "range", max: 4 }, true);
+    expectExcludes(all(isNumber, multipleOf(5), { op: "range", min: 1 }), { op: "range", max: 5 }, false);
+    expectExcludes(all(multipleOf(5), { op: "range", min: 1 }), { op: "range", max: 4 }, false);
+    expectExcludes(all(isNumber, multipleOf(2)), multipleOf(3), false);
+    expectExcludes(all(isNumber, multipleOf(2), { op: "range", min: 1, max: 5 }), multipleOf(3), true);
+    expectExcludes(all(isInteger, { op: "range", min: 1, max: 2.9 }), multipleOf(1.5), true);
+    expectExcludes(all(isInteger, { op: "range", min: 1, max: 3 }), multipleOf(1.5), false);
   });
 
   test("limits of one side that don't overlap", () => {
