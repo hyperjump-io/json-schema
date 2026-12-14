@@ -35,9 +35,7 @@ document finds something. They see what's in registries and what
   is two documents (an entry's `origin` maps the registry's copy to its
   file), which is why the rule was wanted. The message gives the
   identifier as an absolute URI, never `file:`, so it doesn't reveal
-  paths. Rejected: only `file:` references, which misses URLs and
-  embedded resources. Rejected: the identifier relative to the
-  referencing schema, shorter but harder to read when bases differ.
+  paths.
 - Schemas aren't trusted, but plugins are. A plugin could make its own
   unrestricted config, and nothing can stop code set on that. The
   restriction keeps a schema from making rules retrieve what it names.

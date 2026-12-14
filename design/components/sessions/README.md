@@ -8,12 +8,7 @@ config is long-lived, and anything that depends on registries, including
 every resolved document, belongs to a session and goes away with it.
 
 - A session is a `Hyperjump` with nothing added, so browser's functions
-  take it, and it's traced and closed like any other. Rejected: a
-  subclass (see
-  [JSON Schema as a media type](../api/json-schema-media-type.md)), and a
-  plain value, `{ hyperjump, jsonSchema, fetch, state, contextUrl,
-  config }`, that copies some of a `Hyperjump`'s members and reaches the
-  rest through `hyperjump`.
+  take it, and it's traced and closed like any other.
 - There's no default session. Browsing needs one, because a node needs
   one to follow references.
 - A compiled kernel is self-contained, so it doesn't need its session

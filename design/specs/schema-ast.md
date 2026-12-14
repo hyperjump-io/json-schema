@@ -13,9 +13,6 @@ rules it doesn't state.
   - An object (`$ref` in draft-04 through draft-07) isn't a keyword, so it
     never has a keyword location, and a JSON Pointer can't go into it (see
     [Schema validation](../components/schema-validation.md)).
-  - Rejected: a keyword's reference as a `json` node with an `href`.
-    Browser didn't know it was a reference, so whatever walked a schema
-    found references itself and followed them one at a time.
   - Rejected: a `reference` type of this package's own, as an annotation
     on the node it's written as. Browser makes one reference node for
     every media type, so `browse`, the walks, and unist tooling find all
@@ -55,12 +52,6 @@ rules it doesn't state.
   compiling (see [Compile and evaluate](../components/kernel/README.md))
   and bundling (see [Bundling](../components/bundling.md)). An identical
   resource (same dialect, same JSON) can be in more than one document.
-  - Rejected: a check when a document is added to a session (see
-    [Same input, same result](../principles/same-input-same-result.md)).
-    It also didn't make a compiled schema consistent: a
-    document's identical copy of a resource, reached first, had its
-    references followed from that document, and the other document's
-    were never loaded to be compared.
 - What finds a schema keeps the resource it found it in, for what a
   resource has beyond its values, like its dynamic anchors. A node's
   resource isn't looked up from the node.

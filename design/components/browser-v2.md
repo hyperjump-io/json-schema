@@ -7,9 +7,7 @@ says. How browser works, and why, is in its
 - Browser is a peer dependency. Users make sessions, cache stores, and
   traces with their own import of it, and browser keeps response metadata
   in a module `WeakMap`, so two copies would lose redirects without an
-  error. As a peer, a version conflict is an install error. Rejected:
-  exporting what users need from browser here too, which makes it this
-  package's API and still leaves two copies when a user imports browser.
+  error. As a peer, a version conflict is an install error.
 - A document is kept under the URL its response came from, so a
   retrieved schema's `$id` doesn't answer for another URL.
 - A schema document's `anchors` map names to JSON Pointers per resource,

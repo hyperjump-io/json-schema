@@ -3,8 +3,7 @@
 What a bundle is and its options are in `src/operations/bundle.d.ts`.
 
 - Everything is retrieved first (documents and their dialects), then the
-  bundle is made without retrieving. Rejected: retrieving dialects as
-  each document is embedded.
+  bundle is made without retrieving.
 - References are found by reading each whole document as written, so
   unused definitions are bundled. Bundling what compiling loaded would
   follow any keyword, but misses unused definitions, which is what a
@@ -36,9 +35,7 @@ What a bundle is and its options are in `src/operations/bundle.d.ts`.
     `embedded-dialect-change` warns. 2020-12 and later, and custom
     dialects, allow anything.
   - The restricting dialects are the bundler's own list of URIs, as they
-    are `misplaced-dialect`'s. Rejected: finding draft-04–07 by
-    draft-07's `$id` keyword, which `misplaced-dialect` didn't, and a
-    shared table, which is two lists of three URIs.
+    are `misplaced-dialect`'s.
 - A bundle of files is identified by `id`, because a schema can't be
   identified by a `file:` URI (see
   [Schema validation](schema-validation.md)). Embedded files stay

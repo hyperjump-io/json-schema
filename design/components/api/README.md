@@ -32,11 +32,3 @@ Known limitations:
   would add every method to every instance), and features share state, so
   they depend on each other, like two that both wrap `get` (see
   [Nothing has to happen in a particular order](../../principles/any-order.md)).
-- A default instance from each dialect's entry point
-  (`import { validate } from "@hyperjump/json-schema/v1"`). It's shared
-  mutable state: two libraries using it would see each other's
-  definitions and registries (see
-  [No global state](../../principles/no-global-state.md)). The simple path
-  costs one more line instead.
-- Keeping the methods as shortcuts. Every operation would have two
-  spellings, and the class would import every operation.

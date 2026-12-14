@@ -4,11 +4,6 @@ A session is a plain `Hyperjump` and the long-lived value is a
 `HyperjumpConfig`: the definitions are on the JSON Schema media type
 plugin, and registries are browser's.
 
-Rejected: a `JsonSchema` concept with its own config type and a
-`JsonSchemaHyperjump` subclass. Its `jsonSchema` property and a `fetch`
-that answered from the registries were all it added, and retrieving a
-schema needed that class. Any `Hyperjump` with the plugin can.
-
 ## Making a config
 
 - `jsonSchemaConfig` adds no stack (see
@@ -18,11 +13,7 @@ schema needed that class. Any `Hyperjump` with the plugin can.
   mention them (see
   [The simple path needs nothing extra](../../principles/simple-path.md)
   and [Nothing has to happen in a particular order](../../principles/any-order.md)).
-- It's named for what it returns, like `validator`. Rejected:
-  `configureJsonSchema`, which sounds like an action.
-- Rejected: exporting `jsonSchemaMediaTypes` for an application with a
-  browser config. It writes `jsonSchemaConfig({ ...browserConfig,
-  dialects })`, so there's one way to make a config.
+- It's named for what it returns, like `validator`.
 
 ## Definitions on the plugin
 
@@ -32,9 +23,7 @@ schema needed that class. Any `Hyperjump` with the plugin can.
 - Code finds the definitions with `definitionsOf(config)`, so a plugin's
   `parse` only needs the session for what browser gives it: retrieving a
   meta-schema, and `session.state`.
-- Operations take the config and make a session for each call. Rejected:
-  operations taking only a session, which makes session lifetime every
-  user's problem, even for one validation (see
+- Operations take the config and make a session for each call (see
   [Validation API](../validation-api/README.md)).
 
 ### Sharing the HTTP cache
@@ -63,8 +52,6 @@ Rejected:
 - `jsonSchemaMediaTypes` returning a stack with the plugins. A media type
   plugin doesn't decide how things are retrieved, and two would each
   bring one.
-- A function that makes the whole config with the stack. A plain object
-  holds a configuration already.
 
 ## A registry in browser, identification here
 
@@ -77,9 +64,7 @@ resolving an entry once for every session, explaining a miss, and keeping
 an entry's `origin`.
 
 - A redirect to a registered URL is retrieved: the registry only answers
-  what the session asks for. Rejected: answering a redirect's URL, which
-  would make an entry that's a redirect an alias. It can be added if
-  something needs it.
+  what the session asks for.
 
 ### Explaining a miss
 
@@ -93,24 +78,13 @@ dialect or can't be identified, and nothing is retrieved.
 
 Rejected:
 
-- Browser identifying entries, with a plugin hook
-  (`identify(text, registryDialects)`) and the loop over entries waiting
-  for another entry's dialect. It puts JSON Schema's dependencies between
-  documents in browser (see
-  [Browser stays generic](../../principles/browser-stays-generic.md)).
 - A registry that's a layer on the stack. What a layer answers has to be
   allowed, so every registered URL would be, a schema added to a session
   later couldn't be, and every session would parse the registry again.
   An application's own layer can answer the documents it has.
-- A registry that's a value of entries by URL, which browser only looks
-  up. Every session would need its registry identified first
-  (`toBrowserRegistry(config, schemaRegistry)`). A `SchemaRegistry` works
-  with any config as it is.
 - The session's `fetch` throwing an `AggregateError` of a failed
   retrieval and the registry's unidentified entries. It can't know which
   was asked for, so even a typo in a `$ref` gets the registry's message.
-- `registry.explainMiss(url)`, for browser to add to a failed retrieval's
-  error. `get` throwing does it already.
 - Catching retrieval errors in `get` and the operations. It misses a
   user's own retrieval and explains every miss.
 
@@ -123,7 +97,5 @@ used is gone by then (see
 ## Names and media types
 
 - JSON-or-schema reads JSON that isn't a schema too, so browser's JSON
-  plugin isn't needed. Rejected: JRef in `jsonSchemaMediaTypes`. A schema
-  doesn't need it.
-- A lint session is `file.data.jsonSchemaSession`. Rejected:
-  `file.data.session`, which could be another unified plugin's.
+  plugin isn't needed.
+- A lint session is `file.data.jsonSchemaSession`.

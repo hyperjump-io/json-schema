@@ -30,18 +30,6 @@ what it finds. Linting doesn't.
 
 Rejected:
 
-- A `referencedSchema(session, uri, embedded)` for linting. It rewrote
-  how browser follows a reference, because browser couldn't follow one
-  from a document it didn't retrieve, and a reference in another document
-  found what the linted tree embeds.
-- A target made from a node. Reading a schema through targets gives each
-  one as a target.
-- A `followedSchema(session, uri, from)` for compiling: two lookups for
-  what `browse` had when it found the node, and compiling kept its own
-  record of which document each schema came from. A target has both.
-- This package keeping a lookup of the document a node is in. The
-  session kept every resource by URI for it and walked a location's
-  pointer in each resource with the URI.
 - `browse` returning a node, plus `documentOf(session, node)`. Every
   caller that wanted a document looked it up from the root, and the
   lookup could fail. A target has its document.

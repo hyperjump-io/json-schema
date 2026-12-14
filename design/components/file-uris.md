@@ -14,7 +14,7 @@ errors do the same (see its
   deviation as it can be.
 - An identifier, reference, or `$schema` written as a `file:` URI is an
   error (see [Schema validation](schema-validation.md)), quoted as
-  written. Rejected: quoting it relative to the working directory.
+  written.
 - URIs that usually aren't files, like a dialect's or a handle, still go
   through `relativeFileUrl`, so one that is can't leak.
 - A problem whose message is a thrown error's gets that error's cause as

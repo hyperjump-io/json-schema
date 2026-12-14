@@ -30,17 +30,8 @@ arbitrary code) can't be traded away for speed.
        reference nothing applies. Rejected: returning without waiting.
        Browse takes no `signal`, so what it retrieves would outlive it
        and show in its traces.
-   - Rejected: `jrefVisit` to find every schema, then lowering. A visitor
-     gets a schema before its references are followed, and values were
-     read twice.
-   - Rejected: making a target for each subschema from its node.
-   - Rejected: lowering what it can, retrieving what's missing, and
-     repeating. Schemas with references were lowered twice with a
-     placeholder, and compiling had to track much more.
    - Rejected: finding references by keyword shapes when a schema is
      found. Fastest measured, but each value was read twice.
-   - Rejected: lowering each schema as soon as it's found and assembling
-     afterwards. Promises for every schema made compiling slower.
    - A resource reached in two documents has to be identical in both, or
      it's a `duplicate-id` problem, because a handle names one schema.
      Schemas are queued by node, so both copies' references are followed

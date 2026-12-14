@@ -7,10 +7,6 @@
   `tsconfig.json` (FLAG).
 - `instrumented.js` evaluates everything else: plugins, annotating, and
   ASTs.
-  - Rejected: a second copy of `instrumented.js` for ASTs
-    (`./instrumented.js?ast`) instead of an `InstanceOps` class each. It
-    did about as well, but needs a module specifier with a query, which
-    not every tool supports.
   - `has` is true for a property whose value couldn't be parsed, so the
     syntax error is the only error for it.
   - An AST's `entries` and `keys` are arrays, not generators (4–21%

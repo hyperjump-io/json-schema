@@ -84,8 +84,6 @@ written. Custom keywords are part of the type.
 - **Choosing a registry schema's type by its `$schema`.** It needs a
   global map of dialect URIs to types, and a v1 schema with a custom
   keyword would be an error unless the map knew it.
-- **A type argument on each `with`.** `satisfies` does that, and a
-  registry usually holds one dialect.
 - **A hand-written schema type per dialect.** Custom keywords couldn't
   be added, and nothing checked it against the keywords.
 

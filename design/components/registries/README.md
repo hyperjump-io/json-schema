@@ -23,8 +23,6 @@
   canonical URI.
 - A schema is kept as JSON text (see
   [Values don't change](../../principles/values-dont-change.md)).
-  Rejected: `structuredClone`, which copies a value only to stringify it
-  later.
 - A schema added as a value has no positions: its text is the registry's,
   so a line and column wouldn't be anywhere its author could find. It's
   resolved from `JSON.parse` and `fromJs` instead of browser's parser,
@@ -38,8 +36,6 @@
     and [No global state](../../principles/no-global-state.md)).
   - Rejected: resolving a value again from its text when it has a
     problem. The positions would be in text its author never saw.
-- Rejected: allowing a `file:` `retrievalUri` because the code calling
-  `with` is trusted.
 - A schema found by its `$id` from a registry and by its path from
   browser is two documents, and `origin` maps the copy to its file.
   One document for both would need browser to know about registries (see
@@ -54,8 +50,6 @@
   - Rejected: lists of registries (`addRegistry`, `removeRegistry`, a
     `registries` option). Two schemas identified by the same URI are an
     error, so a list is one registry split up.
-- Rejected: iteration without `concat`, and `concat` without iteration,
-  which leaves no way to list a registry.
 - Two entries found by the same URI are an error when it's looked up, not
   when they're added. A registry can't check that itself, because
   identity depends on the dialect, and it lets a language server have two

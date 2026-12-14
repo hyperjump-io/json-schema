@@ -25,8 +25,6 @@ Rejected:
   documents schemas, or instance files would be read as schemas, so it
   only helped documents that were schemas already. A key is the user
   naming those documents.
-- `defaultDialectUri` taking URL prefixes or a function too. Two options
-  for one thing.
 - Globs as keys. A library that runs in browsers can't match them without
   a dependency.
 - A document being a schema because it's used as one (by `compile` or a

@@ -10,10 +10,7 @@ supports, user-defined keywords included.
 - The resolver is a plain function, and `jsonSchemaResolve` is a unified
   plugin over it, so code that only loads schemas loads neither `unified`
   nor `vfile` (see [Bundle size](../benchmarks/bundle-size.md)).
-  Keywords report with `context.message` for the same reason. Rejected:
-  the resolver as the plugin's transformer, reporting on a `VFile`. It
-  rolled back messages while trying a shape's alternatives, and
-  `resolveSchemaText` needed a fake processor.
+  Keywords report with `context.message` for the same reason.
 - Its one `await` is `getDialect`. Rejected: resolving in rounds, like
   compiling (see [Compile and evaluate](kernel/README.md)), to take
   dialects instead of the session. A dialect decides which properties are

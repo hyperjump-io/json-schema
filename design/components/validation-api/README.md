@@ -46,13 +46,9 @@ The operations are functions that take a config (see
   (`check.json(text)`), which leaves one-off calls without them. Splitting
   saves little in a bundle, because the JSON parser is loaded for schemas
   anyway.
-- Output formats registered by name on the config. Every registered
-  format stays in a bundle, and a custom one needs declaration merging
-  for its type.
 - For a value schema without `$id`: a counter
   (`urn:hyperjump:anonymous-1`), which repeats between processes; one
-  fixed URN, which can't tell schemas apart; requiring `$id`, which
-  lengthens the simple path.
+  fixed URN, which can't tell schemas apart.
 - For a value whose `$id` a registry has: allowing identical ones, as a
   session does (see [Schema AST](../../specs/schema-ast.md)), or the value
   replacing the registry's schema, the override the session rule
@@ -62,9 +58,6 @@ The operations are functions that take a config (see
   [Registries](../registries/README.md)), or by JSON text, a stringify
   per call. Any cache would also need keying by registry, because
   references can find different schemas in another.
-- `compile`, `bundle`, and `lint` as session methods too. There's one way
-  to do each operation, and a session is a value, with functions of it
-  (`browse`, `getDialect`, `annotation`).
 
 ## Contents
 

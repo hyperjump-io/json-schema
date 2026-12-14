@@ -5,17 +5,6 @@
   keyword replaced through the options stays replaced in any order.
 - Each dialect imports every definition it uses and names its own formats
   (see [Each definition reads on its own](../../principles/read-on-its-own.md)).
-- Rejected: presets like `addV1(config)`, or a preset value
-  (`{ dialect, keywords, formats }`), with a list of the definitions a
-  dialect uses. Dialects carry their definitions, so there are no setup
-  functions (see [Dialects](../dialects/README.md#the-options)). Unified
-  pipelines don't need them either: a plugin's `this` is the processor,
-  and a pipeline that needs dialects gets a session whose config has
-  them.
-- Rejected: v1 in every config, so keyword schemas could be written in
-  v1.
-- Rejected: adding v1's unfinished proposals with `extendDialect` as a
-  reminder.
 - The built-in dialects, their definitions, and `liteFormats` and
   `fullFormats` are frozen (`deepFreeze`) and typed readonly. Every config
   in a process shares them, so a change would reach other modules'

@@ -32,13 +32,10 @@
   names differ): cheaper, but assumes a map's entries are independent,
   and still needs `required` by URI. Rejected: not combining a keyword in
   both, which drops `nodeReader` and `Reader` but loses those findings.
-  Rejected: lowering only the combined keyword, still a value outside a
-  document. Rejected: putting the merged schema in a document, which
+  Rejected: putting the merged schema in a document, which
   rebuilds `nodeReader`.
 - Rules find nodes with `unist-util-visit`, because a node's type says
-  what it is. Rejected: browser's `jrefFindAll`, which is for following
-  references from a target, needs a session, and waits; a rule has the
-  tree, and `document.found`.
+  what it is.
 - A rule that looks up a schema by location builds the map from its tree,
   which matches `document.schemas`. Rejected: `document.schemaNodes`,
   which includes reached documents, so a boolean there would be
@@ -99,8 +96,3 @@
 - Rejected: `invalid-default-or-example` reporting a value when any
   schema that applies it rejects it. It fired on shared definitions and
   base schemas, which have a value for themselves.
-- Rejected: a `const-and-enum` rule. `enum` next to `const` is a keyword
-  like any other, so `keyword-implied-by-const-or-enum` and
-  `const-or-enum-value-rejected` cover it.
-- Rejected: an `empty-enum` and an `empty-type` rule, one per keyword.
-  `keyword-allows-nothing` reports any keyword nothing is valid against.

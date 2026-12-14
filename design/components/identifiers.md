@@ -45,10 +45,6 @@ package's identifiers, the URL becomes an `Id` (`urlToIri`, then `toId`):
 in a session's `fetch`, to look in the registries, and to find a node's
 resource.
 
-- Rejected: overriding `browse` to work out the `Id` first. The URI was
-  checked twice, and the override stood between the session and
-  everything it found.
-
 ## `setBaseUri` takes a reference
 
 A resolve hook gives `setBaseUri` the reference as written, and the

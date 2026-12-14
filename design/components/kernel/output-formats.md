@@ -19,10 +19,7 @@
   nothing is allocated until something fails, and a passing one cuts the
   list back, only when it's longer: setting an array's length is slow
   even when it doesn't change. BASIC's plugin costs about the same as
-  hooks that do nothing. Rejected: writing out the check that cuts the
-  list back instead of calling a method. It saved 3–5% on
-  `tsconfig.json` and 0–2% on OpenAPI, not worth repeating in four
-  places.
+  hooks that do nothing.
 - Errors are created when a keyword fails, even though most are dropped
   when their branch passes. Rejected: creating only the ones that are
   kept. An error is a small object now that locations are cheap to read,
