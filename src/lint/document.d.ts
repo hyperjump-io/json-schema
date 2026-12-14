@@ -14,16 +14,16 @@ export type LintDocument = {
   tree: JsonSchemaDocumentNode;
 
   /**
-   * What every object schema in the document lowers to
-   * (`design/specs/kernel/lowering-for-lint.md`), without compiling or
-   * retrieving anything, in document order. A subschema is `apply` of its
+   * What every object schema in the document lowers to, without compiling
+   * or retrieving anything, in document order. A subschema is `apply` of its
    * location, and a reference is `apply` of the URI it resolves to. The
    * dynamic anchors of a resource in the document are known, so a dynamic
    * reference into one that isn't lowers to `dynamicApply`. A keyword whose
    * value doesn't fit its shape, or that can't be lowered, has no group, and
    * neither does one that reads a sibling like that, or one without `lower`,
-   * like `$defs`. A schema whose dialect
-   * isn't known isn't included.
+   * like `$defs`. A schema whose dialect isn't known isn't included.
+   *
+   * @see https://github.com/hyperjump-io/json-schema/blob/main/design/specs/kernel/lowering-for-lint.md
    */
   schemas: LintSchemas;
 
