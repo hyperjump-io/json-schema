@@ -49,6 +49,10 @@ what implies a `not`.
 - **A side's own limits count**, so `minimum: 5` with `maximum: 4` and a
   `type` excludes everything. `excludes(a, pass)` is "nothing passes
   `a`".
+- **`integer` needs an integer within the limits.** When either side
+  requires an integer, every `range` on both sides together has to allow
+  one, so `type: "integer"` with `maximum: 2.5` excludes `minimum: 2.2`.
+  Past 2^53, where adding 1 isn't exact, the limits are taken to allow one.
 - **A property decides if one side requires it**, so schemas with
   different `const`s for a required property exclude each other, which is
   the tag `dispatch` finds. `propertyEquals` is read as requiring the
@@ -175,8 +179,7 @@ there, and it might be known from somewhere else.
 ## Open questions and limitations
 
 - **`excludes` doesn't know** `hasProperty` against an `eachProperty` that
-  rejects the name, a pattern against a value's string, `integer` against
-  a `range` with no integer in it, or `multipleOf`.
+  rejects the name, a pattern against a value's string, or `multipleOf`.
 
 - **The dynamic scope.** A schema that both expressions apply is taken to
   have the same result in both. One that reads the dynamic scope could be

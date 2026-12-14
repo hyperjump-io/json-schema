@@ -67,6 +67,21 @@ export const isWithinLimits = (number, { min, max, exclusiveMin, exclusiveMax })
 };
 
 /**
+ * Whether an integer is allowed by the limits. Past 2^53, where every
+ * number is an integer but adding 1 isn't exact, it's taken to be.
+ *
+ * @type (limits: RangeLimits) => boolean
+ */
+export const hasInteger = (limits) => {
+  const { min, max } = limits;
+  if (min === undefined || max === undefined || Math.abs(min) > Number.MAX_SAFE_INTEGER || Math.abs(max) > Number.MAX_SAFE_INTEGER) {
+    return true;
+  }
+  const least = limits.exclusiveMin ? Math.floor(min) + 1 : Math.ceil(min);
+  return isWithinLimits(least, limits);
+};
+
+/**
  * Which of two minimums (`direction` 1) or two maximums (-1) allows less:
  * positive if the first does, negative if the second does, and 0 if
  * they're the same. At the same value, an exclusive limit allows less.

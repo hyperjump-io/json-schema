@@ -1,5 +1,5 @@
 import { describe, test, expect } from "vitest";
-import { intersectLimits, isWithinLimits, limitsExclude, limitsImply } from "./limits.js";
+import { hasInteger, intersectLimits, isWithinLimits, limitsExclude, limitsImply } from "./limits.js";
 
 describe("intersectLimits", () => {
   test("the greater minimum and the lesser maximum", () => {
@@ -98,5 +98,38 @@ describe("isWithinLimits", () => {
 
   test("no limits", () => {
     expect(isWithinLimits(-100, {})).toBe(true);
+  });
+});
+
+describe("hasInteger", () => {
+  test("limits around an integer", () => {
+    expect(hasInteger({ min: 1.2, max: 2.5 })).toBe(true);
+    expect(hasInteger({ min: 2, max: 2 })).toBe(true);
+  });
+
+  test("limits between two integers", () => {
+    expect(hasInteger({ min: 1.2, max: 1.8 })).toBe(false);
+    expect(hasInteger({ min: -1.8, max: -1.2 })).toBe(false);
+  });
+
+  test("exclusive limits at integers", () => {
+    expect(hasInteger({ min: 1, max: 2, exclusiveMin: true, exclusiveMax: true })).toBe(false);
+    expect(hasInteger({ min: 1, max: 3, exclusiveMin: true, exclusiveMax: true })).toBe(true);
+    expect(hasInteger({ min: 1, max: 2, exclusiveMin: true })).toBe(true);
+    expect(hasInteger({ min: 1.5, max: 2, exclusiveMin: true, exclusiveMax: true })).toBe(false);
+  });
+
+  test("a limit that's left out", () => {
+    expect(hasInteger({ min: 1.2 })).toBe(true);
+    expect(hasInteger({ max: 1.8 })).toBe(true);
+    expect(hasInteger({})).toBe(true);
+  });
+
+  test("limits that don't overlap", () => {
+    expect(hasInteger({ min: 5, max: 4 })).toBe(false);
+  });
+
+  test("limits past 2^53 are taken to have one", () => {
+    expect(hasInteger({ min: 2 ** 60, max: 2 ** 60, exclusiveMin: true })).toBe(true);
   });
 });

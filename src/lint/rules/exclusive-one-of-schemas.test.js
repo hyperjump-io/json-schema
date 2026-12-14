@@ -29,6 +29,12 @@ describe("exclusive-one-of-schemas", () => {
     expect(await reasons(`{ "$schema": "${draft2020}", "oneOf": [{ "type": "string" }, { "not": { "type": "string" } }] }`)).to.eql([message]);
   });
 
+  test("integers with limits that only overlap between two integers", async () => {
+    expect(await reasons(`{ "$schema": "${draft2020}", "oneOf": [{ "type": "integer", "maximum": 2.5 }, { "type": "integer", "minimum": 2.2 }] }`)).to.eql([message]);
+    expect(await reasons(`{ "$schema": "${draft2020}", "oneOf": [{ "type": "integer", "maximum": 3.5 }, { "type": "integer", "minimum": 2.2 }] }`)).to.eql([]);
+    expect(await reasons(`{ "$schema": "${draft2020}", "oneOf": [{ "type": "number", "maximum": 2.5 }, { "type": "number", "minimum": 2.2 }] }`)).to.eql([]);
+  });
+
   test("a required property with different values", async () => {
     expect(await reasons(`{
       "$schema": "${draft2020}",

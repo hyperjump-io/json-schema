@@ -1,11 +1,12 @@
 import { codePointLength, instanceEqual } from "../keywords/utilities.js";
 import { jsInstance } from "./instance.js";
 import { domains, subexpressions } from "./kernel.js";
-import { isWithinLimits, limitsExclude, limitsImply } from "./limits.js";
+import { hasInteger, intersectLimits, isWithinLimits, limitsExclude, limitsImply } from "./limits.js";
 
 /**
  * @import { Json } from "@hyperjump/browser"
  * @import { Expression, ExpressionOf, Handle, JsonTypeName, TypeName } from "./kernel.d.ts"
+ * @import { RangeLimits } from "./limits.js"
  */
 
 /**
@@ -57,6 +58,8 @@ export const implies = (schemas) => relations(schemas).implies;
  * - One of them can't pass the type (`typeIs`, `equals`, `oneOfValues`,
  *   `fail`)
  * - Their limits for the type don't overlap, or one side's own don't
+ * - For numbers, one of them requires an integer, and their limits
+ *   together allow none
  * - Every value of the type one allows fails an operation of the other
  * - One is `not` of something the other implies for the type
  * - For objects, they have expressions for the same property that exclude
@@ -466,6 +469,21 @@ const relations = (schemas) => {
       return true;
     }
 
+    // An integer, which every limit for numbers on both sides together
+    // has to allow
+    if (type === "number" && both.some(requiresInteger)) {
+      /** @type RangeLimits */
+      let limits = {};
+      for (const part of both) {
+        if (part.op === "range") {
+          limits = intersectLimits(limits, part);
+        }
+      }
+      if (!hasInteger(limits)) {
+        return true;
+      }
+    }
+
     for (const [side, others] of [[a, b], [b, a]]) {
       /** @type Expression */
       const ofType = { op: "all", of: [{ op: "typeIs", types: [type] }, ...others.parts] };
@@ -822,6 +840,15 @@ const operationsExclude = (type, x, y) => {
     return limitsExclude(x, y);
   }
   return false;
+};
+
+/**
+ * Whether a `typeIs` lets a number pass only if it's an integer
+ *
+ * @type (expression: Expression) => boolean
+ */
+const requiresInteger = (expression) => {
+  return expression.op === "typeIs" && expression.types.includes("integer") && !expression.types.includes("number");
 };
 
 /**

@@ -286,6 +286,17 @@ describe("excludes", () => {
     expectExcludes(all(isString, { op: "stringLength", max: 3 }), { op: "itemCount", min: 4 }, false);
   });
 
+  test("an integer that limits don't allow", () => {
+    expectExcludes(all(isInteger, { op: "range", min: 1.2 }), { op: "range", max: 1.8 }, true);
+    expectExcludes(all(isInteger, { op: "range", min: 1.2 }), { op: "range", max: 2 }, false);
+    expectExcludes(all(isInteger, { op: "range", min: 1, exclusiveMin: true }), { op: "range", max: 2, exclusiveMax: true }, true);
+    expectExcludes(isInteger, { op: "range", min: 1.2, max: 1.8 }, true);
+    expectExcludes(all(isInteger, { op: "range", min: 1.2, max: 1.8 }), { op: "pass" }, true);
+    expectExcludes(all(isNumber, { op: "range", min: 1.2 }), { op: "range", max: 1.8 }, false);
+    expectExcludes(all({ op: "typeIs", types: ["integer", "string"] }, { op: "range", min: 1.2, max: 1.8 }), isString, false);
+    expectExcludes(all({ op: "typeIs", types: ["integer", "number"] }, { op: "range", min: 1.2, max: 1.8 }), { op: "pass" }, false);
+  });
+
   test("limits of one side that don't overlap", () => {
     expectExcludes(all(isNumber, { op: "range", min: 5, max: 4 }), { op: "pass" }, true);
     expectExcludes(all(isNumber, { op: "range", min: 5 }, { op: "range", max: 4 }), isNumber, true);
