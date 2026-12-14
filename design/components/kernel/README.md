@@ -4,49 +4,29 @@ How the kernel ([spec](../../specs/kernel/README.md)) is implemented.
 Exact error locations and extensibility (user keywords and plugins run
 arbitrary code) can't be traded away for speed.
 
-1. **Lower** (async, once per compiled schema, `lower.js`). Schemas are
-   lowered one at a time, in the order they're found from the entry,
-   following references as they're reached (see
-   [Referenced schemas](../referenced-schemas.md)), so what's compiled
-   and what fails is deterministic.
+1. **Lower** (async, once per compiled schema, `lower.js`; see
+   [Referenced schemas](../referenced-schemas.md)). How it works is in
+   `lower.js`'s and `load-ahead.js`'s comments.
    - `lowerKeywords`, which lint shares, is async because a reference is
      followed where a shape applies a schema. A keyword's `lower` isn't
      (see [Lowering for lint](../../specs/kernel/lowering-for-lint.md)).
-   - A keyword whose shape is data is read from its node, without a
-     step. Most are, and stepping made lowering much slower.
-   - A resource's dynamic anchors are queued too, because evaluation
-     can't retrieve anything when it enters the resource.
-   - What a schema document's references find is loaded ahead
-     (`src/load-ahead.js`) at `low` priority, so documents are retrieved
-     in parallel. Browser shares a document being retrieved and raises
-     its priority, so what's compiled and what fails doesn't change. It's
-     a little slower for schemas in a registry.
-     - `toSchema: false` references aren't loaded ahead: compiling never
-       follows one. References are read from nodes by `href`, because
-       `jrefFindAll` was slower.
-     - A failure loading ahead is ignored, so it's the same error only
-       if compiling follows the reference.
-     - Compiling waits for everything it loaded ahead, even a slow
-       reference nothing applies. Rejected: returning without waiting.
-       Browse takes no `signal`, so what it retrieves would outlive it
-       and show in its traces.
+   - A keyword whose value is data is read from its node, because
+     stepping through it made lowering much slower.
+   - Loading ahead is a little slower for schemas in a registry.
+     References are read from nodes by `href`, because `jrefFindAll` was
+     slower. Rejected: returning without waiting for what was loaded
+     ahead. Browse takes no `signal`, so what it retrieves would outlive
+     it and show in its traces.
    - Rejected: finding references by keyword shapes when a schema is
      found. Fastest measured, but each value was read twice.
-   - A resource reached in two documents has to be identical in both, or
-     it's a `duplicate-id` problem, because a handle names one schema.
-     Schemas are queued by node, so both copies' references are followed
-     and compared, and the result doesn't depend on which came first.
    - `ERR_SCHEMA_APPLIES_ITSELF` (`src/kernel/self-application.js`):
      `{ "$ref": "#" }` never ends, and overflowed the stack without
      saying which schema.
      - A schema that applies itself only for some instances compiles,
        because it validates the others. The `schema-applies-itself` lint
        rule reports those.
-     - What `dynamicApply` and `opaque` apply isn't known when compiling.
-       Where evaluation is in a `try` already, running out of stack is
-       `ERR_EVALUATION_TOO_DEEP`, which can't say which (a value can be
-       too deep too). `fast` without a dynamic scope has no `try`, which
-       cost FLAG 1–2%, so it throws the `RangeError`.
+     - What `dynamicApply` and `opaque` apply isn't known when compiling,
+       so running out of stack then is `src/kernel/too-deep.js`'s.
      - Rejected: only a lint rule. The schema can't validate anything, so
        there's nothing for tolerant input to keep working.
      - It's checked when compiling, not when restoring.
@@ -87,9 +67,9 @@ The evaluators never read the config (see
 Given the config, compiling also wouldn't check escape hatches'
 `evaluate`.
 
-A serialized kernel's `file:` URIs are relative to the entry's document
-(`src/kernel/kernel-uris.js`). The version didn't change, because no
-operation's meaning did. Rejected: relative to the working directory,
+Making a serialized kernel's `file:` URIs relative
+(`src/kernel/kernel-uris.js`) didn't change the kernel version, because
+no operation's meaning did. Rejected: relative to the working directory,
 like messages. A deployed application often runs from another one.
 
 Parsing JSON text (`input: "json"`) costs more than evaluating in every
