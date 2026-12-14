@@ -1,6 +1,7 @@
 import { mapSubexpressions, subexpressions } from "../kernel.js";
 import { normalForm } from "../normalize.js";
 import { isInert } from "../inert.js";
+import { intersectLimits } from "../limits.js";
 
 /**
  * @import { KernelSchema, Expression, Handle, Kernel, KeywordGroup, TypeName } from "../kernel.d.ts"
@@ -275,48 +276,10 @@ const combinable = new Set(["typeIs", "range", "stringLength", "itemCount", "pro
 const combineTwo = (a, b) => {
   if (a.op === "typeIs" && b.op === "typeIs") {
     return { op: "typeIs", types: intersectTypes(a.types, b.types) };
-  } else if (a.op === "range" && b.op === "range") {
-    /** @type Extract<Expression, { op: "range" }> */
-    const range = { op: "range" };
-    if (a.min !== undefined || b.min !== undefined) {
-      const [min, exclusive] = tighter([a.min, !!a.exclusiveMin], [b.min, !!b.exclusiveMin], 1);
-      range.min = min;
-      if (exclusive) {
-        range.exclusiveMin = true;
-      }
-    }
-    if (a.max !== undefined || b.max !== undefined) {
-      const [max, exclusive] = tighter([a.max, !!a.exclusiveMax], [b.max, !!b.exclusiveMax], -1);
-      range.max = max;
-      if (exclusive) {
-        range.exclusiveMax = true;
-      }
-    }
-    return range;
-  } else if ((a.op === "stringLength" || a.op === "itemCount" || a.op === "propertyCount") && b.op === a.op) {
-    const min = a.min === undefined ? b.min : b.min === undefined ? a.min : Math.max(a.min, b.min);
-    const max = a.max === undefined ? b.max : b.max === undefined ? a.max : Math.min(a.max, b.max);
-    return { op: a.op, ...min !== undefined && { min }, ...max !== undefined && { max } };
+  } else if ((a.op === "range" || a.op === "stringLength" || a.op === "itemCount" || a.op === "propertyCount") && b.op === a.op) {
+    return /** @type Expression */ ({ op: a.op, ...intersectLimits(a, b) });
   } else {
     throw Error(`Can't combine '${a.op}' and '${b.op}'`);
-  }
-};
-
-/**
- * The tighter of two limits: the greater of two minimums (`direction` 1) or
- * the lesser of two maximums (-1), exclusive if either equal one is
- *
- * @type (a: [number | undefined, boolean], b: [number | undefined, boolean], direction: 1 | -1) => [number, boolean]
- */
-const tighter = ([a, aExclusive], [b, bExclusive], direction) => {
-  if (a === undefined) {
-    return [/** @type number */(b), bExclusive];
-  } else if (b === undefined || a * direction > b * direction) {
-    return [a, aExclusive];
-  } else if (b * direction > a * direction) {
-    return [b, bExclusive];
-  } else {
-    return [a, aExclusive || bExclusive];
   }
 };
 

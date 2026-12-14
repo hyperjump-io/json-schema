@@ -1,10 +1,11 @@
 import { codePointLength, instanceEqual } from "../keywords/utilities.js";
 import { jsInstance } from "./instance.js";
 import { domains, subexpressions } from "./kernel.js";
+import { isWithinLimits, limitsExclude, limitsImply } from "./limits.js";
 
 /**
  * @import { Json } from "@hyperjump/browser"
- * @import { Expression, ExpressionOf, Handle, JsonTypeName, Limits, TypeName } from "./kernel.d.ts"
+ * @import { Expression, ExpressionOf, Handle, JsonTypeName, TypeName } from "./kernel.d.ts"
  */
 
 /**
@@ -273,7 +274,6 @@ const relations = (schemas) => {
       case "oneOfValues":
         return a.values.every((value) => valuePasses(value, b) === true);
       case "range":
-        return b.op === "range" && rangeImplies(a, b);
       case "stringLength":
       case "itemCount":
       case "propertyCount":
@@ -818,11 +818,8 @@ const operationsExclude = (type, x, y) => {
   if (x.op === "equals" || x.op === "oneOfValues") {
     const values = (x.op === "equals" ? [x.value] : x.values).filter((value) => typeOf(value) === type);
     return values.length > 0 && values.every((value) => valuePasses(value, y) === false);
-  } else if (x.op === "range" && y.op === "range" && type === "number") {
-    return x.min !== undefined && y.max !== undefined
-      && (x.min > y.max || (x.min === y.max && (x.exclusiveMin === true || y.exclusiveMax === true)));
-  } else if ((x.op === "stringLength" || x.op === "itemCount" || x.op === "propertyCount") && y.op === x.op && domains[x.op] === type) {
-    return x.min !== undefined && y.max !== undefined && x.min > y.max;
+  } else if ((x.op === "range" || x.op === "stringLength" || x.op === "itemCount" || x.op === "propertyCount") && y.op === x.op && domains[x.op] === type) {
+    return limitsExclude(x, y);
   }
   return false;
 };
@@ -864,35 +861,6 @@ const withoutLimit = (expression, limit) => {
 };
 
 /**
- * Whether a `range`'s limits are at least as tight as another's
- *
- * @type (a: ExpressionOf<"range">, b: ExpressionOf<"range">) => boolean
- */
-const rangeImplies = (a, b) => {
-  /** @type (aLimit: number | undefined, aExclusive: boolean | undefined, bLimit: number | undefined, bExclusive: boolean | undefined, direction: 1 | -1) => boolean */
-  const tighter = (aLimit, aExclusive, bLimit, bExclusive, direction) => {
-    if (bLimit === undefined) {
-      return true;
-    } else if (aLimit === undefined) {
-      return false;
-    }
-    return aLimit * direction > bLimit * direction || (aLimit === bLimit && (aExclusive === true || bExclusive !== true));
-  };
-
-  return tighter(a.min, a.exclusiveMin, b.min, b.exclusiveMin, 1) && tighter(a.max, a.exclusiveMax, b.max, b.exclusiveMax, -1);
-};
-
-/**
- * Whether a count's limits are at least as tight as another's
- *
- * @type (a: Limits, b: Limits) => boolean
- */
-const limitsImply = (a, b) => {
-  return (b.min === undefined || (a.min !== undefined && a.min >= b.min))
-    && (b.max === undefined || (a.max !== undefined && a.max <= b.max));
-};
-
-/**
  * Whether a value passes an expression, for the operations that can be
  * checked without a schema. It's undefined for the others.
  *
@@ -916,18 +884,14 @@ const valuePasses = (value, expression) => {
       const result = valuePasses(value, expression.of);
       return result === undefined ? undefined : !result;
     }
-    case "range": {
-      const number = /** @type number */ (value);
-      const { min, max } = expression;
-      return (min === undefined || (expression.exclusiveMin ? number > min : number >= min))
-        && (max === undefined || (expression.exclusiveMax ? number < max : number <= max));
-    }
+    case "range":
+      return isWithinLimits(/** @type number */ (value), expression);
     case "stringLength":
-      return isWithin(codePointLength(/** @type string */ (value)), expression);
+      return isWithinLimits(codePointLength(/** @type string */ (value)), expression);
     case "itemCount":
-      return isWithin(/** @type Json[] */ (value).length, expression);
+      return isWithinLimits(/** @type Json[] */ (value).length, expression);
     case "propertyCount":
-      return isWithin(Object.keys(/** @type Record<string, Json> */ (value)).length, expression);
+      return isWithinLimits(Object.keys(/** @type Record<string, Json> */ (value)).length, expression);
     case "hasProperty":
       return Object.hasOwn(/** @type Record<string, Json> */ (value), expression.name);
     case "propertyEquals": {
@@ -936,9 +900,6 @@ const valuePasses = (value, expression) => {
     }
   }
 };
-
-/** @type (count: number, limits: Limits) => boolean */
-const isWithin = (count, { min, max }) => (min === undefined || count >= min) && (max === undefined || count <= max);
 
 /** @type (a: Json, b: Json) => boolean */
 const equal = (a, b) => instanceEqual(jsInstance, a, jsInstance, b, false);
