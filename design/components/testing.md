@@ -13,6 +13,11 @@ What's tested by the suite and what's a unit test is in
   nothing is retrieved. Each test is checked as a value, as JSON
   text, with BASIC, and annotated. Test cases tagged
   `format-assertion` run with `validateFormats`.
+- Each test is also evaluated with lint's evaluator
+  ([Evaluating for lint](../specs/kernel/evaluating-for-lint.md)), on the
+  schema as lint finds it. Its result has to be unknown or the suite's.
+  The suite's schemas are valid, so this doesn't check what it does with a
+  broken schema.
 - The suite's annotation tests run in each directory's
   `annotation-test-suite.test.js`, annotating values and JSON text. Only
   annotation values are compared, in any order, because annotations don't

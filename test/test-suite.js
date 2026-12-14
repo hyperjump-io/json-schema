@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, test, beforeAll, expect } from "vitest";
-import { jsonPointerGet } from "@hyperjump/browser";
+import { VFile } from "vfile";
+import { browse, fromJs, jsonPointerGet } from "@hyperjump/browser";
 import { resolveId, toId } from "../src/identifiers.js";
 import { jsonSchemaConfig } from "../src/json-schema.js";
 import { SchemaRegistry } from "../src/registry/schema-registry.js";
@@ -10,12 +11,17 @@ import { BASIC } from "../src/output/index.js";
 import { compile } from "../src/operations/compile.js";
 import { annotatorFor, validatorFor } from "../src/operations/validate-compiled.js";
 import { annotation } from "../src/annotation.js";
+import { callSession } from "../src/operations/call-session.js";
+import { documentForLint } from "../src/lint/document.js";
+import { evaluatorForLint } from "../src/lint/evaluate.js";
+import { noUrl } from "../src/identifiers.js";
 
 /**
  * @import { Json, JsonNode } from "@hyperjump/browser"
  * @import { JsonSchemaConfig, JsonSchemaOptions } from "../src/json-schema.d.ts"
  * @import { CompiledSchema } from "../src/operations/compile.d.ts"
  * @import { DialectConfig } from "../src/dialect.d.ts"
+ * @import { JsonSchemaDocumentNode, JsonSchemaNode, JsonSchemaTolerantNode } from "../src/schema/schema-ast.d.ts"
  */
 
 /**
@@ -140,15 +146,47 @@ export const testSuiteJsonSchema = (options) => jsonSchemaConfig({
 });
 
 /**
- * Compile a test case's schema. External schema URIs aren't unique across
- * test cases, so each test case has its own registry. The suite's schemas
- * don't have `$schema`, so the dialect under test is given for them.
- * `metaSchemas` are found by their `$id`, for a dialect a meta-schema
- * defines.
+ * Compile a test case's schema (see {@link testCaseRegistry})
  *
  * @type (jsonSchema: JsonSchemaConfig, dialectUri: string, uri: string, schema: Json, externalSchemas?: Record<string, Json>, metaSchemas?: Json[]) => Promise<CompiledSchema>
  */
 export const compileTestCase = async (jsonSchema, dialectUri, uri, schema, externalSchemas = {}, metaSchemas = []) => {
+  const { registry, id } = testCaseRegistry(dialectUri, uri, schema, externalSchemas, metaSchemas);
+  return compile(jsonSchema, id, { registry });
+};
+
+/**
+ * Lint's evaluator (`evaluatorForLint`) for a test case's schema, in the
+ * same registry as {@link compileTestCase}, the way `lint` finds it. It
+ * gives whether a value passes, or undefined if that isn't known.
+ *
+ * @type (jsonSchema: JsonSchemaConfig, dialectUri: string, uri: string, schema: Json, externalSchemas?: Record<string, Json>, metaSchemas?: Json[]) => Promise<(value: Json) => boolean | undefined>
+ */
+const lintEvaluatorForTestCase = async (jsonSchema, dialectUri, uri, schema, externalSchemas = {}, metaSchemas = []) => {
+  const { registry, id } = testCaseRegistry(dialectUri, uri, schema, externalSchemas, metaSchemas);
+  const { session } = callSession(jsonSchema, id, { registry });
+  const tree = /** @type JsonSchemaDocumentNode */ ((await browse(session, id, { reference: "manual" })).document);
+  const document = await documentForLint(tree, new VFile({ data: { jsonSchemaSession: session } }));
+  if (document === undefined) {
+    return () => undefined;
+  }
+
+  const evaluator = evaluatorForLint(document);
+  // The suite's schemas are valid JSON
+  const schemaNode = /** @type JsonSchemaNode */ (tree.children[0]);
+  return (value) => evaluator.schema(schemaNode, /** @type JsonSchemaTolerantNode */ (/** @type unknown */ (fromJs(value, noUrl)))).valid;
+};
+
+/**
+ * The registry a test case's schema is in, and the URI it's found by.
+ * External schema URIs aren't unique across test cases, so each test case
+ * has its own registry. The suite's schemas don't have `$schema`, so the
+ * dialect under test is given for them. `metaSchemas` are found by their
+ * `$id`, for a dialect a meta-schema defines.
+ *
+ * @type (dialectUri: string, uri: string, schema: Json, externalSchemas: Record<string, Json>, metaSchemas: Json[]) => { registry: SchemaRegistry; id: string }
+ */
+const testCaseRegistry = (dialectUri, uri, schema, externalSchemas, metaSchemas) => {
   const registry = new SchemaRegistry([
     ...metaSchemas.map((metaSchema) => ({ schema: metaSchema })),
     ...Object.entries(externalSchemas).map(([retrievalUri, schema]) => ({ schema, retrievalUri, dialectUri })),
@@ -161,7 +199,7 @@ export const compileTestCase = async (jsonSchema, dialectUri, uri, schema, exter
     ? resolveId(schema.$id, toId(uri))
     : uri;
 
-  return compile(jsonSchema, id, { registry });
+  return { registry, id };
 };
 
 /**
@@ -179,7 +217,8 @@ export const compileTestCase = async (jsonSchema, dialectUri, uri, schema, exter
 
 /**
  * Run the validation test cases that are compatible with a release. Every
- * way of evaluating a test has to agree.
+ * way of evaluating a test has to agree. Lint's evaluator, which says what
+ * it can't know is unknown, has to be unknown or agree.
  *
  * - `jsonSchema`: The config a test case runs with. Each test case's
  *   schemas are only in its own session, so it can be shared.
@@ -232,6 +271,8 @@ export const describeValidationTestSuite = (options) => {
           describe(testCase.description, () => {
             /** @type CompiledSchema */
             let compiled;
+            /** @type (value: Json) => boolean | undefined */
+            let lintValid;
 
             beforeAll(async () => {
               if (isSkipped(skip, [file, testCase.description])) {
@@ -240,6 +281,7 @@ export const describeValidationTestSuite = (options) => {
 
               const uri = `${validationTestCaseUri}${file}/${index}`;
               compiled = await compileTestCase(jsonSchema(testCase), dialectUri, uri, testCase.schema, testCase.externalSchemas, metaSchemas);
+              lintValid = await lintEvaluatorForTestCase(jsonSchema(testCase), dialectUri, uri, testCase.schema, testCase.externalSchemas, metaSchemas);
             });
 
             for (const { description, data, valid } of testCase.tests) {
@@ -248,12 +290,15 @@ export const describeValidationTestSuite = (options) => {
                   validate: validatorFor(compiled)(data),
                   validateJson: validatorFor(compiled, { input: "json" })(JSON.stringify(data)),
                   basic: validatorFor(compiled, { output: BASIC })(data).valid,
-                  annotate: annotatorFor(compiled)(data).output
+                  annotate: annotatorFor(compiled)(data).output,
+                  // Unknown agrees with anything
+                  lint: lintValid(data) ?? valid
                 }).to.eql({
                   validate: valid,
                   validateJson: valid,
                   basic: valid,
-                  annotate: valid
+                  annotate: valid,
+                  lint: valid
                 });
               });
             }
