@@ -11,9 +11,8 @@ The operations are functions that take a config (see
   the same result type.
 - `validator` and `annotator` `import()` the instrumented evaluator only
   for output, plugins, annotating, or input other than a value, and pass
-  it to each evaluation, so FLAG on values never loads it. Rejected:
-  setting it on the compiled schema (`useInstrumented`), which every
-  operation shares, so an evaluation before it's set throws.
+  it to each evaluation, so FLAG on values never loads it (see
+  [Nothing has to happen in a particular order](../../principles/any-order.md)).
   `validatorFor` and `annotatorFor` are synchronous, so they import it
   statically, in their own module (`validate-compiled.js`; see
   [Bundle size](../../benchmarks/bundle-size.md)).
@@ -22,11 +21,11 @@ The operations are functions that take a config (see
 - Each call has its own session (`call-session.js`). So the CLI's bundle
   of a file reads its references again after resolving it (the file
   itself would be read again either way). Rejected: operations that also
-  take a session (`Context`) to share what it retrieved: two ways to do
-  one thing, and sharing a session past one unit of work is a mistake,
-  since its documents go stale and it keeps everything it resolved.
-  Rejected: operations taking only a session, which makes session
-  lifetime every user's problem.
+  take a session (`Context`) to share what it retrieved. Sharing a
+  session past one unit of work is a mistake, since its documents go
+  stale and it keeps everything it resolved. Operations don't take only a
+  session (see
+  [The simple path needs nothing extra](../../principles/simple-path.md)).
 - FLAG output is a plain `boolean`, to avoid allocating. The new output
   format spec in progress should be supported eventually.
 - Returned problems are plain data; thrown ones are `Error`s. Validation

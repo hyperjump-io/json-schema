@@ -4,17 +4,15 @@ These rules compare lowered schemas with the kernel's
 [`implies` and `excludes`](../kernel/implies.md).
 
 - **Only the document's own schemas are compared**, like `sameExpression`.
-- **Rejected: leaving out only schemas that read the dynamic scope**,
-  instead of every schema applied through another resource with a dynamic
-  anchor: more exact, but needs what each reads followed through
-  everything it applies, for a rare case.
+- **Every schema applied through another resource with a dynamic anchor
+  is left out** (see
+  [The API grows for general needs](../../principles/api-grows-for-general-needs.md)).
 - **The message names the other schema** by index ("'anyOf/1'"), because
   it can be far away.
 - **Known values next to their type are reported**
-  (`anyOf: [{ "enum": ["a", "b"] }, { "type": "string" }]`). It's often
-  on purpose, so editors suggest the values, but the report is true, and
-  [configuration comments](configuration-comments.md) turn it off where
-  it's meant. Of 44 findings in the 49 benchmark corpora schemas, 11 were
+  (`anyOf: [{ "enum": ["a", "b"] }, { "type": "string" }]`; see
+  [Lint reports what's true](../../principles/lint-reports-whats-true.md)).
+  Of 44 findings in the 49 benchmark corpora schemas, 11 were
   that and 32 were mistakes.
 
 ## Duplicates (`src/lint/duplicate-schemas.js`)
@@ -48,9 +46,6 @@ valid-looking values are rejected.
 
 ## Rejected
 
-- **Not reporting a schema that's only `const` or `enum` values.** It
-  would miss `{ "const": 3 }` next to `{ "minimum": 0 }`, and a rule
-  doesn't leave out what's true because it's sometimes meant.
 - **Merging `redundant-all-of-any-of-schemas` with
   `duplicate-all-of-any-of-schemas`.** That rule also reports schemas
   that annotate the same, and "it's already there" is clearer for a copy.

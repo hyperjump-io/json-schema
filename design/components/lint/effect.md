@@ -12,9 +12,6 @@ a keyword does anything comes from what it lowers to. This replaced
   rules would contradict. Rejected: `required-property-not-defined` not
   counting `true` and `{}` as defining a property, which leaves no way to
   say any value is meant.
-- Rejected: `keyword-without-effect` leaving catch-alls to
-  `empty-catch-all-schema`, which would hide the ones that do nothing when
-  that rule is off (see [Rules](rules.md)).
 
 ## A schema applied in more than one place
 

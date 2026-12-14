@@ -15,9 +15,9 @@ schema needed that class. Any `Hyperjump` with the plugin can.
   [Sharing the HTTP cache](#sharing-the-http-cache)) and no object with
   state, so the config is a plain value, spread to make another.
 - The order of the media types can't be wrong, and the simple path doesn't
-  mention them. Rejected: `{ mediaTypes: jsonSchemaMediaTypes({ dialects
-  }) }`, which made the first thing a user writes about media type
-  plugins, with JRef put after them by hand.
+  mention them (see
+  [The simple path needs nothing extra](../../principles/simple-path.md)
+  and [Nothing has to happen in a particular order](../../principles/any-order.md)).
 - It's named for what it returns, like `validator`. Rejected:
   `configureJsonSchema`, which sounds like an action.
 - Rejected: exporting `jsonSchemaMediaTypes` for an application with a

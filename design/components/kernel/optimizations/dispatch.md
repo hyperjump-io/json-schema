@@ -13,9 +13,9 @@ tag and not by type.
   `tsconfig.json` 1.08–1.12 times as fast. A `typeSwitch` for a `one` was
   4–15% faster on `package.json` (662 of its 697 `oneOf`s). For `any`,
   the gain was about the noise, and nothing was slower.
-- **By tag.** Rejected: letting a value that couldn't be parsed pass. It
-  hid errors that don't depend on the tag (724 mutants passed that
-  hadn't), and could make an enclosing `oneOf` or `not` fail.
+- **By tag.** A value that couldn't be parsed gets the union as it was
+  (see [Mistakes aren't silent](../../../principles/mistakes-arent-silent.md)).
+  Letting it pass could also make an enclosing `oneOf` or `not` fail.
 - **A tag none of them requires** costs one more lookup. The
   `ansible-meta` schema (45 platforms, each with a `const` `name`) took
   0.41 times as long (FLAG).

@@ -50,11 +50,9 @@ What a bundle is and its options are in `src/operations/bundle.d.ts`.
   - Rejected: rewriting references into the bundle
     (`#/$defs/address/...`), which makes an embedded file not a resource
     and changes how its references and dynamic anchors resolve.
-  - Rejected: making up an identifier (`tag:`), which two bundles would
-    both claim.
 - A schema given as a value without `$id` gets a per-call `urn:uuid:`,
-  which isn't written: like a file, it gets `id` or no identifier.
-  Rejected: writing the URI, which made every bundle different.
+  which isn't written: like a file, it gets `id` or no identifier (see
+  [Same input, same result](../principles/same-input-same-result.md)).
 - `false` is embedded as `{ "not": {} }`, because only an object can have
   an identifier.
 - A main schema that's only a draft-04–07 `$ref` with nothing to embed is

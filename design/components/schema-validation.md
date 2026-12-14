@@ -18,8 +18,8 @@ supports, user-defined keywords included.
   compiling (see [Compile and evaluate](kernel/README.md)), to take
   dialects instead of the session. A dialect decides which properties are
   keywords and where subschemas are, so a round can't get past a missing
-  one, and rounds would add machinery to remove one `await`. A session
-  finds each dialect once.
+  one (see [The API grows for general needs](../principles/api-grows-for-general-needs.md)).
+  A session finds each dialect once.
 - A schema is always checked. A trusted schema that must start fast can
   be compiled once and restored with `restore`, which doesn't resolve.
 - The resolver reports a value that doesn't fit its keyword's shape (see
@@ -65,8 +65,6 @@ supports, user-defined keywords included.
     to say which. Lint would still report it, because other
     implementations might ignore it, and a bundle can't have it (see
     [Bundling](bundling.md)).
-  - Rejected: a `Keyword` property saying it's kept next to a reference,
-    a fact for one keyword.
   - Rejected: finding schemas in every `$ref` sibling without applying
     them, which makes identifiers in ignored keywords identify schemas
     and has lint report on schemas never evaluated.

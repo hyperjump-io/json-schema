@@ -9,12 +9,8 @@ document finds something. They see what's in registries and what
 - Rules don't use the session either. `documentForLint`
   (`src/lint/document.js`) is the one place lint retrieves, following
   every static reference up front. That retrieves no more than
-  `evaluatorForLint`, which `recommended` uses. Rejected: rules taking
-  `(session, tree)`, with helpers following references as needed. That
-  needed session-keyed caches in five modules, `effectOf` found
-  references again per keyword, and SchemaStore linted about 5× slower.
-  Rejected: an object that hides the session and memoizes helpers, which
-  keeps rules depending on something that retrieves.
+  `evaluatorForLint`, which `recommended` uses (see
+  [Pass values, not what provides them](../../principles/pass-values.md)).
 - A `findSchema` result says what's at a URI, not what a reference
   expected, because a schema reference and one that isn't can share a
   URI. A reference that isn't to a schema (`toSchema: false`), like one
@@ -25,10 +21,11 @@ document finds something. They see what's in registries and what
   Its message is about a schema; the format says what's right.
 - A linted document isn't retrieved: the engine reads it, so rules get
   the linted nodes, even with problems, and standard input and editor
-  buffers work. Rejected: adding the linted document to the session (browser's
-  cache or a session registry). It means changing browser's cache from
-  outside, a second session per file, or resolving the file twice, which
-  fails if it has problems.
+  buffers work. Rejected: adding the linted document to the session as a
+  session registry, which means a second session per file or resolving
+  the file twice, which fails if it has problems. Adding it to browser's
+  cache would change it from outside (see
+  [Browser stays a generic client](../../principles/browser-stays-generic.md)).
 - What a URI finds is kept once, and the linted document's references
   are found first, so it's what that document's references find.
 - `reference-without-target` is an error in `recommended` because

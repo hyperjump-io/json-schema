@@ -37,9 +37,6 @@ rules it doesn't state.
   - Rejected: telling them apart by where they are. A 3.0 Schema Object
     that's a `$ref` is a reference to a schema with data around it, like
     a Reference Object to a Parameter.
-  - Rejected: marking only the references the resolver makes, like with
-    their dialect. A reference made by hand, in a test or by a tool,
-    would silently stop being one to a schema.
   - Rejected: a node type of its own. Browser follows `jref-reference`
     nodes, and a format's reference finds its target the way a schema's
     does.
@@ -58,9 +55,9 @@ rules it doesn't state.
   compiling (see [Compile and evaluate](../components/kernel/README.md))
   and bundling (see [Bundling](../components/bundling.md)). An identical
   resource (same dialect, same JSON) can be in more than one document.
-  - Rejected: a check when a document is added to a session. A document
-    would make another fail by being loaded first, even when nothing
-    combined them. It also didn't make a compiled schema consistent: a
+  - Rejected: a check when a document is added to a session (see
+    [Same input, same result](../principles/same-input-same-result.md)).
+    It also didn't make a compiled schema consistent: a
     document's identical copy of a resource, reached first, had its
     references followed from that document, and the other document's
     were never loaded to be compared.

@@ -4,9 +4,7 @@
 [kernel](../kernel/README.md) expression.
 
 - It's synchronous and reads only its inputs and the context (`dialect`
-  and `keywordName`). Rejected: giving it the definitions, when only
-  `format` would use them, for `validateFormats` and to check that the
-  format's definition exists.
+  and `keywordName`).
 - The kernel retrieves what references in the value and in the read
   siblings refer to before calling `lower`, so `lower` only gets
   references that are there. It isn't called if the value didn't fit its

@@ -91,10 +91,10 @@ truncated or not from `serialize`. Rejected: checking the expressions, or
 a schema for the format. A serialized kernel is a build output, like
 code, and checking would slow down restoring, which is what it's for.
 
-The evaluators never read the config. Rejected: giving them the config.
-A compiled schema would depend on a whole client, with its URI scheme
-plugins and HTTP cache, for two lookups, and compiling wouldn't check
-escape hatches' `evaluate`.
+The evaluators never read the config (see
+[Pass values, not what provides them](../../principles/pass-values.md)).
+Given the config, compiling also wouldn't check escape hatches'
+`evaluate`.
 
 A serialized kernel's `file:` URIs are relative to the entry's document
 (`src/kernel/kernel-uris.js`). The version didn't change, because no

@@ -38,9 +38,9 @@ written. Custom keywords are part of the type.
   `DialectConfig<K & E, …>`. A session is a `Hyperjump<C>`, so its media
   types type what it finds (see [Sessions](sessions/README.md)).
 - **A schema given to an operation as a value is checked** against the
-  config's `S` (`NoInfer<SchemaSource<S>>`). A URI isn't checked.
-  Rejected: a type argument on each call (`validate<V1Schema>(…)`),
-  which leaves the simple path unchecked.
+  config's `S` (`NoInfer<SchemaSource<S>>`), with no type argument on
+  each call (see [The simple path needs nothing extra](../principles/simple-path.md)).
+  A URI isn't checked.
 - **`jsonSchemaConfig` is a generic function.** Rejected: a class,
   because a class can't infer its type parameter as a type computed from
   its constructor's argument. `S` isn't in any member's parameters, so a
@@ -62,9 +62,7 @@ written. Custom keywords are part of the type.
   (`new SchemaRegistry<V1Schema>()`), because the config gets one already
   made. `SchemaTypeOf<C>` gets a config's `S` for it. Rejected: checking
   where it's used, which needs a type that accumulates every schema added
-  and reports at the call instead of the schema; and
-  `registryFor(config)`, which does nothing at runtime and is a second
-  way to make one.
+  and reports at the call instead of the schema.
 - **What's only read is `ReadonlyJson`**: registry schemas, instances,
   `restore`'s input, and what formats, `InstanceOps.value`, and plugins'
   `value()` get, since that's the caller's instance. `Json` is assignable

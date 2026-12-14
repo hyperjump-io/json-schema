@@ -16,13 +16,8 @@ bundling, linting, and every output format.
 ## The definitions
 
 Code reads the definition tables on the config (see
-[JSON Schema as a media type](json-schema-media-type.md)).
-
-- Rejected: `has` and `get` methods for each kind of definition, or
-  functions of the config like `getKeyword(config, uri)`. They'd be
-  lookups in the tables, and the functions would be the methods moved.
-- Rejected: a second way to make a session, like `session()`. A session
-  is `new Hyperjump(config)`.
+[JSON Schema as a media type](json-schema-media-type.md) and
+[One way to do each thing](../../principles/one-way.md)).
 
 Known limitations:
 
@@ -35,9 +30,8 @@ Known limitations:
 - Mixins, a `Hyperjump` built up with `.use(validation)` and so on. The
   types are hard (each `use` adds to the type, and declaration merging
   would add every method to every instance), and features share state, so
-  they depend on each other and on the order they're added, like two that
-  both wrap `get`. Registering definitions doesn't depend on order, and
-  that's what's in the config.
+  they depend on each other, like two that both wrap `get` (see
+  [Nothing has to happen in a particular order](../../principles/any-order.md)).
 - A default instance from each dialect's entry point
   (`import { validate } from "@hyperjump/json-schema/v1"`). It's shared
   mutable state: two libraries using it would see each other's

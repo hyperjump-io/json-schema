@@ -13,8 +13,8 @@ How directives work is in `src/lint/lint-rule.d.ts`.
   has it. unified calls `attachers` private, so a major version could take
   it away.
   - Rejected: each rule adding its ID to a set when it's called. A rule
-    off with `false` was unknown, so directives naming it became warnings,
-    and it was module state.
+    off with `false` was unknown, so directives naming it became
+    warnings.
   - Rejected: a list of this package's rules. It needs upkeep, and an off
     rule from another package would still be unknown.
 - The prefix is the rules' source, `json-schema-lint`, spelled like
@@ -23,12 +23,10 @@ How directives work is in `src/lint/lint-rule.d.ts`.
 - The first rule to run on a file reports the directive warnings before
   it runs, because `unified-lint-rule` gives every message added while a
   rule runs that rule's ID.
-- Rejected: `unified-message-control`.
-  - It filters messages already on the file, so it must run after every
-    rule. `.hyperjumprc` rules are added after the CLI processor's
-    plugins, so it would run first and see nothing.
-  - Its marks are points in document order, not nesting ranges, so a
-    directive in a subschema would change the rest of its parent too.
+- Rejected: `unified-message-control`, which must run after every rule
+  (see [Nothing has to happen in a particular order](../../principles/any-order.md)).
+  Its marks are also points in document order, not nesting ranges, so a
+  directive in a subschema would change the rest of its parent too.
   - What it has that this doesn't: `ignore` (the next node only);
     `reset`, `enable`, and `disable` for the initial state, which
     `.hyperjumprc` severities cover; and controlling any rule by source,

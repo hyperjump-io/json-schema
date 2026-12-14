@@ -30,13 +30,8 @@
 ## The options
 
 - Dialects, keywords, formats, and vocabularies are `jsonSchemaConfig`'s
-  options and can't change, so nothing cached from a definition goes
-  stale. Rejected: methods that change them (`addDialect`,
-  `removeDialect`), because a schema resolved before a change doesn't see
-  it.
-- The options are read once into frozen tables. Rejected: keeping the
-  caller's lists, so changing one would change what the config says but
-  not what it does.
+  options and can't change (see
+  [Values don't change](../../principles/values-dont-change.md)).
 - No default dialect, even with only one, because adding a second would
   change how schemas without `$schema` are read.
 - A config dialect isn't plain data, and nothing needs it to be: compiled

@@ -2,10 +2,11 @@
 
 How `lint` (`src/operations/lint.js`) is used is in its `.d.ts`.
 
-- It lints the whole document, like `bundle`. Rejected: rules that check
-  one schema from an entry point, as `compile` lowers. A file of shared
-  definitions would get almost nothing linted, and a schema with an
-  unknown dialect or a misshapen keyword value would stop lint quietly.
+- It lints the whole document, like `bundle` (see
+  [Mistakes aren't silent](../../principles/mistakes-arent-silent.md)).
+  Rejected: rules that check one schema from an entry point, as
+  `compile` lowers. A file of shared definitions would get almost nothing
+  linted.
 - `compile` doesn't lint. A compiled schema is an entry point and what it
   reaches, which isn't lint's unit, so it would report on schemas it
   doesn't use.

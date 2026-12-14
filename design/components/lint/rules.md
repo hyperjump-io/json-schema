@@ -13,9 +13,10 @@
   keyword URIs, so it covers every keyword that says the same thing,
   including user-defined and v1's (`requireAllExcept` counts as
   `required`). Several keywords lowering to `typeIs` allow the types they
-  all allow (`typeIsOf`). Rejected: reading only the first. Rejected:
-  matching keyword URIs for meaning. That misses what `allOf` or `$ref`
-  requires and draft-04's limits, and needs a URI table per dialect.
+  all allow (`typeIsOf`). Rejected: reading only the first. Matching
+  keyword URIs (see
+  [Meaning comes from the kernel](../../principles/meaning-from-the-kernel.md))
+  would also miss what `allOf` or `$ref` requires and draft-04's limits.
 - A rule about how a keyword is written, or what the kernel doesn't say
   (what an annotation means), finds it by keyword URI, never by name, so
   it works in every dialect with the keyword and does nothing without it.
@@ -46,8 +47,9 @@
 - `lintRule` sorts a rule's messages, so rules don't each have to
   remember to. Merging rules' messages is a reporter's job.
 - A rule reports everything it finds, even what another reports too
-  (`unevaluatedProperties: true` next to `additionalProperties: false`),
-  or turning one off would hide the other's findings. It leaves something
+  (`unevaluatedProperties: true` next to `additionalProperties: false`;
+  see [Lint reports what's true](../../principles/lint-reports-whats-true.md)).
+  It leaves something
   out only so it's reported once, at the severity of a rule for a MUST
   (`keyword-allows-nothing` and `keyword-without-effect` skip what
   `empty-array` reports), or so another rule's configuration works:

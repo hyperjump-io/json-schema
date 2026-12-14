@@ -2,8 +2,7 @@
 
 - Entries are in a private field, and the modules that index a registry
   iterate it, which gives the same entry objects, so what's cached from
-  them is shared. Rejected: a module-level `WeakMap` of each registry's
-  entries, a private field kept outside the registry.
+  them is shared.
 
 ## Answering a session
 
@@ -22,9 +21,10 @@
   where it was retrieved from. The JSON-Schema-Test-Suite and a language
   server's references by relative path need it. Its `$id` is still its
   canonical URI.
-- A schema is kept as JSON text. Rejected: keeping the value, which a
-  caller could change, and `structuredClone`, which copies a value only to
-  stringify it later.
+- A schema is kept as JSON text (see
+  [Values don't change](../../principles/values-dont-change.md)).
+  Rejected: `structuredClone`, which copies a value only to stringify it
+  later.
 - A schema added as a value has no positions: its text is the registry's,
   so a line and column wouldn't be anywhere its author could find. It's
   resolved from `JSON.parse` and `fromJs` instead of browser's parser,
@@ -33,18 +33,17 @@
   the first call, and compiling took 0.76 times as long by geometric
   mean on `jsonschema-benchmark`'s 36 schemas.
   - The entry is marked with `stringified`, a property that isn't
-    enumerable or in `SchemaRegistryEntry`. Rejected: a documented field,
-    which adds to the API only to say how an entry is parsed, and a
-    `WeakSet` beside `createdEntries`, which is state that isn't on the
-    entry it's about.
+    enumerable or in `SchemaRegistryEntry` (see
+    [The API grows for general needs](../../principles/api-grows-for-general-needs.md)
+    and [No global state](../../principles/no-global-state.md)).
   - Rejected: resolving a value again from its text when it has a
     problem. The positions would be in text its author never saw.
 - Rejected: allowing a `file:` `retrievalUri` because the code calling
   `with` is trusted.
 - A schema found by its `$id` from a registry and by its path from
   browser is two documents, and `origin` maps the copy to its file.
-  Rejected: one document for both, which needs a registry entry to be
-  something browser reads, or browser's cache to know about registries.
+  One document for both would need browser to know about registries (see
+  [Browser stays a generic client](../../principles/browser-stays-generic.md)).
 
 ## Combining registries
 
@@ -52,8 +51,6 @@
   - Rejected: a session that looks in two registries, its index borrowing
     dialects from the other's, so only one side can use the other's
     dialects.
-  - Rejected: no registry in the config, which makes every call pass its
-    meta-schemas.
   - Rejected: lists of registries (`addRegistry`, `removeRegistry`, a
     `registries` option). Two schemas identified by the same URI are an
     error, so a list is one registry split up.
@@ -65,9 +62,9 @@
   files with the same `$id` for a moment.
 - A problem that's one entry's, like a duplicate URI (`duplicate-id`, at
   the `$id`) or an entry that can't be identified, is a `SchemaError` on
-  the entry with its `origin`, so a tool can show which file to fix.
-  Rejected: a plain `Error`, which couldn't say where. A dialect that
-  isn't defined yet stays an `Error` with `ERR_DIALECT_NOT_DEFINED`,
+  the entry with its `origin` (see
+  [Mistakes aren't silent](../../principles/mistakes-arent-silent.md)).
+  A dialect that isn't defined yet stays an `Error` with `ERR_DIALECT_NOT_DEFINED`,
   because it isn't a problem in the entry.
 
 ## Identification
@@ -107,9 +104,8 @@ and a registry one edit away from another is cheap to index.
   [No global state](../../principles/no-global-state.md)), on a session,
   which wouldn't share them, or on the registry, which would need the
   same maps keyed by the definitions.
-- Nothing cached can go stale, because the definitions never change.
-  Rejected: definitions added later, like with `addKeyword`, which
-  wouldn't change what's already cached.
+- Nothing cached can go stale, because the definitions never change (see
+  [Values don't change](../../principles/values-dont-change.md)).
 
 ## Known limitations
 

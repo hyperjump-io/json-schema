@@ -47,9 +47,6 @@
 - Rejected: the `u` flag only, everywhere. It rejected draft-07 schemas
   other implementations accept, whose authors meant plain patterns.
 - Rejected: the fallback everywhere. v1 requires the flag.
-- Rejected: one keyword whose check asks the dialect, through a dialect
-  option or `CheckContext`: a new public option for one keyword, where
-  other differences between dialects are keywords of their own.
 - Rejected: never the `u` flag. `\p{…}` and `.` outside the Basic
   Multilingual Plane need it, and JSON Schema's patterns are meant to be
   Unicode-aware.

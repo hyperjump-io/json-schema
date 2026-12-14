@@ -73,9 +73,7 @@ A message about an invalid identifier (`$id`, `$ref`, `$schema`,
 `$vocabulary`) gives `@hyperjump/uri`'s explanation.
 
 - `iriProblem` takes the explanation from `InvalidIriError`'s message, so
-  a change to that format shows up in these messages' tests. Rejected for
-  now: an explanation property in `@hyperjump/uri`, which needs a release
-  for one property.
+  a change to that format shows up in these messages' tests.
 - A non-string where a reference is expected is "Expected a URI
   reference": there's nothing to explain.
 - The message is placed on the wrong characters (`iriPlace`), so an

@@ -23,9 +23,6 @@ every resolved document, belongs to a session and goes away with it.
 
 Rejected:
 
-- `browse`, `getDialect`, and `annotation` as session methods. They'd
-  forward to browser's functions, and `browse` would be browser's with
-  another call shape.
 - `browse` typed as returning a schema's. A reference can lead to a JRef
   or JSON document.
 - The config's media types left out of a session's type. A session could
@@ -33,7 +30,7 @@ Rejected:
   say.
 - Resolving after retrieving, to take the session out of browser's
   `parse(response, session)`. It moves the dependency instead of removing
-  it: resolving still needs the session, for dialects, and moving it
+  it (see [Pass values, not what provides them](../../principles/pass-values.md)): resolving still needs the session, for dialects, and moving it
   needs a cache of resolved documents next to browser's, the
   `Content-Type`'s `schema` and `profile` parameters carried on the parsed
   document, and the check that a `.json` file is a schema moved out of the

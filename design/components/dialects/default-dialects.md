@@ -14,10 +14,8 @@
 - Keys follow browser's rule for `headers` and `allowRetrieval`, compared
   parsed, without fragments. Exact keys are a `Map`, and only prefixes are
   tried one by one, so the CLI's expanded globs cost nothing.
-- The rule is copied from browser's `src/url-entries.js`. Rejected:
-  exporting it from browser, an API only this would use. Rejected:
-  browser holding URL-keyed maps for other packages, which puts this
-  package's concern in browser.
+- The rule is copied from browser's `src/url-entries.js` (see
+  [Browser stays a generic client](../../principles/browser-stays-generic.md)).
 - A key under which data files live reads them as schemas, so keys should
   name schemas' folders or files.
 

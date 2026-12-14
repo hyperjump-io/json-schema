@@ -20,9 +20,8 @@
   `fullFormats` are frozen (`deepFreeze`) and typed readonly. Every config
   in a process shares them, so a change would reach other modules'
   configs, even existing ones: global state (see
-  [No global state](../../principles/no-global-state.md)). Rejected:
-  leaving them mutable, because freezing them after the first release
-  would break code that changes them.
+  [No global state](../../principles/no-global-state.md) and
+  [Values don't change](../../principles/values-dont-change.md)).
 
 ## Meta-schemas
 
