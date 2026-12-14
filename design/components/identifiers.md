@@ -1,9 +1,10 @@
 # Identifiers
 
-Identifiers are IRIs, handled with `@hyperjump/uri` v2, like browser's
-(see its
-[Identifiers are IRIs](https://github.com/hyperjump-io/browser/blob/main/design/principles/identifiers-are-iris.md)).
-Its functions don't check input or normalize output. Where a value comes
+Identifiers are IRIs, handled with `@hyperjump/uri` v2. Browser's are
+URLs (see its
+[Identifiers are URLs](https://github.com/hyperjump-io/browser/blob/main/design/principles/identifiers-are-urls.md)),
+and where the two meet is in [Looking up a document](#looking-up-a-document).
+`@hyperjump/uri`'s functions don't check input or normalize output. Where a value comes
 from decides its type:
 
 - A value from outside is a `string`, checked once where it comes in: URIs
