@@ -23,8 +23,9 @@ import type { DocumentSource } from "./document-source.d.ts";
  *
  * What a document is:
  *
- * - With the `schema` option, it's an instance of that schema.
- * - Otherwise, with a `$schema` that's a dialect, it's a schema.
+ * - With a `$schema` that's a dialect, it's a schema. With the `schema`
+ *   option, it's also an instance of that schema, and it's linted as both.
+ * - Otherwise, with the `schema` option, it's an instance of that schema.
  * - Otherwise, with a `$schema`, it's an instance of the schema it names.
  * - Otherwise, a value is a schema in the default dialect, and JSON text,
  *   like a `.json` file, is an error, because it's an instance without a
@@ -52,9 +53,9 @@ export type LintOptions = {
   plugins?: PluggableList;
 
   /**
-   * The schema the document is an instance of, which makes it an instance
-   * whatever its `$schema` says. A document that's a schema retrieved from
-   * a URI is made again from its value, so its messages have no positions.
+   * The schema the document is an instance of. A schema is linted as a
+   * schema and as an instance of it, for example to check it against
+   * another meta-schema. Its schema messages come first.
    */
   schema?: DocumentSource;
 };

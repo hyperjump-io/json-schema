@@ -17,11 +17,16 @@ and `lint` does the same.
 - `lint(config, document, options)` takes the document to lint, a URI or
   a value. A new option, `schema`, gives an instance's schema. What the
   document is:
-  - With `schema`, an instance of it, whatever its `$schema` says. This
-    differs from the CLI, where a file's own `$schema` wins over the
-    `defaultSchema` setting.
-  - Otherwise, with a `$schema` that's a dialect (`getDialect` finds
-    it), a schema, as before.
+  - With a `$schema` that's a dialect (`getDialect` finds it), a schema,
+    as before. With `schema` too, it's also an instance of that schema,
+    and it's linted as both, for example against a newer or stricter
+    meta-schema. The schema messages come first. A schema with problems
+    gets only those, as it isn't linted. Rejected: `schema` making it
+    only an instance, which was built first.
+  - Otherwise, with `schema`, an instance of it, whatever its `$schema`
+    says. This differs from the CLI, where a file's own `$schema` wins
+    over the `defaultSchema` setting. The CLI picks one kind for a file,
+    so linting both there would need its own setting.
   - Otherwise, with a `$schema` that isn't a dialect, an instance of the
     schema it names. A dialect with a typo makes the document an instance
     whose schema can't be found, which is an error either way, as in the
@@ -35,10 +40,15 @@ and `lint` does the same.
   document is an instance. A value's `$schema` is checked with
   `getDialect` before anything is added to the registry, because an
   instance isn't a schema to add to it.
-- A schema found by URI with the `schema` option is made again from its
-  value (`jsonValue`), so its messages have no positions. Its tree is the
-  resolved schema, which is cached and can't be annotated, and its text
-  isn't kept.
+- A schema linted as an instance is a copy of its schema tree as plain
+  JSON (`plainJson` in `lint.js`): every node is `json`, a reference is
+  the JSON it's written as, and locations are the document's URL and a
+  pointer, not each resource's. The copy keeps positions. The schema
+  tree itself can't be the instance: it's the session's cached tree,
+  which annotating would write into, and its nodes aren't plain JSON.
+  Rejected: making it again from its value (`jsonValue`), which was
+  built first and lost positions, and parsing its text again, which
+  `browse` doesn't keep.
 - A syntax error in an instance found by URI is its one message: browser's
   JSON media type throws on the first one.
 - Linting an instance (`src/operations/lint-instance.js`) is loaded when

@@ -188,19 +188,62 @@ describe("lint", () => {
       expect(results.map(({ ruleId, location }) => [ruleId, location?.replace(/^.*#/, "")])).to.eql([["unknown-property", "/nmae"]]);
     });
 
-    test("the schema option wins over a $schema that's a dialect", async () => {
-      const results = await lint(jsonSchemaWith(person), { $schema: v1DialectUri, name: "a", then: true }, { schema: "https://example.com/person", plugins: [unknownProperty] });
+    test("a schema value with the schema option is linted as both", async () => {
+      const results = await lint(jsonSchemaWith(person), { $schema: v1DialectUri, then: true }, { schema: "https://example.com/person", plugins: [thenElseWithoutIf, unknownProperty] });
 
-      expect(results.map(({ message }) => message)).to.eql(["The schema doesn't describe 'then'"]);
+      expect(results.map(({ ruleId, message }) => [ruleId, message])).to.eql([
+        ["then-else-without-if", "'then' has no effect without 'if'"],
+        ["unknown-property", "The schema doesn't describe 'then'"]
+      ]);
     });
 
-    test("a schema given by URI with the schema option", async () => {
-      const results = await lint(jsonSchemaWith(person, a), "https://example.com/a", { schema: "https://example.com/person", plugins: [unknownProperty] });
+    test("a schema given by URI with the schema option is linted as both, with positions", async () => {
+      const results = await lint(jsonSchemaWith(person, a), "https://example.com/a", { schema: "https://example.com/person", plugins: [thenElseWithoutIf, unknownProperty] });
 
-      expect(results.map(({ message, place, location }) => [message, place, location])).to.eql([
-        ["The schema doesn't describe '$id'", undefined, "https://example.com/a#/$id"],
-        ["The schema doesn't describe 'then'", undefined, "https://example.com/a#/then"]
+      expect(results.map(({ ruleId, place, location }) => [ruleId, place && "start" in place ? place.start.line : undefined, location])).to.eql([
+        ["then-else-without-if", 4, "https://example.com/a#/then"],
+        ["unknown-property", 3, "https://example.com/a#/$id"],
+        ["unknown-property", 4, "https://example.com/a#/then"]
       ]);
+    });
+
+    test("a schema linted as an instance is the JSON it's written as", async () => {
+      const meta = `{
+        "$schema": "${v1DialectUri}",
+        "$id": "https://example.com/meta",
+        "$defs": {
+          "schema": {
+            "type": "object",
+            "properties": { "$schema": true, "$id": true, "$ref": { "type": "string" }, "$defs": { "additionalProperties": { "$ref": "#/$defs/schema" } } }
+          }
+        },
+        "$ref": "#/$defs/schema"
+      }`;
+      const schema = `{
+        "$schema": "${v1DialectUri}",
+        "$id": "https://example.com/b",
+        "$defs": {
+          "c": { "$id": "https://example.com/c", "$ref": "b", "title": "c" }
+        }
+      }`;
+      const results = await lint(jsonSchemaWith(meta, schema), "https://example.com/b", { schema: "https://example.com/meta", plugins: [unknownProperty] });
+
+      // An embedded resource's values are located in the document
+      expect(results.map(({ message, location }) => [message, location])).to.eql([
+        ["The schema doesn't describe 'title'", "https://example.com/b#/$defs/c/title"]
+      ]);
+    });
+
+    test("an invalid schema isn't linted as an instance", async () => {
+      const results = await lint(jsonSchemaWith(person), { $schema: v1DialectUri, minLength: -1 }, { schema: "https://example.com/person", plugins: [unknownProperty] });
+
+      expect(results.map(({ source, ruleId }) => [source, ruleId])).to.eql([["json-schema", "https://json-schema.org/keyword/minLength"]]);
+    });
+
+    test("a value without $schema with the schema option is only an instance", async () => {
+      const results = await lint(jsonSchemaWith(person), { name: "a", then: true }, { schema: "https://example.com/person", plugins: [thenElseWithoutIf, unknownProperty] });
+
+      expect(results.map(({ ruleId }) => ruleId)).to.eql(["unknown-property"]);
     });
 
     test("an invalid instance gets its errors", async () => {

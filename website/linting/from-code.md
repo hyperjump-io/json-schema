@@ -52,7 +52,19 @@ results[0].location; // "urn:uuid:…#/nmae"
 Without the option, `$schema` says what a document is. If it's a dialect,
 the document is a schema. If it names another schema, the document is an
 instance of that schema. A JSON file that's neither is an error, because
-there's nothing to lint it with. The `schema` option wins over `$schema`.
+there's nothing to lint it with. The `schema` option wins over a `$schema`
+that names another schema.
+
+A schema given the `schema` option is linted as both: as a schema, and as
+an instance of that schema. Use it to check a schema against another
+meta-schema, like a stricter one of your own. Its schema results come
+first.
+
+```typescript
+const results = await lint(config, "https://example.com/person", {
+  schema: "https://example.com/strict-meta-schema"
+});
+```
 
 An instance is validated first. An invalid instance isn't linted. Instead,
 its validation errors are returned as results with a `severity` of
