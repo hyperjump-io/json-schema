@@ -39,7 +39,9 @@ export type SchemaMessage = {
    * The URI of the value it's about: for a schema, the canonical URI of the
    * value, its resource's URI and a JSON Pointer, and for an instance, the
    * document's URI and a JSON Pointer. A document given as a value has no
-   * positions, so this is how its messages say where they are.
+   * positions, so this is how its messages say where they are. It's the
+   * location of the innermost of the message's `ancestors` that has one. A
+   * property's is its value's, and a property name has none.
    */
   location?: string;
 

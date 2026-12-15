@@ -41,7 +41,10 @@ export default lintRule({
   and the file. It reports with `file.message` and the node the message is
   about, as `ancestors`. That gives the message the node's position and its
   `location`. A schema given as a value has no positions, so `location` is
-  how its messages say where they are.
+  how its messages say where they are. A property name has no location, so
+  to report one, give its property before it, as in
+  `{ ancestors: [propertyNode, propertyNode.children[0]] }`. The message's
+  position is the name's, and its location is the property's.
 
 `lintRule` is
 [`unified-lint-rule`](https://github.com/remarkjs/remark-lint/tree/main/packages/unified-lint-rule)'s,

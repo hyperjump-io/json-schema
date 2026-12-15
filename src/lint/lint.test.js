@@ -161,6 +161,19 @@ describe("lint", () => {
     }]);
   });
 
+  test("a message about a property name is located at its property", async () => {
+    /** @type import("unified").Plugin<[], any> */
+    const reportName = () => (tree, file) => {
+      const property = tree.children[0].children[0];
+      file.message("name", { ancestors: [property, property.children[0]] });
+    };
+    const results = await lint(jsonSchemaWith(a), "https://example.com/a", { plugins: [reportName] });
+
+    expect(results.map(({ place, location }) => [place && "start" in place ? place.end.column - place.start.column : undefined, location])).to.eql([
+      ['"$schema"'.length, "https://example.com/a#/$schema"]
+    ]);
+  });
+
   describe("instances", () => {
     const person = `{
       "$schema": "${v1DialectUri}",

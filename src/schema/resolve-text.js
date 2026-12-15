@@ -88,7 +88,9 @@ export const toSchemaMessage = (message, uri, severity, origin) => {
     place: message.place,
     message: message.reason
   };
-  const location = locationOf(message.ancestors?.at(-1));
+  // The innermost node that has one: a property name has none, so a rule
+  // that reports one gives its property before it
+  const location = message.ancestors?.reduceRight((/** @type string | undefined */ found, node) => found ?? locationOf(node), undefined);
   if (location !== undefined) {
     schemaMessage.location = location;
   }
