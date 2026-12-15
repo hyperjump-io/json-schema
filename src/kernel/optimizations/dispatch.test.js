@@ -250,8 +250,14 @@ describe("dispatch", () => {
       expect(expression.cases.object.absent).to.eql(all);
     });
 
-    test("a schema that can pass other types than objects is what's left", async () => {
+    test("a schema that can pass other types than objects is what's left, for its types", async () => {
       const expression = /** @type any */ (await optimized({ oneOf: [tagged("a"), tagged("b"), { type: "string" }] }, "oneOf"));
+      expect(expression.cases.string).to.eql({ op: "apply", schema: "/oneOf/2" });
+      expect(expression.otherwise).to.eql({ op: "fail" });
+    });
+
+    test("a schema that can pass any type is what's left for every type", async () => {
+      const expression = /** @type any */ (await optimized({ oneOf: [tagged("a"), tagged("b"), { minLength: 1 }] }, "oneOf"));
       expect(expression.otherwise).to.eql({ op: "apply", schema: "/oneOf/2" });
     });
 
