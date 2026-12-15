@@ -1,23 +1,64 @@
 # Linting instances
 
-Proposed. Only what the unknown-properties rule reads is built (see
+Planned. Only what the unknown-properties rule reads is built (see
 [What's evaluated](../validation-api/annotations.md#whats-evaluated)).
-Lint checks schemas, and validation checks
-instances. Some things about an instance are only known from its schema
+Lint checks schemas, and validation checks instances. Some things about an instance are only known from its schema
 but aren't errors: a property the schema doesn't mention is valid in an
 open schema, but is often a typo. Linting an instance reports those.
 
 ## How it fits
 
-- An instance is linted after it's validated with annotations, as a
-  unified pipeline on the instance's AST, like linting a schema. Rules
-  are plugins that walk the instance tree.
-- Most rules read annotations, which are plain data on each node (see
-  [Annotations](../validation-api/annotations.md)). A rule about what an
-  annotation means finds it by keyword URI, as schema rules do (see
-  [Rules](rules.md)).
-- Annotations are attached only if the instance is valid, so rules lint
-  valid instances. An invalid one gets its errors instead.
+`lint` lints instances too. Rules are plugins that walk the instance's
+JSON AST after it's validated and annotated, as schema rules walk a
+schema document. Rejected: a separate `lintInstance` operation. The CLI
+already tells instances from schemas (see
+[Schema or instance](https://github.com/hyperjump-io/cli/blob/main/design/components/schema-or-instance.md)),
+and `lint` does the same.
+
+- `lint(config, document, options)` takes the document to lint, a URI or
+  a value. A new option, `schema`, gives an instance's schema. What the
+  document is:
+  - With `schema`, an instance of it, whatever its `$schema` says. This
+    differs from the CLI, where a file's own `$schema` wins over the
+    `defaultSchema` setting.
+  - Otherwise, with a `$schema` that's a dialect (`getDialect` finds
+    it), a schema, as before.
+  - Otherwise, with a `$schema` that isn't a dialect, an instance of the
+    schema it names. A dialect with a typo makes the document an instance
+    whose schema can't be found, which is an error either way, as in the
+    CLI.
+  - Otherwise, a schema in the default dialect, as before.
+- A valid instance is annotated with `evaluated: true` and the plugins
+  run on its JSON document tree. An invalid one gets its syntax and
+  validation errors, as error messages, like a schema that can't be
+  linted gets its problems. Annotations are attached only to a valid
+  instance, so there's nothing for rules to read in an invalid one.
+- Messages are `SchemaMessage`s, with the instance document's `uri` and
+  `place`. A new field, `location`, is the JSON Pointer of the value a
+  message is about, from the node's `location`, for schema messages too.
+  A document given as a value has no positions, so before it, a message
+  about one couldn't say where it is.
+- Rules for both kinds are in one plugin list, so one rule config, in
+  code or in the CLI's `.hyperjumprc`, covers both. `lintRule` skips
+  trees that aren't schema documents (`json-schema-document`), and a new
+  `instanceLintRule` skips trees that aren't instance documents
+  (`json-document`). `recommended` has both kinds. `instanceLintRule`
+  sorts messages like `lintRule` but applies no `$comment` directives,
+  because an instance's `$comment` is data. A rule made with
+  `unified-lint-rule` directly runs on both kinds of trees; the
+  custom-rules page says so.
+- In the CLI, `jsonSchemaValidate` gets an `evaluated` option that
+  annotates the tree it validates, and the instance rules in the
+  processor run after it. On an invalid instance, rules find no
+  `data.evaluated` and the validation errors are the report. That part
+  is in `../cli`.
+- Rules read `data.annotations` and `data.evaluated` by keyword URI
+  (see [Rules](rules.md)), so they need neither the config nor the
+  session.
+- The type of `lint`'s `document`, `SchemaSource`, is named for schemas.
+  Proposed: renaming it `DocumentSource`, for every operation, since
+  what it says is true of any document and the parameter names say what
+  kind each operation wants.
 - The language server is the main use: unknown and deprecated
   properties are what someone editing a config file wants marked.
 
@@ -38,8 +79,9 @@ open schemas.
   and [Lint reports what's true](../../principles/lint-reports-whats-true.md).
   An explicit `additionalProperties: true` describes the properties it
   covers.
-- The message suggests a close name from the passing schemas' property
-  names, so a typo gets its fix.
+- No "did you mean": `data.evaluated` only has names the instance uses,
+  and finding the schema's names would mean recording which schemas
+  applied to each node.
 - Items past what a schema evaluates (`unevaluatedItems`) could be the
   same rule. Open: whether that's ever useful.
 
