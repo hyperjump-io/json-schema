@@ -1,7 +1,7 @@
 # Linting instances
 
-`lint`, `unknown-property`, and `deprecated-value` are built. The other
-rules are proposed.
+`lint`, `unknown-property`, `deprecated-value`, and `invalid-content` are
+built. The other rules are proposed.
 Lint checks schemas, and validation checks instances. Some things about an instance are only known from its schema
 but aren't errors: a property the schema doesn't mention is valid in an
 open schema, but is often a typo. Linting an instance reports those.
@@ -158,12 +158,35 @@ When `format` doesn't assert (`assertFormats` is off), a value that isn't
 in its format. Likewise `contentEncoding`, `contentMediaType`, and
 `contentSchema`, which the spec says not to fail validation on: a string
 that doesn't decode, doesn't parse as its media type, or doesn't match
-its `contentSchema`.
+its `contentSchema`. They're two rules, because content can be checked
+from the annotations alone, and a format can't.
+
+#### Invalid content
+
+`invalid-content` reads the `contentEncoding` and `contentMediaType`
+annotations and checks the string itself, so it needs nothing from the
+config.
+
+- It decodes `base64`, `base32`, and `base16` (RFC 4648, padded; `base16`
+  in either case), and checks that `7bit` is ASCII. `8bit` and `binary`
+  are any string. `quoted-printable` and unknown encodings aren't
+  checked.
+- Only JSON media types are checked (`application/json` and `+json`),
+  after decoding and reading the bytes as UTF-8, and only when there's one
+  encoding or none and it's one it decodes. Otherwise the content isn't
+  known.
+- `contentSchema` isn't checked. It means validating the decoded content
+  against a schema, which needs the compiler and so the config.
+- A string is reported at its value, not its property's name: it's the
+  content that's wrong.
 
 ### Value is the default
 
-A value equal to its schema's `default` can be left out. A style rule,
-for config files where every default is copied.
+Dropped. A value equal to its schema's `default` could be left out, a
+style rule for config files where every default is copied. What came up:
+`required` isn't an annotation, so the rule couldn't tell a property that
+can't be left out, and leaving a value out only keeps its meaning for a
+reader that applies defaults.
 
 ### `readOnly` and `writeOnly`
 
