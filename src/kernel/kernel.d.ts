@@ -225,9 +225,10 @@ export const readsMarks: (expression: Expression) => boolean;
  * Whether an expression fails only when a subexpression fails, and their
  * failures say why. The BASIC output format reports only the
  * subexpressions' errors for a keyword whose expression explains its
- * failure.
+ * failure. It's undefined if that depends on which branch of a `cases` or
+ * a switch is evaluated: some explain their failures and some don't.
  */
-export const explainsFailure: (expression: Expression) => boolean;
+export const explainsFailure: (expression: Expression) => boolean | undefined;
 
 /**
  * The schemas an expression applies as conditions of its `cases`. A

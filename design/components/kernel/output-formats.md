@@ -11,7 +11,7 @@
   `OutputFormats` interface. Every registered format stays in a bundle, a
   custom one needs declaration merging, and FLAG can't be replaced.
 - On the real-world corpora, errors cost at most about 1.2 times FLAG.
-- BASIC and DETAILED read `KeywordInfo.explainsFailure` and
+- BASIC reads `afterKeyword`'s `explained`, and BASIC and DETAILED read
   `KeywordInfo.conditions`, so they don't recognize any keyword by URI.
 - Messages aren't part of the keyword interface.
 - BASIC and DETAILED collect errors in one list per evaluation. A

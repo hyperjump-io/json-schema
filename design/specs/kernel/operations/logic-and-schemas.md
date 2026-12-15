@@ -19,7 +19,9 @@
 - `apply`, `dynamicApply`, and `inline` explain their failures (`inline`
   because its groups report their own). `all` does if every one of its
   expressions does (`required` lowers to an `all` that doesn't); `cases`
-  and the switches do if every branch does. `any` and `one` of one
+  and the switches do if the branch evaluated does, which `explainsFailure`
+  says is unknown (`undefined`) when some branches do and some don't. `any`
+  and `one` of one
   expression do, because "none passed" is then just "it failed", so `any`
   of one can be the one in normal form.
 - **`typeSwitch`** applies the branch for the instance's JSON type (an

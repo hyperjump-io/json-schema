@@ -140,6 +140,11 @@ export const instrumented = (definitions, kernel, options) => {
   let currentResource;
   /** @type Record<string, Handle> | undefined */
   let dynamicAnchors;
+  // A branch that doesn't explain its failure failed in the group being
+  // evaluated (see `explaining`)
+  let unexplained = false;
+  // Whether the last group `explaining` evaluated explains its failure
+  let explained = true;
 
   // The annotations kept so far, if annotating
   /** @type Annotations */
@@ -323,7 +328,6 @@ export const instrumented = (definitions, kernel, options) => {
         keyword: definitions.keywords[keywordDefinitionUri(keywordUri)],
         expression,
         sources,
-        explainsFailure: explainsFailure(expression),
         conditions: new Set([...conditionsOf(expression)].map(locationOf))
       };
       keywordInfos.set(location, info);
@@ -429,7 +433,8 @@ export const instrumented = (definitions, kernel, options) => {
       const required = slot === -1 ? requiredMask(group.expression, bits) : 0;
       return {
         info: groupInfo,
-        evaluate: slot === -1 && required === 0 ? build(group.expression, groupInfo) : undefined,
+        evaluate: slot === -1 && required === 0 ? explaining(group.expression, build(group.expression, groupInfo)) : undefined,
+        explains: explainsFailure(group.expression),
         slot,
         required,
         marks: marksMode(group.expression)
@@ -441,7 +446,7 @@ export const instrumented = (definitions, kernel, options) => {
     // It's evaluated without the loop over groups, or a set for the schema's
     // marks: the group's are the schema's.
     if (typeof compiled !== "boolean" && groups.length === 1 && groups[0].evaluate !== undefined && !ownMarks && !tracksDynamicScope) {
-      const [{ info: groupInfo, evaluate, marks: mode }] = groups;
+      const [{ info: groupInfo, evaluate, explains, marks: mode }] = groups;
       return (instance, marks, segment) => {
         if (isAst && ops.typeOf(instance) === undefined) {
           return true;
@@ -466,7 +471,7 @@ export const instrumented = (definitions, kernel, options) => {
         const own = marks === undefined || mode === NONE ? undefined : new Set();
         const valid = evaluate(instance, own);
 
-        plugin.afterKeyword?.(groupInfo, at, valid, state, ownState);
+        plugin.afterKeyword?.(groupInfo, at, valid, state, ownState, explains ?? explained);
         keywordState = parentState;
         if (valid) {
           addAll(marks, own);
@@ -535,7 +540,7 @@ export const instrumented = (definitions, kernel, options) => {
           isGroupValid = evaluateMatches(matches, group.slot, groupMarks);
         }
 
-        plugin.afterKeyword?.(group.info, keywordAt, isGroupValid, state, ownState);
+        plugin.afterKeyword?.(group.info, keywordAt, isGroupValid, state, ownState, group.explains ?? explained);
         keywordState = parentState;
 
         // A group's marks are only kept if it passes. Its annotations are only
@@ -746,19 +751,106 @@ export const instrumented = (definitions, kernel, options) => {
    * Builds each branch of a switch once, where branches are the same
    * expression, like a `oneOf` schema that can pass more than one type
    *
-   * @type (info: KeywordInfo) => (expression: Expression) => Evaluator<I>
+   * @type (switchExpression: Expression, info: KeywordInfo) => (expression: Expression) => Evaluator<I>
    */
-  const branchBuilder = (info) => {
+  const branchBuilder = (switchExpression, info) => {
+    const mixed = hasMixedBranches(switchExpression);
     /** @type Map<Expression, Evaluator<I>> */
     const built = new Map();
     return (expression) => {
       let evaluator = built.get(expression);
       if (evaluator === undefined) {
         evaluator = build(expression, info);
+        if (mixed) {
+          evaluator = branch(expression, evaluator);
+        }
         built.set(expression, evaluator);
       }
       return evaluator;
     };
+  };
+
+  /**
+   * Whether an expression is a `cases` or a switch where some branches
+   * explain their failures and some don't, so which one does is known only
+   * when it's evaluated. It's only tracked for plugins.
+   *
+   * @type (expression: Expression) => boolean
+   */
+  const hasMixedBranches = (expression) => tracking
+    && (expression.op === "cases" || expression.op === "typeSwitch" || expression.op === "propertySwitch" || expression.op === "keySwitch")
+    && explainsFailure(expression) === undefined;
+
+  /**
+   * Whether an expression has a `cases` or a switch with mixed branches in
+   * it. A schema it applies is evaluated with its own groups, and so are an
+   * `inline`'s groups.
+   *
+   * @type (expression: Expression) => boolean
+   */
+  const hasMixed = (expression) => tracking && expression.op !== "inline"
+    && (hasMixedBranches(expression) || subexpressions(expression).some(hasMixed));
+
+  /**
+   * A branch of a `cases` or a switch with mixed branches. One that doesn't
+   * explain its failure says so when it fails. One that sometimes does says
+   * so itself.
+   *
+   * @type (expression: Expression, evaluate: Evaluator<I>) => Evaluator<I>
+   */
+  const branch = (expression, evaluate) => {
+    if (explainsFailure(expression) !== false) {
+      return evaluate;
+    }
+    return (instance, marks) => {
+      if (evaluate(instance, marks)) {
+        return true;
+      }
+      unexplained = true;
+      return false;
+    };
+  };
+
+  /**
+   * A group's expression, which finds out whether it explains its failure
+   * if it has mixed branches, and sets `explained`. What it applies, like a
+   * schema's groups, does the same, so it's saved and restored.
+   *
+   * @type (expression: Expression, evaluate: Evaluator<I>) => Evaluator<I>
+   */
+  const explaining = (expression, evaluate) => {
+    if (!hasMixed(expression)) {
+      return evaluate;
+    }
+    return (instance, marks) => {
+      const outer = unexplained;
+      unexplained = false;
+      const valid = evaluate(instance, marks);
+      explained = !unexplained;
+      unexplained = outer;
+      return valid;
+    };
+  };
+
+  /**
+   * An expression whose failure doesn't make what it's in fail, like what
+   * `not` or a condition applies, so a branch in it that fails doesn't say
+   * anything about the group's failure
+   *
+   * @type <E extends Evaluator<I> | SchemaEvaluator<I>>(expression: Expression, evaluate: E) => E
+   */
+  const absorbing = (expression, evaluate) => {
+    if (!hasMixed(expression)) {
+      return evaluate;
+    }
+    /** @type SchemaEvaluator<I> */
+    const absorbed = (instance, marks, segment) => {
+      const outer = unexplained;
+      const valid = evaluate(instance, marks, segment);
+      unexplained = outer;
+      return valid;
+    };
+    return /** @type any */ (absorbed);
   };
 
   /** @type (expression: Expression, info: KeywordInfo) => Evaluator<I> */
@@ -771,7 +863,7 @@ export const instrumented = (definitions, kernel, options) => {
       case "all":
         return buildAll(expression.of, info);
       case "any": {
-        const of = expression.of.map((subexpression) => build(subexpression, info));
+        const of = expression.of.map((subexpression) => expression.of.length === 1 ? build(subexpression, info) : absorbing(subexpression, build(subexpression, info)));
         const modes = expression.of.map(marksMode);
         return (instance, marks) => {
           if (stopsEarly && marks === undefined) {
@@ -794,7 +886,7 @@ export const instrumented = (definitions, kernel, options) => {
         };
       }
       case "one": {
-        const of = expression.of.map((subexpression) => build(subexpression, info));
+        const of = expression.of.map((subexpression) => expression.of.length === 1 ? build(subexpression, info) : absorbing(subexpression, build(subexpression, info)));
         const modes = expression.of.map(marksMode);
         return (instance, marks) => {
           /** @type Marks */
@@ -814,7 +906,7 @@ export const instrumented = (definitions, kernel, options) => {
         };
       }
       case "not": {
-        const of = build(expression.of, info);
+        const of = absorbing(expression.of, build(expression.of, info));
         // What it marks isn't kept, but what reads marks needs them
         return readsMarks(expression.of)
           ? (instance, marks) => !of(instance, new Set(marks))
@@ -822,11 +914,11 @@ export const instrumented = (definitions, kernel, options) => {
       }
       // An instance that couldn't be parsed passes
       case "typeSwitch": {
-        const branch = branchBuilder(info);
+        const typeBranch = branchBuilder(expression, info);
         /** @type Record<string, Evaluator<I>> */
-        const branches = Object.fromEntries(typeIndexes.map((type) => [type, branch(expression.cases[type] ?? expression.otherwise)]));
+        const branches = Object.fromEntries(typeIndexes.map((type) => [type, typeBranch(expression.cases[type] ?? expression.otherwise)]));
         // For a value that isn't JSON, which has no type
-        const otherwise = branch(expression.otherwise);
+        const otherwise = typeBranch(expression.otherwise);
         return (instance, marks) => {
           const type = ops.typeOf(instance);
           return type === undefined || (branches[type] ?? otherwise)(instance, marks);
@@ -834,17 +926,17 @@ export const instrumented = (definitions, kernel, options) => {
       }
       case "propertySwitch": {
         const { name } = expression;
-        const branch = branchBuilder(info);
+        const valueBranch = branchBuilder(expression, info);
         /** @type Map<ReadonlyJson, Evaluator<I>> */
         const branches = new Map();
         for (const [value, then] of expression.cases) {
           if (!branches.has(value)) {
-            branches.set(value, branch(then));
+            branches.set(value, valueBranch(then));
           }
         }
-        const other = branch(expression.other);
-        const absent = branch(expression.absent);
-        const unparsed = branch(expression.unparsed);
+        const other = valueBranch(expression.other);
+        const absent = valueBranch(expression.absent);
+        const unparsed = valueBranch(expression.unparsed);
         return (instance, marks) => {
           if (ops.typeOf(instance) !== "object") {
             return true;
@@ -865,11 +957,11 @@ export const instrumented = (definitions, kernel, options) => {
         };
       }
       case "keySwitch": {
-        const branch = branchBuilder(info);
+        const keyBranch = branchBuilder(expression, info);
         const names = expression.cases.map(([name]) => name);
-        const branches = expression.cases.map(([, then]) => branch(then));
-        const none = branch(expression.none);
-        const unparsed = branch(expression.unparsed);
+        const branches = expression.cases.map(([, then]) => keyBranch(then));
+        const none = keyBranch(expression.none);
+        const unparsed = keyBranch(expression.unparsed);
         return (instance, marks) => {
           if (ops.typeOf(instance) !== "object") {
             return true;
@@ -888,8 +980,9 @@ export const instrumented = (definitions, kernel, options) => {
         };
       }
       case "cases": {
-        const cases = expression.cases.map(([condition, then]) => /** @type const */ ([build(condition, info), then && build(then, info), marksMode(condition)]));
-        const otherwise = expression.otherwise && build(expression.otherwise, info);
+        const caseBranch = branchBuilder(expression, info);
+        const cases = expression.cases.map(([condition, then]) => /** @type const */ ([absorbing(condition, build(condition, info)), then && caseBranch(then), marksMode(condition)]));
+        const otherwise = expression.otherwise && caseBranch(expression.otherwise);
         return (instance, marks) => {
           for (const [condition, then, mode] of cases) {
             const own = marks && startMarks(mode, marks);
@@ -909,7 +1002,7 @@ export const instrumented = (definitions, kernel, options) => {
         // schema's own
         const groups = expression.keywords.map((group) => {
           const groupInfo = keywordInfo(group);
-          return { info: groupInfo, evaluate: build(group.expression, groupInfo) };
+          return { info: groupInfo, evaluate: explaining(group.expression, build(group.expression, groupInfo)), explains: explainsFailure(group.expression) };
         });
         return (instance, marks) => {
           const inSchemaState = schemaState;
@@ -920,7 +1013,7 @@ export const instrumented = (definitions, kernel, options) => {
             const state = plugin.beforeKeyword?.(group.info, keywordAt, inSchemaState);
             keywordState = state;
             const isGroupValid = group.evaluate(instance, marks);
-            plugin.afterKeyword?.(group.info, keywordAt, isGroupValid, state, inSchemaState);
+            plugin.afterKeyword?.(group.info, keywordAt, isGroupValid, state, inSchemaState, group.explains ?? explained);
             keywordState = parentState;
             if (!isGroupValid) {
               valid = false;
@@ -1098,7 +1191,7 @@ export const instrumented = (definitions, kernel, options) => {
       }
       case "contains": {
         const { min, max } = expression;
-        const of = applyTo(expression.of, info);
+        const of = absorbing(expression.of, applyTo(expression.of, info));
         const marking = expression.marks !== false;
         return (instance, marks) => {
           if (ops.typeOf(instance) !== "array") {
@@ -1197,8 +1290,8 @@ export const instrumented = (definitions, kernel, options) => {
 
     /** @type (of: Expression) => (instance: I, segment?: string | number) => boolean */
     const subschema = (of) => {
-      const onInstance = build(of, info);
-      const onChild = applyTo(of, info);
+      const onInstance = absorbing(of, build(of, info));
+      const onChild = absorbing(of, applyTo(of, info));
       return (instance, segment) => {
         // Marks on a child are the child's. On the same instance, they're
         // kept only if the schema passes.
@@ -1491,6 +1584,10 @@ export const instrumented = (definitions, kernel, options) => {
    * @type (groups: KeywordGroup[]) => KeywordGroup[]
    */
   const mergeable = (groups) => groups.filter(({ expression }) => {
+    // Its evaluation finds out whether it explains its failure
+    if (hasMixed(expression)) {
+      return false;
+    }
     /** @type (operation: Expression) => boolean */
     const isPropertyOperation = (operation) => operation.op === "property"
       || (operation.op === "eachProperty" && !("unevaluated" in operation.select));
@@ -1816,9 +1913,9 @@ const combinePlugins = (plugins) => ({
     }
   },
   beforeKeyword: (keyword, at, schema) => plugins.map((plugin, index) => plugin.beforeKeyword?.(keyword, at, schema[index])),
-  afterKeyword: (keyword, at, valid, state, schema) => {
+  afterKeyword: (keyword, at, valid, state, schema, explained) => {
     for (let index = 0; index < plugins.length; index++) {
-      plugins[index].afterKeyword?.(keyword, at, valid, state[index], schema[index]);
+      plugins[index].afterKeyword?.(keyword, at, valid, state[index], schema[index], explained);
     }
   },
   annotation: (keyword, at, value, state) => {

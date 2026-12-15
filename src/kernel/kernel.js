@@ -278,24 +278,52 @@ export const explainsFailure = (expression) => {
     case "eachProperty":
     case "eachPropertyName":
       return explainsFailure(expression.of);
-    case "all":
-      return expression.of.every(explainsFailure);
+    case "all": {
+      /** @type boolean | undefined */
+      let explains = true;
+      for (const subexpression of expression.of) {
+        const each = explainsFailure(subexpression);
+        if (each === false) {
+          return false;
+        } else if (each === undefined) {
+          explains = undefined;
+        }
+      }
+      return explains;
+    }
     // With one expression, "none passed" is "it failed"
     case "any":
     case "one":
-      return expression.of.length === 1 && explainsFailure(expression.of[0]);
+      return expression.of.length === 1 ? explainsFailure(expression.of[0]) : false;
+    // A branch that's `null` passes
     case "cases":
-      return expression.cases.every(([, then]) => then === null || explainsFailure(then))
-        && (expression.otherwise === null || explainsFailure(expression.otherwise));
+      return branchesExplain([
+        ...expression.cases.flatMap(([, then]) => then === null ? [] : [then]),
+        ...expression.otherwise === null ? [] : [expression.otherwise]
+      ]);
     case "typeSwitch":
     case "propertySwitch":
     case "keySwitch":
-      return subexpressions(expression).every(explainsFailure);
+      return branchesExplain(subexpressions(expression));
     case "opaque":
       return expression.explainsFailure ?? false;
     default:
       return false;
   }
+};
+
+/**
+ * Only one branch is evaluated, so the failure is explained if that branch
+ * explains it. If some do and some don't, it depends on which one it is.
+ *
+ * @type (branches: API.Expression[]) => boolean | undefined
+ */
+const branchesExplain = (branches) => {
+  const explains = branches.map(explainsFailure);
+  if (explains.every((each) => each === true)) {
+    return true;
+  }
+  return explains.every((each) => each === false) ? false : undefined;
 };
 
 /** @type typeof API.conditionsOf */

@@ -25,4 +25,6 @@ annotations it makes.
   be parsed is still present for `hasProperty`.
 - **Explains its failure.** An operation explains its failure if it fails
   only when a subexpression fails, and their failures say why. For those,
-  the BASIC output format reports only the subexpressions' errors.
+  the BASIC output format reports only the subexpressions' errors. For
+  `cases` and the switches, it can depend on the branch evaluated, so
+  whether a keyword explains its failure is found for each evaluation.

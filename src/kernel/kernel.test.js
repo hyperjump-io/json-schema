@@ -65,7 +65,7 @@ describe("explainsFailure", () => {
   /** @type Expression */
   const applied = { op: "apply", schema: "https://example.com/schema#" };
 
-  test.each(/** @type [string, Expression, boolean][] */ ([
+  test.each(/** @type [string, Expression, boolean | undefined][] */ ([
     ["a schema applied to a property", { op: "property", name: "a", of: applied }, true],
     ["schemas applied to every property", { op: "eachProperty", select: { pattern: "^a" }, of: { op: "all", of: [applied, applied] } }, true],
     ["a schema applied to an item", { op: "item", index: 0, of: applied }, true],
@@ -78,7 +78,16 @@ describe("explainsFailure", () => {
     ["an operation on an item", { op: "item", index: 0, of: a }, false],
     ["an operation on every item", { op: "eachItem", from: 0, of: { op: "typeIs", types: ["number"] } }, false],
     ["an operation on every property name", { op: "eachPropertyName", of: { op: "stringLength", max: 2 } }, false],
-    ["a schema and an operation on a property", { op: "property", name: "a", of: { op: "all", of: [applied, a] } }, false]
+    ["a schema and an operation on a property", { op: "property", name: "a", of: { op: "all", of: [applied, a] } }, false],
+    // Which branch is evaluated decides
+    ["a switch whose branches are schemas", { op: "typeSwitch", cases: { string: applied }, otherwise: applied }, true],
+    ["a switch whose branches all fail", { op: "propertySwitch", name: "a", cases: [["x", { op: "fail" }]], other: { op: "fail" }, absent: { op: "fail" }, unparsed: { op: "fail" } }, false],
+    ["a switch with a schema and a fail", { op: "typeSwitch", cases: { string: applied }, otherwise: { op: "fail" } }, undefined],
+    ["cases with a schema and an operation", { op: "cases", cases: [[a, applied]], otherwise: a }, undefined],
+    ["cases with a branch that passes", { op: "cases", cases: [[a, null]], otherwise: applied }, true],
+    ["a switch and a schema", { op: "all", of: [{ op: "keySwitch", cases: [["a", applied]], none: { op: "fail" }, unparsed: applied }, applied] }, undefined],
+    ["a switch and an operation", { op: "all", of: [{ op: "keySwitch", cases: [["a", applied]], none: { op: "fail" }, unparsed: applied }, a] }, false],
+    ["a switch on a property", { op: "property", name: "a", of: { op: "typeSwitch", cases: { string: applied }, otherwise: { op: "fail" } } }, undefined]
   ]))("%s", (_name, expression, expected) => {
     expect(explainsFailure(expression)).to.equal(expected);
   });

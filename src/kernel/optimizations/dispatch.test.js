@@ -443,10 +443,53 @@ describe("dispatch", () => {
       expect(instances.map((instance) => validatorFor(compiled)(instance))).to.eql([true, false]);
     });
 
-    test("BASIC has the errors of the schema for the tag", async () => {
+    test("BASIC has only the errors of the schema for the tag", async () => {
       const compiled = await compile(tags);
       const result = validatorFor(compiled, { output: BASIC })({ kind: "b", b: "x" });
-      expect(result.errors.map((error) => /** @type any */ (error).absoluteKeywordLocation.replace(/.*#/, ""))).to.eql(["/oneOf", "/oneOf/1/properties/b/type"]);
+      expect(locations(result.errors)).to.eql(["/oneOf/1/properties/b/type"]);
+    });
+
+    test("BASIC has the oneOf's error where no schema is for the tag", async () => {
+      const compiled = await compile(tags);
+      /** @type Json[] */
+      const instances = [{ kind: "c" }, { b: 1 }, 1];
+      expect(instances.map((instance) => locations(validatorFor(compiled, { output: BASIC })(instance).errors))).to.eql([["/oneOf"], ["/oneOf"], ["/oneOf"]]);
+    });
+
+    test("BASIC has the oneOf's error where the tag couldn't be parsed", async () => {
+      const compiled = await compile(tags);
+      const result = validatorFor(compiled, { output: BASIC, input: "json" })(`{ "kind": }`);
+      expect(locations(result.errors)).to.contain("/oneOf");
+    });
+
+    test("BASIC has only the errors of the schema for the type and tag", async () => {
+      const compiled = await compile({
+        oneOf: [
+          { type: "object", required: ["kind"], properties: { kind: { const: "a" }, a: { type: "number" } } },
+          { type: "object", required: ["kind"], properties: { kind: { enum: ["b", "c"] } }, not: { required: ["a"] } }
+        ]
+      });
+      const validate = validatorFor(compiled, { output: BASIC });
+      expect(locations(validate({ kind: "c", a: 1 }).errors)).to.eql(["/oneOf/1/not"]);
+      expect(locations(validate("a").errors)).to.eql(["/oneOf"]);
+    });
+
+    test("BASIC doesn't take a failing condition's branch for the group's", async () => {
+      const kernel = /** @type Kernel */ (serialize(await compile({ type: "object", properties: { pass: true, string: { type: "string" } } })));
+      const root = /** @type Exclude<Kernel["schemas"][string], boolean> */ (kernel.schemas[kernel.uri]);
+      const pass = /** @type Expression */ ({ op: "apply", schema: `${kernel.uri}/properties/pass` });
+      /** @type Expression */
+      const mixed = { op: "propertySwitch", name: "x", cases: [[1, pass]], other: { op: "fail" }, absent: { op: "fail" }, unparsed: { op: "fail" } };
+      /** @type Expression */
+      const expression = {
+        op: "all",
+        of: [
+          { op: "propertySwitch", name: "kind", cases: [["a", { op: "cases", cases: [[mixed, pass]], otherwise: null }]], other: { op: "fail" }, absent: { op: "fail" }, unparsed: { op: "fail" } },
+          { op: "apply", schema: `${kernel.uri}/properties/string` }
+        ]
+      };
+      const restored = restore(jsonSchema, { ...kernel, schemas: { ...kernel.schemas, [kernel.uri]: { ...root, keywords: [{ ...root.keywords[0], expression }] } } });
+      expect(locations(validatorFor(restored, { output: BASIC })({ kind: "a" }).errors)).to.eql(["/properties/string/type"]);
     });
 
     test("each type gets its own schema's result", async () => {
@@ -464,6 +507,12 @@ describe("dispatch", () => {
       expect(instances.map((instance) => validatorFor(compiled)(instance))).to.eql([true, false, true]);
     });
   });
+});
+
+/** @type (errors: unknown[]) => string[] */
+const locations = (errors) => errors.flatMap((error) => {
+  const { absoluteKeywordLocation } = /** @type any */ (error);
+  return absoluteKeywordLocation === undefined ? [] : [absoluteKeywordLocation.replace(/.*#/, "")];
 });
 
 /** @type (schema: Record<string, Json>) => Promise<import("../../operations/compile.d.ts").CompiledSchema> */
