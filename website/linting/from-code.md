@@ -1,8 +1,8 @@
 # Linting from code
 
-`lint` lints a schema document and returns what it finds as data. Use it to
-lint schemas in a tool of your own. You can also use it to check schemas
-your users give you before you accept them.
+`lint` lints a document, a schema or an instance, and returns what it
+finds as data. Use it to lint schemas in a tool of your own. You can also
+use it to check schemas your users give you before you accept them.
 
 ```typescript
 import { lint } from "@hyperjump/json-schema";
@@ -24,8 +24,8 @@ allows.
 
 You can also give it the schema as a value, as you can to
 [`validate`](../guides/validating.md). A value has no positions, so its
-results don't have a `place`. If it doesn't have an `$id`, its results'
-`uri` is a new `urn:uuid:` URI.
+results don't have a `place`, but they have a `location`. If it doesn't
+have an `$id`, its results' `uri` is a new `urn:uuid:` URI.
 
 ```typescript
 const results = await lint(config, {
@@ -34,6 +34,30 @@ const results = await lint(config, {
   required: ["name"]
 });
 ```
+
+## Instances
+
+To lint an instance, give its schema with the `schema` option. The
+instance can be a URI or a value, like a schema.
+
+```typescript
+const results = await lint(config, { name: "Jason", nmae: "Jason" }, {
+  schema: "https://example.com/person"
+});
+
+results[0].message; // "The schema doesn't describe 'nmae'"
+results[0].location; // "urn:uuid:…#/nmae"
+```
+
+Without the option, `$schema` says what a document is. If it's a dialect,
+the document is a schema. If it names another schema, the document is an
+instance of that schema. A JSON file that's neither is an error, because
+there's nothing to lint it with. The `schema` option wins over `$schema`.
+
+An instance is validated first. An invalid instance isn't linted. Instead,
+its validation errors are returned as results with a `severity` of
+`"error"`, and its syntax errors if it's a file. If its schema has
+problems, those are returned.
 
 ## What's linted
 
@@ -55,7 +79,8 @@ Each result is a `SchemaMessage`, which is a plain object:
 | `url` | The rule's page. Only for built-in rules. |
 | `uri` | The URI of the document |
 | `place` | The position in the document. Only present if it was JSON text. |
-| `source` | `"json-schema-lint"` for lint rules, `"json-schema"` for schema problems |
+| `location` | The URI of the value it's about: a schema's canonical URI, or the instance document's URI and a JSON Pointer |
+| `source` | `"json-schema-lint"` for lint rules, `"json-schema"` for schema problems and validation errors, `"json"` for syntax errors |
 
 `toVFileMessage` turns one into a
 [`VFileMessage`](https://github.com/vfile/vfile-message). It prints with its

@@ -46,7 +46,7 @@ const misnamedDefinitions = lintRule({ origin: "json-schema-lint:misnamed-defini
     }
 
     const name = keywordNode.children[0].value;
-    file.message(`'${name}' isn't a keyword in this dialect, so what's in it isn't a schema, and references to it don't find one. Use '${definitionsName}'.`, { place: keywordNode.position });
+    file.message(`'${name}' isn't a keyword in this dialect, so what's in it isn't a schema, and references to it don't find one. Use '${definitionsName}'.`, { ancestors: [keywordNode] });
   }
 });
 

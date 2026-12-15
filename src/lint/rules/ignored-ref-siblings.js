@@ -33,9 +33,9 @@ const ignoredRefSiblings = lintRule({ origin: "json-schema-lint:ignored-ref-sibl
     for (const property of /** @type JsonSchemaKeywordNode[] */ (objectNode.children)) {
       const name = property.children[0].value;
       if (name === definitions) {
-        file.message(`'${name}' is ignored, because '$ref' replaces the schema it's in, so its schemas can't be found. Wrap the '$ref' in an 'allOf'.`, { place: property.position });
+        file.message(`'${name}' is ignored, because '$ref' replaces the schema it's in, so its schemas can't be found. Wrap the '$ref' in an 'allOf'.`, { ancestors: [property] });
       } else if (!notReported.has(name)) {
-        file.message(`'${name}' is ignored, because '$ref' replaces the schema it's in`, { place: property.position });
+        file.message(`'${name}' is ignored, because '$ref' replaces the schema it's in`, { ancestors: [property] });
       }
     }
   });

@@ -21,7 +21,7 @@ const duplicateOneOfSchemas = lintRule({ origin: "json-schema-lint:duplicate-one
   for (const { op, keywordNode, node } of duplicateSchemas(document)) {
     if (op === "one") {
       const name = keywordNode.children[0].value;
-      file.message(`This schema is already in '${name}', so a value it matches always fails '${name}'`, { place: node.position });
+      file.message(`This schema is already in '${name}', so a value it matches always fails '${name}'`, { ancestors: [node] });
     }
   }
 });

@@ -27,7 +27,7 @@ const exclusiveOneOfSchemas = lintRule({ origin: "json-schema-lint:exclusive-one
     const anyOf = dialect && nameOf(dialect, anyOfUri);
     if (anyOf !== undefined) {
       const name = keywordNode.children[0].value;
-      file.message(`No value matches more than one schema in '${name}', so '${anyOf}' means the same`, { place: keywordNode.position });
+      file.message(`No value matches more than one schema in '${name}', so '${anyOf}' means the same`, { ancestors: [keywordNode] });
     }
   }
 });

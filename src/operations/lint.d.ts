@@ -6,30 +6,55 @@ import type { SessionOptions } from "../session.d.ts";
 import type { DocumentSource } from "./document-source.d.ts";
 
 /**
- * Lint the whole document the schema is in: every schema in it, including
+ * Lint a document: a schema, or an instance of a schema.
+ *
+ * A schema's whole document is linted: every schema in it, including
  * definitions nothing references, as a file is linted in a unified
  * pipeline. The documents it references aren't linted, but rules can look
- * at them, through the session. A schema given as a value has no
- * positions, so its messages don't have a `place`. It can be any JSON, not
- * only the config's schema type, because finding what's wrong with it is
- * what linting is for.
+ * at them, through the session. It can be any JSON, not only the config's
+ * schema type, because finding what's wrong with it is what linting is for.
+ * A schema with problems can't be linted, so its problems are returned
+ * instead of thrown.
+ *
+ * An instance is validated against its schema and annotated with what's
+ * evaluated, and then its rules run. An invalid instance isn't linted: its
+ * syntax and validation errors are returned instead. If its schema has
+ * problems, they're returned.
+ *
+ * What a document is:
+ *
+ * - With the `schema` option, it's an instance of that schema.
+ * - Otherwise, with a `$schema` that's a dialect, it's a schema.
+ * - Otherwise, with a `$schema`, it's an instance of the schema it names.
+ * - Otherwise, a value is a schema in the default dialect, and JSON text,
+ *   like a `.json` file, is an error, because it's an instance without a
+ *   schema. A `.schema.json` file is a schema.
  *
  * It returns each message as plain data, with its `severity`: `"error"`
- * if the rule is configured as an error, and `"warn"` otherwise. A
- * document with schema problems can't be linted, so its problems are
- * returned instead of thrown.
+ * if the rule is configured as an error, or for a problem that keeps the
+ * document from being linted, and `"warn"` otherwise. A document given as
+ * a value has no positions, so its messages don't have a `place`, but they
+ * have a `location`.
  *
- * @throws Error if the document at a URI isn't a schema. Its `cause.code` is
- * `ERR_NOT_A_SCHEMA`.
- * @throws An error from `@hyperjump/browser` if the document can't be
- * retrieved. Its `cause.code` says why.
+ * @throws Error if the document is JSON that doesn't say what it's an
+ * instance of. Its `cause.code` is `ERR_NOT_A_SCHEMA`.
+ * @throws An error from `@hyperjump/browser` if the document or an
+ * instance's schema can't be retrieved. Its `cause.code` says why.
  */
-export function lint(config: JsonSchemaConfig, schema: DocumentSource<ReadonlyJson>, options?: SessionOptions & LintOptions): Promise<SchemaMessage[]>;
+export function lint(config: JsonSchemaConfig, document: DocumentSource<ReadonlyJson>, options?: SessionOptions & LintOptions): Promise<SchemaMessage[]>;
 
 export type LintOptions = {
   /**
    * The lint plugins: rules and presets, each optionally with its config (`[recommended, [rule, ["error"]]]`).
-   * The default is `lint/recommended`.
+   * Schema rules and instance rules can be in the same list: each only
+   * lints its own kind of document. The default is `lint/recommended`.
    */
   plugins?: PluggableList;
+
+  /**
+   * The schema the document is an instance of, which makes it an instance
+   * whatever its `$schema` says. A document that's a schema retrieved from
+   * a URI is made again from its value, so its messages have no positions.
+   */
+  schema?: DocumentSource;
 };

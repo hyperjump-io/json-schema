@@ -29,7 +29,7 @@ const relativeRootId = lintRule({ origin: "json-schema-lint:relative-root-id", u
       }
 
       const name = keywordNode.children[0].value;
-      file.message(`'${valueNode.value}' is relative, so the schema is identified by resolving it against wherever the schema was retrieved from. Give the root '${name}' an absolute URI so the schema has the same identifier wherever it is.`, { place: valueNode.position });
+      file.message(`'${valueNode.value}' is relative, so the schema is identified by resolving it against wherever the schema was retrieved from. Give the root '${name}' an absolute URI so the schema has the same identifier wherever it is.`, { ancestors: [valueNode] });
     }
   }
 });

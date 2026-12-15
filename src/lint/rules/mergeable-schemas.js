@@ -103,7 +103,7 @@ const mergeableSchemas = lintRule({ origin: "json-schema-lint:mergeable-schemas"
           // schema it's in, so it can only replace one with nothing else in
           // it. From 2019-09, `$ref` is a keyword like any other.
           if (valueNode.children.length === 1 && merged.length === 0) {
-            file.message(`This schema can replace the schema '${name}' is in`, { place: branch.position });
+            file.message(`This schema can replace the schema '${name}' is in`, { ancestors: [branch] });
           }
           continue;
         }
@@ -124,7 +124,7 @@ const mergeableSchemas = lintRule({ origin: "json-schema-lint:mergeable-schemas"
         if (sameOperations([...separately, ...branchGroups.map(({ group }) => group)], together)) {
           merged = candidate;
           separately = together;
-          file.message(`This schema's keywords can be moved into the schema '${name}' is in`, { place: branch.position });
+          file.message(`This schema's keywords can be moved into the schema '${name}' is in`, { ancestors: [branch] });
         }
       }
     }

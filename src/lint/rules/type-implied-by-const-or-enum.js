@@ -29,7 +29,7 @@ const typeImpliedByConstOrEnum = lintRule({ origin: "json-schema-lint:type-impli
     const typeName = keywordNode.children[0].value;
     const valuesName = valuesNode.children[0].value;
     const values = isConst ? `the '${valuesName}' value` : `every value in '${valuesName}'`;
-    file.message(`'${typeName}' has no effect, because it allows ${values}`, { place: keywordNode.position });
+    file.message(`'${typeName}' has no effect, because it allows ${values}`, { ancestors: [keywordNode] });
   }
 });
 

@@ -7,6 +7,7 @@ import { visitKeywords } from "./utilities.js";
  * @import { Processor } from "unified"
  * @import { VFile } from "vfile"
  * @import { Meta, Plugin, Rule } from "unified-lint-rule"
+ * @import { JsonDocumentNode } from "@hyperjump/browser"
  * @import { JsonSchemaDocumentNode, JsonSchemaNode } from "../schema/schema-ast.d.ts"
  */
 
@@ -106,6 +107,13 @@ export const lintRule = (meta, rule) => {
 
     /** @type ReturnType<Plugin<JsonSchemaDocumentNode, Option>> */
     const transformer = (tree, file, next) => {
+      // Schema rules and instance rules are in one list, and each kind only
+      // lints its own documents
+      if (tree.type !== "json-schema-document") {
+        next();
+        return;
+      }
+
       // Before the rule runs, because `unified-lint-rule` gives every
       // message added while the rule runs the rule's ID
       checkDirectives(tree, file, processor);
@@ -124,6 +132,53 @@ export const lintRule = (meta, rule) => {
   }
 
   Object.defineProperty(attacher, "name", { value: origin });
+  Object.defineProperty(attacher, ruleIdKey, { value: ruleId });
+  return attacher;
+};
+
+/**
+ * @template [Option=unknown]
+ * @param {Meta | string} meta
+ * @param {Rule<JsonDocumentNode, Option>} rule
+ * @returns {Plugin<JsonDocumentNode, Option>}
+ */
+export const instanceLintRule = (meta, rule) => {
+  const origin = typeof meta === "string" ? meta : meta.origin;
+  const ruleId = origin.split(":")[1] ?? origin;
+  const plugin = unifiedLintRule(meta, rule);
+
+  /**
+   * @this {Processor}
+   * @param {Parameters<Plugin<JsonDocumentNode, Option>>[0]} config
+   */
+  function attacher(config) {
+    const transform = plugin.call(this, config);
+    if (transform === undefined) {
+      return;
+    }
+
+    /** @type ReturnType<Plugin<JsonDocumentNode, Option>> */
+    const transformer = (tree, file, next) => {
+      if (tree.type !== "json-document") {
+        next();
+        return;
+      }
+
+      const from = file.messages.length;
+      transform(tree, file, (error, ...rest) => {
+        if (error === undefined) {
+          sortMessages(file, from);
+        }
+        next(error, ...rest);
+      });
+    };
+
+    return transformer;
+  }
+
+  Object.defineProperty(attacher, "name", { value: origin });
+  // A schema's directives can name it, because it's in the same list of
+  // rules, though they don't apply to instances
   Object.defineProperty(attacher, ruleIdKey, { value: ruleId });
   return attacher;
 };
@@ -173,10 +228,9 @@ const checkDirectives = (tree, file, processor) => {
   const known = knownRuleIds(processor);
 
   for (const directive of directives(tree)) {
-    const place = directive.node.position;
     if (directive.enabled === undefined) {
       file.message(`Unknown directive '${directive.name}'. Expected 'json-schema-lint-disable' or 'json-schema-lint-enable'.`, {
-        place: place,
+        ancestors: [directive.node],
         ruleId: "unknown-directive",
         source: "json-schema-lint"
       });
@@ -186,7 +240,7 @@ const checkDirectives = (tree, file, processor) => {
     for (const ruleId of directive.ruleIds ?? []) {
       if (!known.has(ruleId)) {
         file.message(`Unknown rule '${ruleId}' in '${directive.name}'`, {
-          place: place,
+          ancestors: [directive.node],
           ruleId: "unknown-rule",
           source: "json-schema-lint"
         });

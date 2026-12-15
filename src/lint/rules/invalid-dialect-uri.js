@@ -25,9 +25,9 @@ const invalidDialectUri = lintRule({ origin: "json-schema-lint:invalid-dialect-u
     }
 
     if (hasFragment) {
-      file.message(`'$schema' can't have a fragment in v1, not even an empty one. Use '${v1Uri}'.`, { place: valueNode.position });
+      file.message(`'$schema' can't have a fragment in v1, not even an empty one. Use '${v1Uri}'.`, { ancestors: [valueNode] });
     } else if (valueNode.value !== v1Uri) {
-      file.message(`'$schema' must be normalized in v1. Use '${v1Uri}'.`, { place: valueNode.position });
+      file.message(`'$schema' must be normalized in v1. Use '${v1Uri}'.`, { ancestors: [valueNode] });
     }
   });
 });

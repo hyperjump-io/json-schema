@@ -110,7 +110,7 @@ const schemaAppliesItself = lintRule({ origin: "json-schema-lint:schema-applies-
       for (const reference of wayAround) {
         reportedReferences.add(reference);
       }
-      file.message("This schema applies itself to the same value, so validating with it never ends", { place: node.position });
+      file.message("This schema applies itself to the same value, so validating with it never ends", { ancestors: [node] });
     }
   });
 
@@ -143,7 +143,7 @@ const schemaAppliesItself = lintRule({ origin: "json-schema-lint:schema-applies-
         const reason = sometimes
           ? "This schema can apply itself to the same value, and validating never ends when it does"
           : "This schema applies itself to the same value, so validating with it never ends";
-        file.message(reason, { place: (keywordNode ?? schemaNode).position });
+        file.message(reason, { ancestors: [keywordNode ?? schemaNode] });
       }
       break;
     }

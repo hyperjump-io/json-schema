@@ -38,7 +38,7 @@ const keywordImpliedByConstOrEnum = lintRule({ origin: "json-schema-lint:keyword
     const name = keywordNode.children[0].value;
     const valuesName = valuesNode.children[0].value;
     const values = isConst ? `the '${valuesName}' value` : `every value in '${valuesName}'`;
-    file.message(`'${name}' has no effect, because it allows ${values}`, { place: keywordNode.position });
+    file.message(`'${name}' has no effect, because it allows ${values}`, { ancestors: [keywordNode] });
   }
 });
 

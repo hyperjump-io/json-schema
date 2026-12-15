@@ -11,6 +11,7 @@ import { SchemaRegistry } from "../registry/schema-registry.js";
 import { v1Dialect } from "../dialects/v1/index.js";
 import { jsonSchemaValidate } from "./validate.js";
 import { compile } from "../operations/compile.js";
+import unknownProperty from "../lint/rules/unknown-property.js";
 
 /**
  * @import { JsonParseStatus } from "@hyperjump/browser"
@@ -74,6 +75,34 @@ describe("jsonSchemaValidate", () => {
       { ruleId: "duplicate-property-name", fatal: false, column: 26 },
       { ruleId: "https://json-schema.org/keyword/minimum", fatal: true, column: 33 }
     ]);
+  });
+
+  test("with evaluated, instance rules after it can read what's evaluated", async () => {
+    const file = new VFile({ path: "/data/person.json", value: `{ "name": "a", "age": 1, "aeg": 2 }` });
+    await unified()
+      .use(rejsonParse)
+      .use(jsonSchemaValidate, { compiled, evaluated: true })
+      .use(unknownProperty)
+      .use(rejsonStringify)
+      .process(file);
+
+    // The schema requires `name` but doesn't describe it
+    expect(file.messages.map(({ reason, column }) => ({ reason, column }))).to.eql([
+      { reason: "The schema doesn't describe 'name'", column: 3 },
+      { reason: "The schema doesn't describe 'aeg'", column: 26 }
+    ]);
+  });
+
+  test("without evaluated, the tree isn't annotated", async () => {
+    const file = new VFile({ path: "/data/person.json", value: `{ "name": "a", "age": 1, "aeg": 2 }` });
+    await unified()
+      .use(rejsonParse)
+      .use(jsonSchemaValidate, { compiled })
+      .use(unknownProperty)
+      .use(rejsonStringify)
+      .process(file);
+
+    expect(file.messages).to.eql([]);
   });
 
   test("every error is reported", async () => {

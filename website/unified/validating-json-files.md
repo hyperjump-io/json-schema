@@ -41,7 +41,8 @@ alice.json
 
 Validation errors are added as errors with `fatal: true`. Each one has the
 position of the value that failed, a generic message, the keyword's URI as
-`ruleId`, and `json-schema` as `source`. The tree isn't changed.
+`ruleId`, and `json-schema` as `source`. The tree isn't changed, unless it's
+[annotated](#linting-instances).
 
 The parser reports syntax errors. If the parser recovered, the file is
 validated as far as it could be parsed. Values that couldn't be parsed
@@ -49,3 +50,20 @@ aren't validated, so they only have their syntax error.
 
 Without `accept: "recovered"`, any syntax error stops the file before it's
 validated. `process` rejects with that error.
+
+## Linting instances
+
+With `evaluated: true`, it also annotates the tree with its annotations and
+what each schema evaluated. Then [instance lint rules](../linting/README.md#linting-instances)
+after it can read them. A valid file is annotated. Annotating is slower
+than validating, so it's off by default.
+
+```typescript
+import recommended from "@hyperjump/json-schema/lint/recommended";
+
+unified()
+  .use(rejsonParse, { accept: "recovered" })
+  .use(jsonSchemaValidate, { compiled, evaluated: true })
+  .use(recommended)
+  .use(rejsonStringify);
+```

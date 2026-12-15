@@ -13,7 +13,7 @@ const contentSchemaWithoutMediaType = lintRule({ origin: "json-schema-lint:conte
   visitKeywords(tree, contentSchemaUri, (keywordNode, schemaNode) => {
     if (siblingKeyword(schemaNode, contentMediaTypeUri) === undefined) {
       const name = keywordNode.children[0].value;
-      file.message(`'${name}' has no effect without 'contentMediaType'`, { place: keywordNode.position });
+      file.message(`'${name}' has no effect without 'contentMediaType'`, { ancestors: [keywordNode] });
     }
   });
 });

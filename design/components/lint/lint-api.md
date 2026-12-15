@@ -2,6 +2,7 @@
 
 How `lint` (`src/operations/lint.js`) is used is in its `.d.ts`.
 
+- It lints schemas and instances (see [Linting instances](instances.md)).
 - It lints the whole document, like `bundle` (see
   [Mistakes aren't silent](../../principles/mistakes-arent-silent.md)).
   Rejected: rules that check one schema from an entry point, as

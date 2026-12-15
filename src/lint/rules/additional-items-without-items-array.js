@@ -14,10 +14,10 @@ const additionalItemsWithoutItemsArray = lintRule({ origin: "json-schema-lint:ad
     const name = keywordNode.children[0].value;
     const itemsNode = findKeyword(schemaNode, itemsUri);
     if (itemsNode === undefined) {
-      file.message(`'${name}' has no effect without 'items'`, { place: keywordNode.position });
+      file.message(`'${name}' has no effect without 'items'`, { ancestors: [keywordNode] });
     } else if (isSchemaValue(itemsNode.children[1])) {
       const itemsName = itemsNode.children[0].value;
-      file.message(`'${name}' has no effect when '${itemsName}' is a schema, not an array of schemas`, { place: keywordNode.position });
+      file.message(`'${name}' has no effect when '${itemsName}' is a schema, not an array of schemas`, { ancestors: [keywordNode] });
     }
   });
 });

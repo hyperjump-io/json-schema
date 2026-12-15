@@ -45,7 +45,7 @@ const minPropertiesCoveredByRequired = lintRule({ origin: "json-schema-lint:min-
       const requires = names.length === 1 ? "requires" : "require";
       const count = propertiesText(fewest);
       const name = keyword.keywordNode.children[0].value;
-      file.message(`'${name}' has no effect, because ${list(names)} already ${requires} ${count}`, { place: keyword.keywordNode.position });
+      file.message(`'${name}' has no effect, because ${list(names)} already ${requires} ${count}`, { ancestors: [keyword.keywordNode] });
     }
   }
 });

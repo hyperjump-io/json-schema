@@ -24,6 +24,26 @@ can.
 Every rule has a page that explains what it reports, why it matters, and
 how to fix it. Each page has examples. Messages link to these pages.
 
+## Linting instances
+
+An instance can be valid and still be wrong. Where a schema allows
+properties it doesn't describe, a misspelled property is valid, and
+validation can't tell you about it. Lint rules for instances can:
+
+```json
+{ "$schema": "./person.schema.json", "nmae": "Jason" }
+```
+
+```text
+1:38-1:53 warning The schema doesn't describe 'nmae'  unknown-property  json-schema-lint
+```
+
+The same linter lints both. A document whose `$schema` is a dialect is a
+schema. One whose `$schema` names another schema is an instance of it, as
+editors use `$schema`. Schema rules and instance rules are in the same
+list, and each only lints its own kind of document, so one configuration
+covers both.
+
 ## Running the linter
 
 - **From code** with [`lint`](from-code.md). It returns the problems as
@@ -33,7 +53,7 @@ how to fix it. Each page has examples. Messages link to these pages.
   [`jsonSchemaResolve`](../unified/linting-in-a-pipeline.md) and the rules
   as plugins.
 
-All three use the same rules and the same configuration.
+Both use the same rules and the same configuration.
 
 ## Errors and warnings
 

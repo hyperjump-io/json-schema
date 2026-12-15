@@ -52,7 +52,7 @@ const keywordForDisallowedType = lintRule({ origin: "json-schema-lint:keyword-fo
         if (!types.some((type) => allowed.has(type))) {
           const format = formatNode.value;
           const typeList = types.map((type) => plurals[type]).join(" or ");
-          file.message(`The '${format}' format applies only to ${typeList}, which ${disallowedBy(types)}`, { place: keywordNode.position });
+          file.message(`The '${format}' format applies only to ${typeList}, which ${disallowedBy(types)}`, { ancestors: [keywordNode] });
         }
         continue;
       }
@@ -62,7 +62,7 @@ const keywordForDisallowedType = lintRule({ origin: "json-schema-lint:keyword-fo
       if (applies.length > 0 && !applies.some((type) => allowed.has(type))) {
         const name = keywordNode.children[0].value;
         const typeList = applies.map((type) => plurals[type]).join(" or ");
-        file.message(`'${name}' applies only to ${typeList}, which ${disallowedBy(applies)}`, { place: keywordNode.position });
+        file.message(`'${name}' applies only to ${typeList}, which ${disallowedBy(applies)}`, { ancestors: [keywordNode] });
       }
     }
   }

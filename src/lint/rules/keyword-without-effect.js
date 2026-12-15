@@ -66,7 +66,7 @@ const keywordWithoutEffect = lintRule({ origin: "json-schema-lint:keyword-withou
       }
 
       if (withoutEffect) {
-        file.message(`'${keywordNode.children[0].value}' has no effect`, { place: keywordNode.position });
+        file.message(`'${keywordNode.children[0].value}' has no effect`, { ancestors: [keywordNode] });
       }
     }
   }

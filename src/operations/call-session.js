@@ -25,18 +25,35 @@ import { assertOnlyValue } from "../registry/registry-lookup.js";
  *   the registry has, even if they're identical
  */
 export const callSession = (config, schema, options = {}) => {
-  let registry = config.registry;
-  if (options.registry !== undefined) {
-    registry = registry === undefined ? options.registry : registry.concat(options.registry);
+  if (typeof schema === "string") {
+    return { session: sessionFor(config, registryFor(config, options), options), uri: schema };
   }
 
-  let uri = /** @type string */ (schema);
-  if (typeof schema !== "string") {
-    uri = toId(`urn:uuid:${crypto.randomUUID()}`);
-    registry = (registry ?? new SchemaRegistry()).with(/** @type any */ (schema), { retrievalUri: uri, dialectUri: options.dialectUri });
-    assertOnlyValue(config, registry, uri);
-  }
+  const uri = toId(`urn:uuid:${crypto.randomUUID()}`);
+  const registry = (registryFor(config, options) ?? new SchemaRegistry()).with(/** @type any */ (schema), { retrievalUri: uri, dialectUri: options.dialectUri });
+  assertOnlyValue(config, registry, uri);
+  return { session: sessionFor(config, registry, options), uri };
+};
 
+/**
+ * A session for one call, without a document of its own, like `lint`'s
+ * when the document is an instance, which isn't a schema to add to the
+ * registry
+ *
+ * @type (config: JsonSchemaConfig, options?: SessionOptions) => Hyperjump<JsonSchemaConfig>
+ */
+export const plainSession = (config, options = {}) => sessionFor(config, registryFor(config, options), options);
+
+/** @type (config: JsonSchemaConfig, options: SessionOptions) => JsonSchemaConfig["registry"] */
+const registryFor = (config, options) => {
+  if (options.registry === undefined) {
+    return config.registry;
+  }
+  return config.registry === undefined ? options.registry : config.registry.concat(options.registry);
+};
+
+/** @type (config: JsonSchemaConfig, registry: JsonSchemaConfig["registry"], options: SessionOptions) => Hyperjump<JsonSchemaConfig> */
+const sessionFor = (config, registry, options) => {
   /** @type JsonSchemaConfig */
   const sessionConfig = { ...config, registry };
   if (options.allowRetrieval !== undefined) {
@@ -45,5 +62,5 @@ export const callSession = (config, schema, options = {}) => {
   if (options.defaultDialects !== undefined) {
     Object.assign(sessionConfig, { defaultDialects: options.defaultDialects });
   }
-  return { session: new Hyperjump(sessionConfig), uri };
+  return new Hyperjump(sessionConfig);
 };

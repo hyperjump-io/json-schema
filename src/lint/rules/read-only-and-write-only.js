@@ -19,10 +19,10 @@ const readOnlyAndWriteOnly = lintRule({ origin: "json-schema-lint:read-only-and-
     const readOnlyName = readOnlyNode.children[0].value;
     const writeOnlyName = writeOnlyNode.children[0].value;
     // On whichever comes second, the one that contradicts the other
-    const place = /** @type number */ (readOnlyNode.position?.start.offset) < /** @type number */ (writeOnlyNode.position?.start.offset)
-      ? writeOnlyNode.position
-      : readOnlyNode.position;
-    file.message(`'${readOnlyName}' and '${writeOnlyName}' are both true, so the value is never retrieved and can't be changed`, { place });
+    const node = /** @type number */ (readOnlyNode.position?.start.offset) < /** @type number */ (writeOnlyNode.position?.start.offset)
+      ? writeOnlyNode
+      : readOnlyNode;
+    file.message(`'${readOnlyName}' and '${writeOnlyName}' are both true, so the value is never retrieved and can't be changed`, { ancestors: [node] });
   });
 });
 

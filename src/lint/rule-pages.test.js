@@ -12,6 +12,7 @@ import { draft07Dialect } from "../dialects/draft-07/index.js";
 import { draft201909Dialect } from "../dialects/draft-2019-09/index.js";
 import { draft202012Dialect } from "../dialects/draft-2020-12/index.js";
 import recommended from "./recommended.js";
+import { lint as lintDocument } from "../operations/lint.js";
 
 /**
  * @import { Plugin, Preset } from "unified"
@@ -42,13 +43,16 @@ const jsonSchema = jsonSchemaConfig({
  *   title: string;
  *   code: string;
  *   dialectUri: string | undefined;
+ *   schema: string | undefined;
  *   messages: string[];
  * }} Example
  */
 
 /**
  * The `json` examples on a page, with the messages in the blockquote after
- * each one
+ * each one. An instance rule's example is a `json schema` block, which
+ * isn't linted, and a `json instance` block after it, which is linted as an
+ * instance of it.
  *
  * @type (source: string) => Example[]
  */
@@ -59,17 +63,25 @@ const examples = (source) => {
   /** @type Example["section"] | undefined */
   let section;
   let title = "";
+  /** @type string | undefined */
+  let schema;
   for (let index = 0; index < lines.length; index++) {
     const line = lines[index];
     if (line === "### Reported" || line === "### Not reported") {
       section = /** @type Example["section"] */ (line.slice("### ".length));
     } else if (line.startsWith("#### ")) {
       title = line.slice("#### ".length);
+      schema = undefined;
     } else if (line.startsWith("```json") && section !== undefined) {
       const dialectUri = /\bdialect=(\S+)/.exec(line)?.[1];
       const code = [];
       for (index++; lines[index] !== "```"; index++) {
         code.push(lines[index]);
+      }
+      const meta = line.slice("```json".length).trim().split(/\s+/);
+      if (meta.includes("schema")) {
+        schema = code.join("\n");
+        continue;
       }
 
       let next = index + 1;
@@ -83,7 +95,7 @@ const examples = (source) => {
         }
       }
 
-      found.push({ section, title, code: code.join("\n"), dialectUri, messages });
+      found.push({ section, title, code: code.join("\n"), dialectUri, schema: meta.includes("instance") ? schema : undefined, messages });
     }
   }
   return found;
@@ -95,7 +107,12 @@ const examples = (source) => {
  *
  * @type (name: string, rule: Plugin, example: Example) => Promise<string[]>
  */
-const lint = async (name, rule, { code, dialectUri }) => {
+const lint = async (name, rule, { code, dialectUri, schema }) => {
+  if (schema !== undefined) {
+    const messages = await lintDocument({ ...jsonSchema, allowRetrieval: [] }, JSON.parse(code), { schema: JSON.parse(schema), plugins: [rule] });
+    return messages.filter((message) => message.ruleId === name).map((message) => message.message);
+  }
+
   const file = new VFile(code);
   const session = new Hyperjump({ ...jsonSchema, allowRetrieval: [] });
   const parser = unified().use(rejsonParse, { accept: "recovered", url: "https://example.com/schema.json" });

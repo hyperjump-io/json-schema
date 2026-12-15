@@ -14,7 +14,7 @@ const ifWithoutThenElse = lintRule({ origin: "json-schema-lint:if-without-then-e
   visitKeywords(tree, ifUri, (keywordNode, schemaNode) => {
     if (siblingKeyword(schemaNode, thenUri) === undefined && siblingKeyword(schemaNode, elseUri) === undefined) {
       const name = keywordNode.children[0].value;
-      file.message(`'${name}' without 'then' or 'else' only collects annotations`, { place: keywordNode.position });
+      file.message(`'${name}' without 'then' or 'else' only collects annotations`, { ancestors: [keywordNode] });
     }
   });
 });

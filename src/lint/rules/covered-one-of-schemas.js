@@ -21,7 +21,7 @@ const coveredOneOfSchemas = lintRule({ origin: "json-schema-lint:covered-one-of-
   for (const { keywordNode, node, other } of coveredSchemas(document)) {
     const name = keywordNode.children[0].value;
     const otherSchema = other === undefined ? `another schema in '${name}'` : `'${name}/${other}'`;
-    file.message(`A value this schema matches always fails '${name}', because ${otherSchema} matches it too`, { place: node.position });
+    file.message(`A value this schema matches always fails '${name}', because ${otherSchema} matches it too`, { ancestors: [node] });
   }
 });
 

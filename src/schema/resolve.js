@@ -6,6 +6,7 @@ import { definitionsOf, keywordOf } from "../definition-of.js";
 import schemaKeyword from "../keywords/schema.js";
 import unknownKeyword from "../keywords/unknown.js";
 import { closestKeyword } from "./closest-keyword.js";
+import { locationOf } from "./location-of.js";
 import { siblingValues } from "../keywords/utilities.js";
 import { getDialect } from "../session.js";
 
@@ -676,6 +677,10 @@ class Resolver {
   #message(reason, node, ruleId, cause) {
     /** @type SchemaMessage */
     const message = { source: "json-schema", ruleId, severity: "error", uri: this.#documentUri, place: node.position, message: reason };
+    const location = locationOf(node);
+    if (location !== undefined) {
+      message.location = location;
+    }
     if (cause !== undefined) {
       message.cause = cause;
     }

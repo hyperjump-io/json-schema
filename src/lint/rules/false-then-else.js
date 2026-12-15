@@ -47,11 +47,11 @@ const falseThenElse = lintRule({ origin: "json-schema-lint:false-then-else", url
 
       if (thenNode && elseNode && isFalse(thenNode, then) && isFalse(elseNode, expression.otherwise)) {
         // On whichever comes second, the one that makes nothing valid
-        file.message(`'${thenNode.children[0].value}' and '${elseNode.children[0].value}' both allow nothing, so nothing is valid`, { place: second(thenNode, elseNode).position });
+        file.message(`'${thenNode.children[0].value}' and '${elseNode.children[0].value}' both allow nothing, so nothing is valid`, { ancestors: [second(thenNode, elseNode)] });
       } else if (thenNode && expression.otherwise === null && isFalse(thenNode, then)) {
-        file.message(`${ifName} with a '${thenNode.children[0].value}' that allows nothing is the same as 'not' with the ${ifName} schema`, { place: thenNode.position });
+        file.message(`${ifName} with a '${thenNode.children[0].value}' that allows nothing is the same as 'not' with the ${ifName} schema`, { ancestors: [thenNode] });
       } else if (elseNode && then === null && isFalse(elseNode, expression.otherwise)) {
-        file.message(`${ifName} with an '${elseNode.children[0].value}' that allows nothing is the same as the ${ifName} schema on its own`, { place: elseNode.position });
+        file.message(`${ifName} with an '${elseNode.children[0].value}' that allows nothing is the same as the ${ifName} schema on its own`, { ancestors: [elseNode] });
       }
     }
   }

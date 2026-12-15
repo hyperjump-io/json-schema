@@ -13,7 +13,7 @@ const thenElseWithoutIf = lintRule({ origin: "json-schema-lint:then-else-without
     visitKeywords(tree, keywordUri, (keywordNode, schemaNode) => {
       if (siblingKeyword(schemaNode, ifUri) === undefined) {
         const name = keywordNode.children[0].value;
-        file.message(`'${name}' has no effect without 'if'`, { place: keywordNode.position });
+        file.message(`'${name}' has no effect without 'if'`, { ancestors: [keywordNode] });
       }
     });
   }

@@ -2,6 +2,7 @@ import { fromJs, fromJson, jsonSyntaxErrorMessage } from "@hyperjump/browser";
 import { resolveSchema } from "./resolve.js";
 import { SchemaError } from "./schema-error.js";
 import { noUrl } from "../identifiers.js";
+import { locationOf } from "./location-of.js";
 
 /**
  * @import { VFileMessage } from "vfile-message"
@@ -87,6 +88,10 @@ export const toSchemaMessage = (message, uri, severity, origin) => {
     place: message.place,
     message: message.reason
   };
+  const location = locationOf(message.ancestors?.at(-1));
+  if (location !== undefined) {
+    schemaMessage.location = location;
+  }
   if (message.url !== undefined) {
     schemaMessage.url = message.url;
   }

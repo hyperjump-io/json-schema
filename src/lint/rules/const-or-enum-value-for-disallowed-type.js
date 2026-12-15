@@ -55,9 +55,9 @@ const constOrEnumValueForDisallowedType = lintRule({ origin: "json-schema-lint:c
       const description = describe(types, valueNode);
       if (isConst) {
         const constName = valuesNode.children[0].value;
-        file.message(`The '${constName}' value is ${description}, which '${typeName}' doesn't allow, so nothing is valid`, { place: valuesNode.position });
+        file.message(`The '${constName}' value is ${description}, which '${typeName}' doesn't allow, so nothing is valid`, { ancestors: [valuesNode] });
       } else {
-        file.message(`This value is ${description}, which '${typeName}' doesn't allow, so it's never valid`, { place: valueNode.position });
+        file.message(`This value is ${description}, which '${typeName}' doesn't allow, so it's never valid`, { ancestors: [valueNode] });
       }
     }
   }

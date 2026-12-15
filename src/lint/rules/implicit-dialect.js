@@ -17,7 +17,7 @@ const implicitDialect = lintRule({ origin: "json-schema-lint:implicit-dialect", 
   }
 
   const dialectUri = canonicalDialectUri(tree.dialectUri) ?? tree.dialectUri;
-  file.message(`The schema doesn't declare its dialect, so it's '${dialectUri}' only because of how it was loaded. Add '"$schema": "${dialectUri}"' so other tools read it the same way.`, { place: schemaNode.position });
+  file.message(`The schema doesn't declare its dialect, so it's '${dialectUri}' only because of how it was loaded. Add '"$schema": "${dialectUri}"' so other tools read it the same way.`, { ancestors: [schemaNode] });
 });
 
 export default implicitDialect;

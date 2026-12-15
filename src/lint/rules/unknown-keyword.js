@@ -58,7 +58,7 @@ const unknownKeywordRule = lintRule({ origin: "json-schema-lint:unknown-keyword"
 
     const suggestion = closestKeyword(name, resolved);
     const reason = `'${name}' isn't a keyword in this dialect`;
-    file.message(suggestion === undefined ? reason : `${reason}. Did you mean '${suggestion}'?`, { place: keywordNode.position });
+    file.message(suggestion === undefined ? reason : `${reason}. Did you mean '${suggestion}'?`, { ancestors: [keywordNode] });
   }
 });
 

@@ -18,7 +18,7 @@ const emptyArray = lintRule({ origin: "json-schema-lint:empty-array", url: "http
       const name = keywordNode.children[0].value;
       for (const [arrayNode, property] of emptyArrays(keywordNode)) {
         const where = property === undefined ? `'${name}'` : `'${name}' for '${property}'`;
-        file.message(`${where} can't be empty`, { place: arrayNode.position });
+        file.message(`${where} can't be empty`, { ancestors: [arrayNode] });
       }
     }
   });

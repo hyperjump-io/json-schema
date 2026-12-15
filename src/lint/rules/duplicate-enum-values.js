@@ -18,7 +18,7 @@ const duplicateEnumValues = lintRule({ origin: "json-schema-lint:duplicate-enum-
 
     const name = keywordNode.children[0].value;
     for (const itemNode of duplicateItems(valueNode)) {
-      file.message(`This value is already in '${name}'`, { place: itemNode.position });
+      file.message(`This value is already in '${name}'`, { ancestors: [itemNode] });
     }
   });
 });

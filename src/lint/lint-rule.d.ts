@@ -1,4 +1,5 @@
 import type { Meta, Plugin, Rule } from "unified-lint-rule";
+import type { JsonDocumentNode } from "@hyperjump/browser";
 import type { JsonSchemaDocumentNode } from "../schema/schema-ast.d.ts";
 
 /**
@@ -42,5 +43,25 @@ import type { JsonSchemaDocumentNode } from "../schema/schema-ast.d.ts";
  * so a rule can report things in whatever order it finds them. Messages in
  * the same place stay in the order they were reported, and ones without a
  * position go last.
+ *
+ * Schema rules and instance rules can be in the same list of plugins, so a
+ * rule made with this function does nothing on an instance's tree. A rule
+ * made with `unified-lint-rule` directly runs on both.
  */
 export const lintRule: <Option = unknown>(meta: Meta | string, rule: Rule<JsonSchemaDocumentNode, Option>) => Plugin<JsonSchemaDocumentNode, Option>;
+
+/**
+ * Makes a lint rule for instances, which `lint` runs on an instance's JSON
+ * AST after it's validated and annotated with what's evaluated
+ * (`data.evaluated`). Rules read `data.annotations` and `data.evaluated`
+ * by keyword URI. An instance that isn't valid isn't linted, so a rule only
+ * sees valid ones.
+ *
+ * It's `unified-lint-rule`'s `lintRule`, like {@link lintRule}, and it does
+ * nothing on a schema's tree. It doesn't apply configuration comments,
+ * because an instance's `$comment` is data. Its messages are put in
+ * document order, like a schema rule's. Report a node with
+ * `file.message(reason, { ancestors: [node] })`, so the message has its
+ * position and `location`.
+ */
+export const instanceLintRule: <Option = unknown>(meta: Meta | string, rule: Rule<JsonDocumentNode, Option>) => Plugin<JsonDocumentNode, Option>;

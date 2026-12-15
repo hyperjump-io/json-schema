@@ -23,7 +23,7 @@ const emptyCatchAllSchema = lintRule({ origin: "json-schema-lint:empty-catch-all
       const { keywordNode } = keyword;
       if (effectOf(document, keyword) === "marksAll" && !affectsAReader(keywords, keywordNode)) {
         const name = keywordNode.children[0].value;
-        file.message(`'${name}' has a schema that allows everything, which is the same as leaving it out`, { place: keywordNode.position });
+        file.message(`'${name}' has a schema that allows everything, which is the same as leaving it out`, { ancestors: [keywordNode] });
       }
     }
   }

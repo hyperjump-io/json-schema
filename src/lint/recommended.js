@@ -18,6 +18,7 @@ import typeImpliedByConstOrEnum from "./rules/type-implied-by-const-or-enum.js";
 import constOrEnumValueForDisallowedType from "./rules/const-or-enum-value-for-disallowed-type.js";
 import requiredPropertyNotAllowed from "./rules/required-property-not-allowed.js";
 import requiredPropertyNotDefined from "./rules/required-property-not-defined.js";
+import unknownProperty from "./rules/unknown-property.js";
 import keywordWithoutType from "./rules/keyword-without-type.js";
 import redundantNumericLimit from "./rules/redundant-numeric-limit.js";
 import emptyThenElse from "./rules/empty-then-else.js";
@@ -114,6 +115,8 @@ const recommended = {
     [constOrEnumValueRejected, ["warn"]],
     [invalidDefaultOrExample, ["warn"]],
     [embeddedDialectChange, ["warn"]],
+    // For instances
+    [unknownProperty, ["warn"]],
     [invalidDialectUri, ["error"]],
     [misplacedDialect, ["error"]],
     [misplacedVocabulary, ["error"]],

@@ -48,7 +48,7 @@ const singleValueEnum = lintRule({ origin: "json-schema-lint:single-value-enum",
     const constName = Object.keys(keywords).find((name) => keywords[name] === constUri);
     if (constName !== undefined) {
       const name = keywordNode.children[0].value;
-      file.message(`'${name}' has only one value. Use '${constName}' instead.`, { place: keywordNode.position });
+      file.message(`'${name}' has only one value. Use '${constName}' instead.`, { ancestors: [keywordNode] });
     }
   }
 });

@@ -35,7 +35,7 @@ const duplicateArrayItems = lintRule({ origin: "json-schema-lint:duplicate-array
 
     for (const itemNode of duplicateItems(arrayNode)) {
       const what = itemNode.jsonType === "string" ? `'${itemNode.value}'` : "This value";
-      file.message(`${what} is already in ${where}`, { place: itemNode.position });
+      file.message(`${what} is already in ${where}`, { ancestors: [itemNode] });
     }
   };
 

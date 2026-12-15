@@ -54,9 +54,9 @@ const impossibleProperty = lintRule({ origin: "json-schema-lint:impossible-prope
 
       const maxName = `'${max.keywordNode.children[0].value}'`;
       const reason = `An object with '${name}' needs ${propertiesText(fewest)}, but ${maxName} allows at most ${max.value}, so no valid object has '${name}'`;
-      file.message(reason, { place: max.keywordNode.position });
+      file.message(reason, { ancestors: [max.keywordNode] });
       for (const keywordNode of new Set(keywordNodes)) {
-        file.message(reason, { place: (nodeFor(keywordNode, name) ?? keywordNode).position });
+        file.message(reason, { ancestors: [nodeFor(keywordNode, name) ?? keywordNode] });
       }
     }
   }

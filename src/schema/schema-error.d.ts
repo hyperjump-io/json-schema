@@ -35,6 +35,14 @@ export type SchemaMessage = {
   /** Where it is in the document's text */
   place?: Point | Position;
 
+  /**
+   * The URI of the value it's about: for a schema, the canonical URI of the
+   * value, its resource's URI and a JSON Pointer, and for an instance, the
+   * document's URI and a JSON Pointer. A document given as a value has no
+   * positions, so this is how its messages say where they are.
+   */
+  location?: string;
+
   /** A description of the problem for people */
   message: string;
 
