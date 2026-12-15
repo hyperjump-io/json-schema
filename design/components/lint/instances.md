@@ -1,6 +1,7 @@
 # Linting instances
 
-`lint` and `unknown-property` are built. The other rules are proposed.
+`lint`, `unknown-property`, and `deprecated-value` are built. The other
+rules are proposed.
 Lint checks schemas, and validation checks instances. Some things about an instance are only known from its schema
 but aren't errors: a property the schema doesn't mention is valid in an
 open schema, but is often a typo. Linting an instance reports those.
@@ -135,10 +136,21 @@ One schema's marks aren't enough. With
 `a` gets two applications: one marks `x`, the other `y`, and neither is
 unknown.
 
-### Deprecated
+### Deprecated values
 
-A property or value whose schema has `deprecated: true`. It's an
+`deprecated-value`: a value whose schema has `deprecated: true`. It's an
 annotation for this purpose that nothing else acts on.
+
+- It reads the `deprecated` annotation, so any one passing schema that
+  says `true` deprecates the value. `false` isn't an annotation.
+- A property is reported at its name, with its property before it in
+  `ancestors` for the location, so an editor can strike the name through.
+  An item or the root is reported at its value, as "This value is
+  deprecated".
+- Only values whose own schema says so are reported, not everything
+  inside a deprecated value.
+- It's named for values, not properties, because items and the root can
+  be deprecated too.
 
 ### Annotation-only assertions
 

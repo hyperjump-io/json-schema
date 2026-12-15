@@ -208,7 +208,8 @@ JSON AST after it's validated and annotated, with what each schema
 evaluated (see [Annotations](../guides/annotations.md#what-a-schema-evaluated)).
 An invalid instance isn't linted. Read annotations by keyword URI from
 `node.data.annotations`. This rule reports values a schema says are
-deprecated:
+deprecated, a simpler version of the built-in
+[`deprecated-value`](../linting/rules/deprecated-value.md):
 
 ```typescript
 import { instanceLintRule } from "@hyperjump/json-schema/lint";
