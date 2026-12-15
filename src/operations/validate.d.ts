@@ -4,7 +4,7 @@ import type { EvaluationPlugin } from "../kernel/evaluation-plugin.d.ts";
 import type { OutputFormat } from "../output/output-format.d.ts";
 import type { SessionOptions } from "../session.d.ts";
 import type { CompiledSchema } from "./compile.d.ts";
-import type { SchemaSource } from "./schema-source.d.ts";
+import type { DocumentSource } from "./document-source.d.ts";
 
 /**
  * Validate an instance. It compiles the schema every time, so to validate
@@ -14,7 +14,7 @@ import type { SchemaSource } from "./schema-source.d.ts";
  * @throws An error from `@hyperjump/browser` if a schema can't be
  * retrieved. Its `cause.code` says why.
  */
-export function validate<S, R = boolean, I extends Input = "value">(config: JsonSchemaConfig<S>, schema: NoInfer<SchemaSource<S>>, instance: InstanceOf<I>, options?: ValidationOptions<R, I>): Promise<R>;
+export function validate<S, R = boolean, I extends Input = "value">(config: JsonSchemaConfig<S>, schema: NoInfer<DocumentSource<S>>, instance: InstanceOf<I>, options?: ValidationOptions<R, I>): Promise<R>;
 
 /**
  * Compile a schema into a function that validates instances. The output
@@ -25,7 +25,7 @@ export function validate<S, R = boolean, I extends Input = "value">(config: Json
  * @throws An error from `@hyperjump/browser` if a schema can't be
  * retrieved. Its `cause.code` says why.
  */
-export function validator<S, R = boolean, I extends Input = "value">(config: JsonSchemaConfig<S>, schema: NoInfer<SchemaSource<S>>, options?: ValidationOptions<R, I>): Promise<(instance: InstanceOf<I>) => R>;
+export function validator<S, R = boolean, I extends Input = "value">(config: JsonSchemaConfig<S>, schema: NoInfer<DocumentSource<S>>, options?: ValidationOptions<R, I>): Promise<(instance: InstanceOf<I>) => R>;
 
 /**
  * Validate an instance and annotate it: the result has the instance as a
@@ -33,10 +33,10 @@ export function validator<S, R = boolean, I extends Input = "value">(config: Jso
  * `annotation`. It compiles the schema every time, like
  * {@link validate}.
  */
-export function annotate<S, R = boolean, I extends Input = "value">(config: JsonSchemaConfig<S>, schema: NoInfer<SchemaSource<S>>, instance: InstanceOf<I>, options?: AnnotationOptions<R, I>): Promise<AnnotationResult<R, I>>;
+export function annotate<S, R = boolean, I extends Input = "value">(config: JsonSchemaConfig<S>, schema: NoInfer<DocumentSource<S>>, instance: InstanceOf<I>, options?: AnnotationOptions<R, I>): Promise<AnnotationResult<R, I>>;
 
 /** Compile a schema into a function that annotates instances, like {@link validator} */
-export function annotator<S, R = boolean, I extends Input = "value">(config: JsonSchemaConfig<S>, schema: NoInfer<SchemaSource<S>>, options?: AnnotationOptions<R, I>): Promise<(instance: InstanceOf<I>) => AnnotationResult<R, I>>;
+export function annotator<S, R = boolean, I extends Input = "value">(config: JsonSchemaConfig<S>, schema: NoInfer<DocumentSource<S>>, options?: AnnotationOptions<R, I>): Promise<(instance: InstanceOf<I>) => AnnotationResult<R, I>>;
 
 /**
  * What an instance is:

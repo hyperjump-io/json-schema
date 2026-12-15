@@ -3,7 +3,7 @@ import type { ReadonlyJson } from "@hyperjump/browser";
 import type { PluggableList } from "unified";
 import type { SchemaMessage } from "../schema/schema-error.d.ts";
 import type { SessionOptions } from "../session.d.ts";
-import type { SchemaSource } from "./schema-source.d.ts";
+import type { DocumentSource } from "./document-source.d.ts";
 
 /**
  * Lint the whole document the schema is in: every schema in it, including
@@ -24,7 +24,7 @@ import type { SchemaSource } from "./schema-source.d.ts";
  * @throws An error from `@hyperjump/browser` if the document can't be
  * retrieved. Its `cause.code` says why.
  */
-export function lint(config: JsonSchemaConfig, schema: SchemaSource<ReadonlyJson>, options?: SessionOptions & LintOptions): Promise<SchemaMessage[]>;
+export function lint(config: JsonSchemaConfig, schema: DocumentSource<ReadonlyJson>, options?: SessionOptions & LintOptions): Promise<SchemaMessage[]>;
 
 export type LintOptions = {
   /**

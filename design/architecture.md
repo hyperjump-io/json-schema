@@ -24,7 +24,7 @@ text ─ fromJson ─▶ JSON AST ─ resolveSchema ─▶ Schema AST ─ (schem
 | Where | What |
 | --- | --- |
 | `src/json-schema.js` | `jsonSchemaConfig`; `src/media-types.js` makes the media types and their definitions; `src/definition-of.js` finds them |
-| `src/operations/` | The operations and what they share (`call-session.js`, `schema-source.js`, `evaluators.js`) |
+| `src/operations/` | The operations and what they share (`call-session.js`, `document-source.d.ts`, `evaluators.js`) |
 | `src/session.js` | What a session keeps for schemas, and `getDialect` |
 | `src/schema/` | Text to schema AST: the media type plugin, `resolveSchema` and `jsonSchemaResolve`, schema validation, and the schema AST types |
 | `src/kernel/` | Schema AST to results: the kernel (`kernel.d.ts`), `lower`, `optimize`, the evaluators (`fast.js` for plain values without plugins, `instrumented.js` for the rest), and `Validator`. See [the kernel spec](specs/kernel/README.md) |

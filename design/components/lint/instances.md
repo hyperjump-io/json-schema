@@ -55,10 +55,9 @@ and `lint` does the same.
 - Rules read `data.annotations` and `data.evaluated` by keyword URI
   (see [Rules](rules.md)), so they need neither the config nor the
   session.
-- The type of `lint`'s `document`, `SchemaSource`, is named for schemas.
-  Proposed: renaming it `DocumentSource`, for every operation, since
-  what it says is true of any document and the parameter names say what
-  kind each operation wants.
+- Every operation's document is a `DocumentSource`, named for any
+  document, and the parameter names say what kind each operation wants.
+  It was `SchemaSource`, named for schemas.
 - The language server is the main use: unknown and deprecated
   properties are what someone editing a config file wants marked.
 

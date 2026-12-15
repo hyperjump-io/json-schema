@@ -25,4 +25,4 @@ export type * from "./kernel/kernel.d.ts";
 export { subexpressions, mapSubexpressions, hasOp, readsMarks } from "./kernel/kernel.js";
 export type * from "./kernel/evaluation-plugin.d.ts";
 export * from "./registry/schema-registry.js";
-export type { SchemaSource } from "./operations/schema-source.d.ts";
+export type { DocumentSource } from "./operations/document-source.d.ts";

@@ -1,7 +1,7 @@
 import type { Json, ReadonlyJson } from "@hyperjump/browser";
 import type { JsonSchemaConfig } from "../json-schema.d.ts";
 import type { SessionOptions } from "../session.d.ts";
-import type { SchemaSource } from "./schema-source.d.ts";
+import type { DocumentSource } from "./document-source.d.ts";
 
 declare const compiledSchema: unique symbol;
 
@@ -34,7 +34,7 @@ export type CompiledSchema = {
  * @throws An error from `@hyperjump/browser` if a schema can't be
  * retrieved. Its `cause.code` says why.
  */
-export function compile<S>(config: JsonSchemaConfig<S>, schema: NoInfer<SchemaSource<S>>, options?: SessionOptions): Promise<CompiledSchema>;
+export function compile<S>(config: JsonSchemaConfig<S>, schema: NoInfer<DocumentSource<S>>, options?: SessionOptions): Promise<CompiledSchema>;
 
 /**
  * The compiled schema as JSON, to be restored with {@link restore} without

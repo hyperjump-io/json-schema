@@ -38,7 +38,7 @@ written. Custom keywords are part of the type.
   `DialectConfig<K & E, …>`. A session is a `Hyperjump<C>`, so its media
   types type what it finds (see [Sessions](sessions/README.md)).
 - **A schema given to an operation as a value is checked** against the
-  config's `S` (`NoInfer<SchemaSource<S>>`), with no type argument on
+  config's `S` (`NoInfer<DocumentSource<S>>`), with no type argument on
   each call (see [The simple path needs nothing extra](../principles/simple-path.md)).
   A URI isn't checked.
 - **`jsonSchemaConfig` is a generic function.** Rejected: a class,
@@ -50,7 +50,7 @@ written. Custom keywords are part of the type.
   `Keyword<any, Shape, any>`, because `Keyword<any, any, any>` gives
   `shape` no contextual type. It has no default, or TypeScript picks the
   default when a dialect has a function with untyped parameters.
-  `NoInfer` wraps the whole `SchemaSource<S>`: `string | NoInfer<S>`
+  `NoInfer` wraps the whole `DocumentSource<S>`: `string | NoInfer<S>`
   rejected schemas that fit `S`.
 - **A registry has the type of the schemas it takes**
   (`SchemaRegistry<S = ReadonlyJson>`), kept by `with` and `without`, and

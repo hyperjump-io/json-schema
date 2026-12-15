@@ -6,7 +6,7 @@ import { assertOnlyValue } from "../registry/registry-lookup.js";
 /**
  * @import { JsonSchemaConfig } from "../json-schema.d.ts"
  * @import { SessionOptions } from "../session.d.ts"
- * @import { SchemaSource } from "./schema-source.d.ts"
+ * @import { DocumentSource } from "./document-source.d.ts"
  */
 
 // What every operation runs in. It isn't part of the API.
@@ -20,7 +20,7 @@ import { assertOnlyValue } from "../registry/registry-lookup.js";
  * doesn't have an `$id`, before the session is made, so the session's
  * registry never changes.
  *
- * @type (config: JsonSchemaConfig, schema: SchemaSource<unknown>, options?: SessionOptions) => { session: Hyperjump<JsonSchemaConfig>; uri: string }
+ * @type (config: JsonSchemaConfig, schema: DocumentSource<unknown>, options?: SessionOptions) => { session: Hyperjump<JsonSchemaConfig>; uri: string }
  * @throws Error if a schema given as a value has an `$id` another schema in
  *   the registry has, even if they're identical
  */
