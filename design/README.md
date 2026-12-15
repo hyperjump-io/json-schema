@@ -72,6 +72,7 @@ source of truth for the API. User documentation is in
   - [What a keyword group does](components/lint/effect.md)
   - [Schema groups](components/lint/schema-groups.md)
   - [Redundant, covered, and exclusive schemas](components/lint/redundant-schemas.md)
+  - [Linting instances](components/lint/instances.md): proposed
 - [Testing](components/testing.md)
 - [Internationalization](components/i18n.md): which messages can be
   translated, and what the rest would take
