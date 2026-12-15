@@ -21,7 +21,7 @@ import { definitionsOf } from "../../definition-of.js";
 
 const jsonSchema = jsonSchemaConfig({ dialects: [v1Dialect] });
 
-const fast = { fast: true, plugins: false, annotations: false };
+const fast = { fast: true, plugins: false, annotations: false, marks: false };
 
 let count = 0;
 
@@ -47,7 +47,7 @@ describe("dispatch", () => {
     });
 
     test("of schemas with different types is kept with plugins", async () => {
-      const expression = await optimized({ anyOf: [{ type: "boolean" }, { type: "string", maxLength: 3 }] }, "anyOf", { fast: false, plugins: true, annotations: false });
+      const expression = await optimized({ anyOf: [{ type: "boolean" }, { type: "string", maxLength: 3 }] }, "anyOf", { fast: false, plugins: true, annotations: false, marks: false });
       expect(expression).to.include({ op: "any" });
     });
 
@@ -82,12 +82,12 @@ describe("dispatch", () => {
       const expression = await optimized({
         $defs: { level: { oneOf: [{ type: "string" }, { type: "object", required: ["level"] }] } },
         anyOf: [{ $ref: "#/$defs/level" }, { type: "null" }]
-      }, "anyOf", { fast: false, plugins: true, annotations: false });
+      }, "anyOf", { fast: false, plugins: true, annotations: false, marks: false });
       expect(expression).to.include({ op: "any" });
     });
 
     test("of constants is kept with plugins", async () => {
-      const expression = await optimized({ anyOf: [{ const: "a" }, { const: "b" }] }, "anyOf", { fast: false, plugins: true, annotations: false });
+      const expression = await optimized({ anyOf: [{ const: "a" }, { const: "b" }] }, "anyOf", { fast: false, plugins: true, annotations: false, marks: false });
       expect(expression).to.include({ op: "any" });
     });
 
@@ -99,7 +99,7 @@ describe("dispatch", () => {
     test("is kept if a schema annotates and annotations can be seen", async () => {
       /** @type Record<string, Json> */
       const schema = { anyOf: [{ type: "boolean", title: "Yes or no" }, { type: "null" }] };
-      expect(await optimized(schema, "anyOf", { fast: false, plugins: false, annotations: true })).to.include({ op: "any" });
+      expect(await optimized(schema, "anyOf", { fast: false, plugins: false, annotations: true, marks: false })).to.include({ op: "any" });
       expect(await optimized(schema, "anyOf")).to.eql({ op: "typeIs", types: ["boolean", "null"] });
     });
   });
@@ -183,7 +183,7 @@ describe("dispatch", () => {
 
   test("dispatches for plugins too, which see only what's evaluated", async () => {
     const schema = { oneOf: [{ type: "string" }, { type: "object" }] };
-    expect(await optimized(schema, "oneOf", { fast: false, plugins: true, annotations: false })).to.eql(await optimized(schema, "oneOf"));
+    expect(await optimized(schema, "oneOf", { fast: false, plugins: true, annotations: false, marks: false })).to.eql(await optimized(schema, "oneOf"));
   });
 
   describe("by tag", () => {
@@ -332,7 +332,7 @@ describe("dispatch", () => {
       const replaced = /** @type Map<Handle, KernelSchema> */ (dispatch.optimize(kernel, fast));
       expect(replaced.size).to.be.greaterThan(0);
       const after = { ...kernel, schemas: { ...kernel.schemas, ...Object.fromEntries(replaced) } };
-      const options = { instance: astInstance, isAst: true, annotating: false, instrumented: false };
+      const options = { instance: astInstance, isAst: true, annotating: false, evaluated: false, instrumented: false };
       const node = fromJson(json, noUrl).document.children[0];
       const definitions = kernelDefinitions(definitionsOf(jsonSchema), kernel);
       return [instrumented(definitions, kernel, options)(node), instrumented(definitions, after, options)(node)];
@@ -397,7 +397,7 @@ describe("dispatch", () => {
           parsed.map((json) => validatorFor(restore(jsonSchema, withRoot(expression)))(JSON.parse(json)))
         ];
         for (const [instance, isAst] of /** @type const */ ([[astInstance, true], [jsInstance, false]])) {
-          const evaluate = instrumented(kernelDefinitions(definitionsOf(jsonSchema), withRoot(expression)), withRoot(expression), /** @type any */ ({ instance, isAst, annotating: false, instrumented: false }));
+          const evaluate = instrumented(kernelDefinitions(definitionsOf(jsonSchema), withRoot(expression)), withRoot(expression), /** @type any */ ({ instance, isAst, annotating: false, evaluated: false, instrumented: false }));
           evaluations.push((isAst ? jsons : parsed).map((json) => evaluate(isAst ? fromJson(json, noUrl).document.children[0] : JSON.parse(json))));
         }
         return evaluations;

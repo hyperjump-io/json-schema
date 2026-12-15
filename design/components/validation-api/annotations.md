@@ -25,3 +25,63 @@
   Plugins see every one (the `annotation` hook), which is how one that
   needs them keeps them (see
   [The API grows for general needs](../../principles/api-grows-for-general-needs.md)).
+
+## What's evaluated
+
+With the `evaluated` option, annotating attaches the property names or
+item indexes a passing schema evaluated (its marks, see
+[Evaluation model](../../specs/kernel/evaluation-model.md)) to each object
+and array, as `data.evaluated`. The instance lint rule for unknown
+properties reads it (see [Linting instances](../lint/instances.md)).
+
+- It's the union over every passing application to the node: the entry,
+  and each operation that applies something to a child. `applyTo` in
+  `src/kernel/instrumented.js` gives the child's schema a set, and if
+  the schema passes, the set goes on the annotations list next to the
+  child. Annotations from failing schemas are already dropped from that
+  list, and nothing is attached to an invalid instance, so the marks are
+  kept like annotations, by the same code.
+- Every object and array a passing schema applies to gets a set, even an
+  empty one, so every property of `{ type: "object" }` is unevaluated.
+  Rejected: leaving it off where no passing schema could mark anything
+  (`{ type: "object" }`, `true`), which the evaluator knows without
+  extra work.
+- `additionalProperties: true` evaluates what it covers, as it does for
+  `unevaluatedProperties`. With the option, the optimizer keeps marks
+  (`marks` in its mode): `fold-passing.js` otherwise folds an operation
+  that applies `pass` to children into `pass`, so `properties: { a: true }`
+  and `additionalProperties: true` would mark nothing.
+- It's an option, off by default. On for every `annotate`, it took 1.00
+  (SchemaStore `package.json`), 1.29 (`tsconfig.json`), and 1.41
+  (OpenAPI 3.0) times as long (B/A, in-process). As an option, it takes
+  1.21, 1.31, and 1.41 times as long as annotating without it, and
+  without it, annotating, BASIC, and plugins are as fast as before
+  (0.97–1.02).
+- What got it from 1.49–1.71 to that: a set only for an object or array; no set
+  for a schema none of whose groups can mark; groups marking their
+  schema's set directly when none of them reads marks, since a failing
+  group makes the schema fail, which drops the set; and a node with one
+  application keeping that set instead of a copy. Rejected: a schema
+  applied to a child marking its caller's set directly, through a fourth
+  argument to schema evaluators. It was worth about 4% with the option,
+  and made plugins 7% slower.
+
+Rejected:
+
+- **An `unevaluated` selector, added by a pass, that annotates what it
+  selects.** It only sees its own application's marks, so with an
+  `allOf` whose branches each describe a different property of the same
+  object, it would report both properties. A tool would have to
+  count applications to find what none of them marked. Its annotations
+  would also be under the keyword that applied it, like `properties`.
+- **Marks in `afterSchema`.** Every plugin would pay for the argument
+  (an extra argument cost hooks that do nothing 1–3%, see
+  [Plugins](../kernel/plugins.md)). Each plugin would also have to work
+  out which schemas are the first on a child, and drop the marks of
+  schemas whose enclosing schema fails, which the annotations list
+  already does.
+- **Keyword annotations.** The spec defines annotations of
+  `properties`, `patternProperties`, and `additionalProperties` as the
+  names they evaluated. A tool reading them would need a list of keyword
+  URIs and would miss custom keywords (see
+  [Meaning comes from the kernel](../../principles/meaning-from-the-kernel.md)).

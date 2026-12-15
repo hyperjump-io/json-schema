@@ -155,6 +155,75 @@ describe("operations", () => {
       expect(result).to.include({ output: true, status: "success", node });
       expect(annotation(jsonSchema, node, "title")).to.eql(["root"]);
     });
+
+    describe("what's evaluated", () => {
+      /** @type (schema: Record<string, Json>, instance: Json, ...path: string[]) => Promise<Set<string | number> | undefined> */
+      const evaluated = async (schema, instance, ...path) => {
+        const { node } = await annotate(jsonSchema, v1(schema), instance, { evaluated: true });
+        /** @type any */
+        let at = node;
+        for (const name of path) {
+          at = at.children.find((/** @type any */ property) => property.children[0].value === name).children[1];
+        }
+        return at.data?.evaluated;
+      };
+
+      test("only when it's asked for", async () => {
+        const { node } = await annotate(jsonSchema, v1({ properties: { a: true } }), { a: 1 });
+
+        expect(node.data?.evaluated).to.equal(undefined);
+      });
+
+      test("what a schema marks", async () => {
+        const schema = { properties: { a: true }, patternProperties: { "^b": true } };
+
+        expect(await evaluated(schema, { a: 1, b: 2, c: 3 })).to.eql(new Set(["a", "b"]));
+      });
+
+      test("items", async () => {
+        expect(await evaluated({ prefixItems: [true] }, [1, 2])).to.eql(new Set([0]));
+      });
+
+      test("a property whose schema has only a description", async () => {
+        expect(await evaluated({ properties: { a: { description: "A" } } }, { a: 1, b: 2 })).to.eql(new Set(["a"]));
+      });
+
+      test("additionalProperties: true", async () => {
+        expect(await evaluated({ properties: { a: true }, additionalProperties: true }, { a: 1, b: 2 })).to.eql(new Set(["a", "b"]));
+      });
+
+      test("every application to an object", async () => {
+        /** @type Record<string, Json> */
+        const schema = {
+          allOf: [
+            { properties: { a: { properties: { x: true } } } },
+            { properties: { a: { properties: { y: true } } } }
+          ]
+        };
+
+        expect(await evaluated(schema, { a: { x: 1, y: 2, z: 3 } }, "a")).to.eql(new Set(["x", "y"]));
+      });
+
+      test("not what a failing schema marks", async () => {
+        /** @type Record<string, Json> */
+        const schema = { oneOf: [{ properties: { x: true }, required: ["z"] }, { properties: { y: true } }] };
+
+        expect(await evaluated(schema, { x: 1, y: 2 })).to.eql(new Set(["y"]));
+      });
+
+      test("an object nothing marks", async () => {
+        expect(await evaluated({ type: "object" }, { a: 1 })).to.eql(new Set());
+        expect(await evaluated({ properties: { a: true } }, { a: { b: 1 } }, "a")).to.eql(new Set());
+      });
+
+      test("not on what isn't an object or an array", async () => {
+        expect(await evaluated({ properties: { a: true } }, { a: 1 }, "a")).to.equal(undefined);
+      });
+
+      test("not on an invalid instance", async () => {
+        expect(await evaluated({ properties: { a: true }, required: ["b"] }, { a: 1 })).to.equal(undefined);
+      });
+    });
   });
 
   test("serialize and restore", async () => {

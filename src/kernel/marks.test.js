@@ -34,7 +34,7 @@ describe("an expression that reads marks, where it isn't a whole group", () => {
   ]))("%s", (_name, groups, results) => {
     const kernel = kernelOf(groups);
     for (const [instance, expected] of results) {
-      expect(evaluations(kernel, instance), JSON.stringify(instance)).to.eql({ fast: expected, value: expected, plugins: expected, ast: expected, annotating: expected });
+      expect(evaluations(kernel, instance), JSON.stringify(instance)).to.eql({ fast: expected, value: expected, plugins: expected, ast: expected, annotating: expected, evaluated: expected });
     }
   });
 
@@ -85,8 +85,9 @@ const plugin = { beforeSchema() {}, afterSchema() {}, beforeKeyword() {}, afterK
  */
 const evaluations = (kernel, instance) => ({
   fast: fast(definitions, kernel)(instance),
-  value: instrumented(definitions, kernel, { instance: jsInstance, isAst: false, annotating: false, instrumented: false })(instance),
-  plugins: instrumented(definitions, kernel, { instance: jsInstance, isAst: false, annotating: false, instrumented: true })(instance, [plugin]),
-  ast: instrumented(definitions, kernel, { instance: astInstance, isAst: true, annotating: false, instrumented: false })(fromJs(instance, "https://example.com/instance")),
-  annotating: instrumented(definitions, kernel, { instance: astInstance, isAst: true, annotating: true, instrumented: false })(fromJs(instance, "https://example.com/instance"))
+  value: instrumented(definitions, kernel, { instance: jsInstance, isAst: false, annotating: false, evaluated: false, instrumented: false })(instance),
+  plugins: instrumented(definitions, kernel, { instance: jsInstance, isAst: false, annotating: false, evaluated: false, instrumented: true })(instance, [plugin]),
+  ast: instrumented(definitions, kernel, { instance: astInstance, isAst: true, annotating: false, evaluated: false, instrumented: false })(fromJs(instance, "https://example.com/instance")),
+  annotating: instrumented(definitions, kernel, { instance: astInstance, isAst: true, annotating: true, evaluated: false, instrumented: false })(fromJs(instance, "https://example.com/instance")),
+  evaluated: instrumented(definitions, kernel, { instance: astInstance, isAst: true, annotating: true, evaluated: true, instrumented: false })(fromJs(instance, "https://example.com/instance"))
 });

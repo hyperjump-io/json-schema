@@ -14,7 +14,7 @@ import { validatorFor } from "../../operations/validate-compiled.js";
 
 const jsonSchema = jsonSchemaConfig({ dialects: [v1Dialect] });
 
-const fast = { fast: true, plugins: false, annotations: false };
+const fast = { fast: true, plugins: false, annotations: false, marks: false };
 
 let count = 0;
 

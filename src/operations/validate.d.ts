@@ -33,10 +33,10 @@ export function validator<S, R = boolean, I extends Input = "value">(config: Jso
  * `annotation`. It compiles the schema every time, like
  * {@link validate}.
  */
-export function annotate<S, R = boolean, I extends Input = "value">(config: JsonSchemaConfig<S>, schema: NoInfer<SchemaSource<S>>, instance: InstanceOf<I>, options?: ValidationOptions<R, I>): Promise<AnnotationResult<R, I>>;
+export function annotate<S, R = boolean, I extends Input = "value">(config: JsonSchemaConfig<S>, schema: NoInfer<SchemaSource<S>>, instance: InstanceOf<I>, options?: AnnotationOptions<R, I>): Promise<AnnotationResult<R, I>>;
 
 /** Compile a schema into a function that annotates instances, like {@link validator} */
-export function annotator<S, R = boolean, I extends Input = "value">(config: JsonSchemaConfig<S>, schema: NoInfer<SchemaSource<S>>, options?: ValidationOptions<R, I>): Promise<(instance: InstanceOf<I>) => AnnotationResult<R, I>>;
+export function annotator<S, R = boolean, I extends Input = "value">(config: JsonSchemaConfig<S>, schema: NoInfer<SchemaSource<S>>, options?: AnnotationOptions<R, I>): Promise<(instance: InstanceOf<I>) => AnnotationResult<R, I>>;
 
 /**
  * What an instance is:
@@ -80,6 +80,19 @@ export type EvaluationOptions<R = boolean, I extends Input = Input> = {
 };
 
 export type ValidationOptions<R = boolean, I extends Input = Input> = SessionOptions & EvaluationOptions<R, I>;
+
+export type AnnotationEvaluationOptions<R = boolean, I extends Input = Input> = EvaluationOptions<R, I> & {
+  /**
+   * Also attach what's evaluated of each object and array to its node, as
+   * `data.evaluated`: the property names or item indexes that a passing
+   * schema evaluated, like the ones `unevaluatedProperties` and
+   * `unevaluatedItems` skip. It's off by default because it makes
+   * annotating slower.
+   */
+  evaluated?: boolean;
+};
+
+export type AnnotationOptions<R = boolean, I extends Input = Input> = SessionOptions & AnnotationEvaluationOptions<R, I>;
 
 /**
  * The validation output is a separate property because the FLAG output is a

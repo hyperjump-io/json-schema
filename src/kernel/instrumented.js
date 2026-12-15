@@ -54,10 +54,15 @@ import { addReachable, itemSequenceStates } from "./item-sequence.js";
  * the keyword URI, and the value. A schema that fails, which it does if any
  * of its groups fails, drops what was added since it started, which is
  * everything its groups and what they applied added, by cutting the list
- * back to where it was.
+ * back to where it was. What a passing application marked on an object or
+ * array is in the list too, with `EVALUATED` for the keyword URI, so it's
+ * dropped the same way.
  *
- * @typedef {(Node | string | Json)[]} Annotations
+ * @typedef {(Node | string | Json | Set<string | number>)[]} Annotations
  */
+
+/** Where the list of annotations has marks instead of an annotation */
+const EVALUATED = "";
 
 /**
  * @template I
@@ -65,6 +70,7 @@ import { addReachable, itemSequenceStates } from "./item-sequence.js";
  *   instance: InstanceOps<I>;
  *   isAst: boolean;
  *   annotating: boolean;
+ *   evaluated: boolean;
  *   instrumented: boolean;
  * }} InstrumentedOptions
  */
@@ -99,6 +105,8 @@ const typeBits = { null: 1, boolean: 2, number: 4, string: 8, array: 16, object:
  * - `annotating`: Collect annotations and attach them to the instance's
  *   nodes. They're kept only if the keyword and every schema they were
  *   evaluated through pass. Only for ASTs.
+ * - `evaluated`: When annotating, also attach what's evaluated of each
+ *   object and array (`data.evaluated`), kept like annotations.
  * - `instrumented`: Run plugins. Instance locations are only tracked for
  *   plugins.
  *
@@ -117,6 +125,7 @@ const typeBits = { null: 1, boolean: 2, number: 4, string: 8, array: 16, object:
  */
 export const instrumented = (definitions, kernel, options) => {
   const { instance: ops, isAst, annotating, instrumented: tracking } = options;
+  const keepsMarks = annotating && options.evaluated;
 
   const tracksDynamicScope = kernel.reads.dynamicScope.length > 0;
   // Only the result and marks can be seen
@@ -175,6 +184,29 @@ export const instrumented = (definitions, kernel, options) => {
   const leave = ([outerInstance, outerAt]) => {
     currentInstance = outerInstance;
     currentAt = outerAt;
+  };
+
+  /**
+   * Keep what a passing application marked on an object or array. The
+   * entry, and each application to a child, is evaluated with marks when
+   * they're kept, so every object and array a passing schema reaches gets
+   * them, even if nothing marked anything.
+   *
+   * @type (instance: I, marks: Set<string | number>) => void
+   */
+  const keepMarks = (instance, marks) => {
+    annotations.push(/** @type Node */ (instance), EVALUATED, marks);
+  };
+
+  /**
+   * Marks for an application, if it's to an object or an array and they're
+   * kept. Only objects and arrays can be marked.
+   *
+   * @type (instance: I) => Set<string | number> | undefined
+   */
+  const marksFor = (instance) => {
+    const type = ops.typeOf(instance);
+    return type === "object" || type === "array" ? new Set() : undefined;
   };
 
   /** @type (info: KeywordInfo, value: Json) => void */
@@ -441,6 +473,7 @@ export const instrumented = (definitions, kernel, options) => {
       };
     });
     const ownMarks = keywordGroups.some(({ expression }) => readsMarks(expression));
+    const marking = ownMarks || groups.some((group) => group.marks !== NONE);
 
     // Most schemas have one group, like an item schema that's only `type`.
     // It's evaluated without the loop over groups, or a set for the schema's
@@ -518,8 +551,10 @@ export const instrumented = (definitions, kernel, options) => {
 
       // Marks are kept only for groups that pass, and only if something
       // reads them. A group starts with what's marked so far, so an
-      // `unevaluated` selector sees what the groups before it marked.
-      const schemaMarks = ownMarks || marks !== undefined ? new Set() : undefined;
+      // `unevaluated` selector sees what the groups before it marked. If no
+      // group reads them, groups mark the schema's set: a failing group
+      // makes the schema fail, which drops it.
+      const schemaMarks = ownMarks || (marks !== undefined && marking) ? new Set() : undefined;
       let valid = typeof compiled === "boolean" ? compiled : true;
       /** @type Matches<I> | undefined */
       let matches;
@@ -528,7 +563,7 @@ export const instrumented = (definitions, kernel, options) => {
         const state = plugin.beforeKeyword?.(group.info, keywordAt, ownState);
         keywordState = state;
 
-        const groupMarks = schemaMarks && startMarks(group.marks, schemaMarks);
+        const groupMarks = schemaMarks && (ownMarks ? startMarks(group.marks, schemaMarks) : group.marks === NONE ? undefined : schemaMarks);
         let isGroupValid;
         if (group.evaluate !== undefined) {
           isGroupValid = group.evaluate(instance, groupMarks);
@@ -546,7 +581,9 @@ export const instrumented = (definitions, kernel, options) => {
         // A group's marks are only kept if it passes. Its annotations are only
         // kept if the schema passes, which it doesn't if a group fails.
         if (isGroupValid) {
-          addAll(schemaMarks, groupMarks);
+          if (groupMarks !== schemaMarks) {
+            addAll(schemaMarks, groupMarks);
+          }
         } else {
           valid = false;
           if (stopsEarly) {
@@ -730,7 +767,19 @@ export const instrumented = (definitions, kernel, options) => {
    */
   const applyTo = (of, info) => {
     if (of.op === "apply") {
-      return schema(of.schema);
+      const evaluate = schema(of.schema);
+      if (!keepsMarks) {
+        return evaluate;
+      }
+
+      return (instance, _marks, segment) => {
+        const marks = marksFor(instance);
+        const valid = evaluate(instance, marks, segment);
+        if (valid && marks !== undefined) {
+          keepMarks(instance, marks);
+        }
+        return valid;
+      };
     }
 
     const evaluate = build(of, info);
@@ -741,8 +790,12 @@ export const instrumented = (definitions, kernel, options) => {
       }
 
       const outer = enter(instance, segment);
-      const valid = evaluate(instance, ownMarks ? new Set() : undefined);
+      const kept = keepsMarks ? marksFor(instance) : undefined;
+      const valid = evaluate(instance, kept ?? (ownMarks ? new Set() : undefined));
       leave(outer);
+      if (valid && kept !== undefined) {
+        keepMarks(instance, kept);
+      }
       return valid;
     };
   };
@@ -1813,8 +1866,12 @@ export const instrumented = (definitions, kernel, options) => {
     annotations = [];
 
     try {
-      const valid = root(instance, undefined);
+      const marks = keepsMarks ? marksFor(instance) : undefined;
+      const valid = root(instance, marks);
       if (valid) {
+        if (marks !== undefined) {
+          keepMarks(instance, marks);
+        }
         attachAnnotations(annotations);
       }
 
@@ -2119,6 +2176,18 @@ const attachAnnotations = (annotations) => {
     const keywordUri = /** @type string */ (annotations[index + 1]);
     /** @type Data */
     const data = node.data ??= {};
+    if (keywordUri === EVALUATED) {
+      // Each set is the application's own, so the first is used as it is
+      const marks = /** @type Set<string | number> */ (annotations[index + 2]);
+      if (data.evaluated === undefined) {
+        data.evaluated = marks;
+      } else {
+        for (const mark of marks) {
+          data.evaluated.add(mark);
+        }
+      }
+      continue;
+    }
     data.annotations ??= new Map();
     let values = data.annotations.get(keywordUri);
     if (values === undefined) {

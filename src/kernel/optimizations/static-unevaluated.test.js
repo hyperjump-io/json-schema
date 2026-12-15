@@ -16,7 +16,7 @@ const jsonSchema = jsonSchemaConfig({ dialects: [v1Dialect] });
 
 const draft201909JsonSchema = jsonSchemaConfig({ dialects: [draft201909Dialect] });
 
-const mode = { fast: true, plugins: false, annotations: false };
+const mode = { fast: true, plugins: false, annotations: false, marks: false };
 
 let count = 0;
 
@@ -160,13 +160,13 @@ describe("staticUnevaluated", () => {
 
   test("doesn't change anything for plugins, which see marks of schemas that fail", async () => {
     const kernel = await compile({ properties: { foo: true }, unevaluatedProperties: false });
-    expect(staticUnevaluated.optimize(kernel, { fast: false, plugins: true, annotations: false }).size).to.equal(0);
-    expect(staticUnevaluated.optimize(kernel, { fast: false, plugins: true, annotations: true }).size).to.equal(0);
+    expect(staticUnevaluated.optimize(kernel, { fast: false, plugins: true, annotations: false, marks: false }).size).to.equal(0);
+    expect(staticUnevaluated.optimize(kernel, { fast: false, plugins: true, annotations: true, marks: false }).size).to.equal(0);
   });
 
   test("changes schemas when annotating without plugins, which only keeps annotations of schemas that pass", async () => {
     const kernel = await compile({ properties: { foo: true }, unevaluatedProperties: false });
-    expect(staticUnevaluated.optimize(kernel, { fast: false, plugins: false, annotations: true }).size).to.equal(1);
+    expect(staticUnevaluated.optimize(kernel, { fast: false, plugins: false, annotations: true, marks: false }).size).to.equal(1);
   });
 
   // No built-in keyword lowers to these, but a custom one could

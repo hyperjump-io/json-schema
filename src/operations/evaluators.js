@@ -5,7 +5,7 @@ import { FLAG } from "../output/flag.js";
  * @import { instrumented } from "../kernel/instrumented.js"
  * @import { CompiledSchema } from "./compile.d.ts"
  * @import { JsonDocumentNode, JsonErrorNode, JsonNode } from "@hyperjump/browser"
- * @import { AnnotationResult, EvaluationOptions, InstanceOf } from "./validate.d.ts"
+ * @import { AnnotationEvaluationOptions, AnnotationResult, EvaluationOptions, InstanceOf } from "./validate.d.ts"
  */
 
 // The functions validators and annotators are, for the operations that make
@@ -57,9 +57,9 @@ export const validateFunction = (validator, options, evaluator) => {
   }
 };
 
-/** @type (validator: Validator, options: EvaluationOptions<any, any>, evaluator: typeof instrumented) => (instance: any) => AnnotationResult<any> */
+/** @type (validator: Validator, options: AnnotationEvaluationOptions<any, any>, evaluator: typeof instrumented) => (instance: any) => AnnotationResult<any> */
 export const annotateFunction = (validator, options, evaluator) => {
-  const evaluation = evaluationOptions(options);
+  const evaluation = options.evaluated ? { ...evaluationOptions(options), evaluated: true } : evaluationOptions(options);
 
   // Every input is annotated as an AST
   switch (options.input ?? "value") {
