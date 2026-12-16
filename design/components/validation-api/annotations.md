@@ -85,3 +85,31 @@ Rejected:
   names they evaluated. A tool reading them would need a list of keyword
   URIs and would miss custom keywords (see
   [Meaning comes from the kernel](../../principles/meaning-from-the-kernel.md)).
+
+## Formats that don't assert
+
+With the `formats` option, annotating checks each `format` that doesn't
+assert and attaches the names of the formats a value isn't in, as
+`data.invalidFormats`. The instance lint rule `invalid-format` reads it
+(see [Linting instances](../lint/instances.md)).
+
+- The kernel checks it because only the kernel knows which format a name
+  is: `format`'s annotation is its name, and each dialect maps names to
+  its own definitions. A rule only sees the name.
+- A failure goes on the annotations list, with a key that isn't a URI, as
+  marks do, so a failing schema's is dropped and an invalid instance gets
+  none. A format is listed once on a node, though more than one schema can
+  say it.
+- A format that doesn't assert has its definition loaded when compiling,
+  if the config has it. One it doesn't have isn't checked, and isn't an
+  error.
+- It's an option of its own, not part of `evaluated`, so each option means
+  one thing. Annotating modes are bits (`Annotating` in
+  `src/kernel/validator.js`), and each combination is its own evaluator.
+- Its cost is within the harness's noise: 0.97–1.00 on `tsconfig.json`
+  and OpenAPI 3.0, with and without `evaluated`. On `package.json` the
+  medians were 0.99 and 1.02, with wide ranges. Without it, annotating,
+  BASIC, and plugins are as fast as before.
+- Rejected: turning `validateFormats` on for linting. Failing formats
+  would be validation errors, and an invalid instance gets no
+  annotations, so no instance rule would run.

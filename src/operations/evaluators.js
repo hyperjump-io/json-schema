@@ -59,7 +59,9 @@ export const validateFunction = (validator, options, evaluator) => {
 
 /** @type (validator: Validator, options: AnnotationEvaluationOptions<any, any>, evaluator: typeof instrumented) => (instance: any) => AnnotationResult<any> */
 export const annotateFunction = (validator, options, evaluator) => {
-  const evaluation = options.evaluated ? { ...evaluationOptions(options), evaluated: true } : evaluationOptions(options);
+  const evaluation = options.evaluated || options.formats
+    ? { ...evaluationOptions(options), evaluated: options.evaluated, formats: options.formats }
+    : evaluationOptions(options);
 
   // Every input is annotated as an AST
   switch (options.input ?? "value") {

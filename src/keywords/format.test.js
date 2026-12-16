@@ -161,4 +161,59 @@ describe("format", () => {
     const { node } = annotatorFor(await compile(v1(), await schemaFile({ format: "date" })))(42);
     expect(node.data?.annotations?.get("https://json-schema.org/keyword/format")).to.eql(["date"]);
   });
+
+  describe("checking formats that don't assert", () => {
+    /** @type (schema: Record<string, Json>, instance: Json, formats?: boolean) => Promise<{ valid: boolean; invalidFormats: (string[] | undefined)[] }> */
+    const annotate = async (schema, instance, formats = true) => {
+      const compiled = await compile(v1({ validateFormats: false }), await schemaFile(schema));
+      const { node, output } = annotatorFor(compiled, { formats })(instance);
+      /** @type (string[] | undefined)[] */
+      const invalidFormats = [];
+      /** @type (node: any) => void */
+      const collect = (node) => {
+        invalidFormats.push(node.data?.invalidFormats);
+        for (const child of node.children ?? []) {
+          collect(child.type === "json-property" ? child.children[1] : child);
+        }
+      };
+      collect(node);
+      return { valid: output, invalidFormats };
+    };
+
+    test("a value that isn't in its format is valid, and has the format's name", async () => {
+      expect(await annotate({ format: "date" }, "not a date")).to.eql({ valid: true, invalidFormats: [["date"]] });
+      expect(await annotate({ format: "date" }, "2026-10-17")).to.eql({ valid: true, invalidFormats: [undefined] });
+    });
+
+    test("only with the option", async () => {
+      expect(await annotate({ format: "date" }, "not a date", false)).to.eql({ valid: true, invalidFormats: [undefined] });
+    });
+
+    test("a type the format doesn't apply to isn't checked", async () => {
+      expect(await annotate({ format: "date" }, 42)).to.eql({ valid: true, invalidFormats: [undefined] });
+    });
+
+    test("a format the config doesn't define isn't checked", async () => {
+      expect(await annotate({ format: "nope" }, "anything")).to.eql({ valid: true, invalidFormats: [undefined] });
+    });
+
+    test("only from passing schemas", async () => {
+      /** @type Record<string, Json> */
+      const schema = { anyOf: [{ format: "date", minLength: 100 }, { maxLength: 20 }] };
+      expect(await annotate(schema, "not a date")).to.eql({ valid: true, invalidFormats: [undefined] });
+    });
+
+    test("each format once, on the value it's about", async () => {
+      /** @type Record<string, Json> */
+      const schema = { properties: { a: { allOf: [{ format: "date" }, { format: "date" }, { format: "email" }] } } };
+      expect(await annotate(schema, { a: "x" })).to.eql({ valid: true, invalidFormats: [undefined, ["date", "email"]] });
+    });
+
+    test("a format that asserts fails instead", async () => {
+      const compiled = await compile(v1(), await schemaFile({ format: "date" }));
+      const { output, node } = annotatorFor(compiled, { formats: true })("not a date");
+      expect(output).to.equal(false);
+      expect(node.data?.invalidFormats).to.equal(undefined);
+    });
+  });
 });

@@ -1,7 +1,7 @@
 # Linting instances
 
-`lint`, `unknown-property`, `deprecated-value`, and `invalid-content` are
-built. The other rules are proposed.
+`lint`, `unknown-property`, `deprecated-value`, `invalid-content`, and
+`invalid-format` are built. The other rules are proposed.
 Lint checks schemas, and validation checks instances. Some things about an instance are only known from its schema
 but aren't errors: a property the schema doesn't mention is valid in an
 open schema, but is often a typo. Linting an instance reports those.
@@ -179,6 +179,21 @@ config.
   against a schema, which needs the compiler and so the config.
 - A string is reported at its value, not its property's name: it's the
   content that's wrong.
+
+#### Invalid formats
+
+`invalid-format` reads `data.invalidFormats`, which annotating with the
+`formats` option attaches (see
+[Formats that don't assert](../validation-api/annotations.md#formats-that-dont-assert)).
+`lint` annotates an instance with it, and `jsonSchemaValidate` takes it
+as an option.
+
+- Only formats the config defines are checked, so what's reported depends
+  on the config: `fullFormats` adds the Unicode ones.
+- Where formats assert, a failing format is a validation error, so the
+  rule has nothing to report.
+- A value is reported at its value, like content, once for each format
+  it isn't in.
 
 ### Value is the default
 

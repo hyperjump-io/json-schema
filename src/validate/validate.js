@@ -16,8 +16,8 @@ export function jsonSchemaValidate(options) {
     }
 
     // Annotating attaches the annotations to the tree's nodes
-    const { errors } = options.evaluated
-      ? annotatorFor(options.compiled, { input: "node", output: BASIC, evaluated: true })(node).output
+    const { errors } = options.evaluated || options.formats
+      ? annotatorFor(options.compiled, { input: "node", output: BASIC, evaluated: options.evaluated, formats: options.formats })(node).output
       : validatorFor(options.compiled, { input: "node", output: BASIC })(node);
     for (const error of errors) {
       const message = file.message(outputErrorMessage(error), {

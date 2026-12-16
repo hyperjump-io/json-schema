@@ -65,12 +65,19 @@ import { addReachable, itemSequenceStates } from "./item-sequence.js";
 const EVALUATED = "";
 
 /**
+ * Where the list of annotations has the name of a format the value isn't
+ * in, which doesn't assert. It isn't a URI, so it can't be a keyword's.
+ */
+const INVALID_FORMAT = " ";
+
+/**
  * @template I
  * @typedef {{
  *   instance: InstanceOps<I>;
  *   isAst: boolean;
  *   annotating: boolean;
  *   evaluated: boolean;
+ *   formats?: boolean;
  *   instrumented: boolean;
  * }} InstrumentedOptions
  */
@@ -107,6 +114,9 @@ const typeBits = { null: 1, boolean: 2, number: 4, string: 8, array: 16, object:
  *   evaluated through pass. Only for ASTs.
  * - `evaluated`: When annotating, also attach what's evaluated of each
  *   object and array (`data.evaluated`), kept like annotations.
+ * - `formats`: When annotating, also check formats that don't assert, if
+ *   their definitions are there, and attach the names of the ones a value
+ *   isn't in (`data.invalidFormats`), kept like annotations.
  * - `instrumented`: Run plugins. Instance locations are only tracked for
  *   plugins.
  *
@@ -126,6 +136,7 @@ const typeBits = { null: 1, boolean: 2, number: 4, string: 8, array: 16, object:
 export const instrumented = (definitions, kernel, options) => {
   const { instance: ops, isAst, annotating, instrumented: tracking } = options;
   const keepsMarks = annotating && options.evaluated;
+  const checksFormats = annotating && options.formats === true;
 
   const tracksDynamicScope = kernel.reads.dynamicScope.length > 0;
   // Only the result and marks can be seen
@@ -1175,11 +1186,14 @@ export const instrumented = (definitions, kernel, options) => {
         // It annotates every type it passes. It only asserts on the types
         // the format applies to.
         const { name, assert } = expression;
-        const format = assert ? definitions.formats[/** @type string */ (expression.uri)] : undefined;
+        const format = assert || checksFormats ? definitions.formats[/** @type string */ (expression.uri)] : undefined;
         return (instance) => {
           const type = ops.typeOf(instance);
           if (format !== undefined && type !== undefined && (format.types === undefined || format.types.includes(type)) && !format.validate(ops.value(instance))) {
-            return false;
+            if (assert) {
+              return false;
+            }
+            annotations.push(/** @type Node */ (instance), INVALID_FORMAT, name);
           }
           annotate(info, name);
           return true;
@@ -2176,7 +2190,15 @@ const attachAnnotations = (annotations) => {
     const keywordUri = /** @type string */ (annotations[index + 1]);
     /** @type Data */
     const data = node.data ??= {};
-    if (keywordUri === EVALUATED) {
+    if (keywordUri === INVALID_FORMAT) {
+      // Each format once, though more than one schema can say it
+      const name = /** @type string */ (annotations[index + 2]);
+      data.invalidFormats ??= [];
+      if (!data.invalidFormats.includes(name)) {
+        data.invalidFormats.push(name);
+      }
+      continue;
+    } else if (keywordUri === EVALUATED) {
       // Each set is the application's own, so the first is used as it is
       const marks = /** @type Set<string | number> */ (annotations[index + 2]);
       if (data.evaluated === undefined) {

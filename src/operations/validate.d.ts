@@ -90,6 +90,14 @@ export type AnnotationEvaluationOptions<R = boolean, I extends Input = Input> = 
    * annotating slower.
    */
   evaluated?: boolean;
+
+  /**
+   * Also check each `format` that doesn't assert, and attach the names of
+   * the formats a value isn't in to its node, as `data.invalidFormats`.
+   * Only formats the config defines are checked, and only from passing
+   * schemas. It's off by default because it makes annotating slower.
+   */
+  formats?: boolean;
 };
 
 export type AnnotationOptions<R = boolean, I extends Input = Input> = SessionOptions & AnnotationEvaluationOptions<R, I>;

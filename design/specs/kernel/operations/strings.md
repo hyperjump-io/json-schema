@@ -12,4 +12,7 @@
   exception to "applies to". Lowering sets `assert` from the dialect's
   `assertFormats` (set by the `validateFormats` config), so a serialized
   expression means the same wherever it's restored. Compiling or restoring
-  fails if an asserting format isn't registered.
+  fails if an asserting format isn't registered. A format that doesn't
+  assert is loaded too, if it's registered, and annotating with the
+  `formats` option checks it the same way. It still passes, and the
+  value's node gets `name` in `data.invalidFormats`.

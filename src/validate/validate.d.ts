@@ -12,6 +12,13 @@ export type JsonSchemaValidateOptions = {
    * valid document is annotated. Annotating is slower than validating.
    */
   evaluated?: boolean;
+
+  /**
+   * Also annotate the tree, and check each `format` that doesn't assert
+   * (`data.invalidFormats`), so instance lint rules after it can read them.
+   * It can be given with `evaluated`.
+   */
+  formats?: boolean;
 };
 
 /**
@@ -21,7 +28,7 @@ export type JsonSchemaValidateOptions = {
  * their positions in the document and generic messages (see
  * `outputErrorMessage`). The rule ID is the URI of the keyword that failed,
  * and the source is `json-schema`. The tree isn't changed, unless the
- * `evaluated` option annotates it.
+ * `evaluated` or `formats` option annotates it.
  *
  * Syntax errors are the parser's to report. A document the parser recovered
  * from is validated as far as it could be parsed, and values that couldn't be

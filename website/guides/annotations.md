@@ -160,3 +160,21 @@ even an empty one when nothing describes its properties.
 
 It's off by default, because it makes annotating slower: up to 1.4 times
 as long on real schemas.
+
+## Formats a value isn't in
+
+Where `format` doesn't validate, like in 2020-12, a value that isn't in
+its format is still valid. With the `formats` option, annotating checks
+those formats anyway, and each value that isn't in one gets the format's
+name in `data.invalidFormats`.
+
+```typescript
+const annotatePerson = await annotator(config, "https://example.com/person", { formats: true });
+const { node } = annotatePerson({ email: "jason at example.com" });
+
+node.children[0].children[1].data?.invalidFormats; // ["email"]
+```
+
+Only formats your config defines are checked (see
+[Formats](formats.md#which-formats-there-are)), and only from schemas the
+value passes. It's off by default.

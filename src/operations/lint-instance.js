@@ -23,9 +23,9 @@ import { linter } from "./linter.js";
 // code that only lints schemas doesn't load the compiler and the annotator
 
 /**
- * Validate an instance and annotate it with what's evaluated, then run the
- * rules on it. An invalid instance isn't linted: its errors are the
- * messages.
+ * Validate an instance and annotate it with what's evaluated and the
+ * formats it isn't in, then run the rules on it. An invalid instance isn't
+ * linted: its errors are the messages.
  *
  * @type (config: JsonSchemaConfig, document: JsonDocumentNode, uri: string, schema: DocumentSource, options: Parameters<typeof API.lint>[2] & {}) => Promise<SchemaMessage[]>
  */
@@ -41,7 +41,7 @@ export const lintInstance = async (config, document, uri, schema, options) => {
   }
 
   const root = /** @type JsonNode */ (document.children[0]);
-  const { output } = annotatorFor(compiled, { input: "node", output: BASIC, evaluated: true })(root);
+  const { output } = annotatorFor(compiled, { input: "node", output: BASIC, evaluated: true, formats: true })(root);
   const { valid, errors } = /** @type BasicOutput */ (output);
   if (!valid) {
     return errors.map((error) => errorMessage(error, uri, root));

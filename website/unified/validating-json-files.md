@@ -54,7 +54,9 @@ validated. `process` rejects with that error.
 ## Linting instances
 
 With `evaluated: true`, it also annotates the tree with its annotations and
-what each schema evaluated. Then [instance lint rules](../linting/README.md#linting-instances)
+what each schema evaluated. With `formats: true`, it annotates it with the
+formats that don't validate that each value isn't in.
+Use both for all of the rules. Then [instance lint rules](../linting/README.md#linting-instances)
 after it can read them. A valid file is annotated. Annotating is slower
 than validating, so it's off by default.
 
@@ -63,7 +65,7 @@ import recommended from "@hyperjump/json-schema/lint/recommended";
 
 unified()
   .use(rejsonParse, { accept: "recovered" })
-  .use(jsonSchemaValidate, { compiled, evaluated: true })
+  .use(jsonSchemaValidate, { compiled, evaluated: true, formats: true })
   .use(recommended)
   .use(rejsonStringify);
 ```

@@ -21,6 +21,7 @@ import requiredPropertyNotDefined from "./rules/required-property-not-defined.js
 import unknownProperty from "./rules/unknown-property.js";
 import deprecatedValue from "./rules/deprecated-value.js";
 import invalidContent from "./rules/invalid-content.js";
+import invalidFormat from "./rules/invalid-format.js";
 import keywordWithoutType from "./rules/keyword-without-type.js";
 import redundantNumericLimit from "./rules/redundant-numeric-limit.js";
 import emptyThenElse from "./rules/empty-then-else.js";
@@ -121,6 +122,7 @@ const recommended = {
     [unknownProperty, ["warn"]],
     [deprecatedValue, ["warn"]],
     [invalidContent, ["warn"]],
+    [invalidFormat, ["warn"]],
     [invalidDialectUri, ["error"]],
     [misplacedDialect, ["error"]],
     [misplacedVocabulary, ["error"]],
