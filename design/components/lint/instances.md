@@ -47,6 +47,14 @@ and `lint` does the same.
   registry's schemas can't be read as plain JSON: the registry needs the
   schema media type's definitions to index them, and it gives a session
   the resolved document, made once for every session, not text.
+  Rejected too: detecting a value with the media type, by parsing it as
+  text at its `urn:uuid:` URI. The document isn't in the session, which
+  only has what it retrieved or its registry gave it, so rules that look
+  up the value's own schemas through the session fail. A schema value is
+  in the registry, which skips that media type. The value would also get
+  positions in text nobody wrote. A value has no URL for
+  `defaultDialects`, so `getDialect` on its `$schema` is all the
+  detecting it needs.
 - A schema linted as an instance is a copy of its schema tree as plain
   JSON (`plainJson` in `lint.js`): every node is `json`, a reference is
   the JSON it's written as, and locations are the document's URL and a
