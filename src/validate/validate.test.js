@@ -64,6 +64,11 @@ describe("jsonSchemaValidate", () => {
     expect(file.messages[0].reason).to.equal(`Fails the constraint at '${schemaUri}#/properties/age/minimum'`);
   });
 
+  test("a validation error's ancestor is the failing value", async () => {
+    const file = await validate(`{ "name": "a", "age": -1 }`);
+    expect(file.messages[0].ancestors).toMatchObject([{ jsonType: "number", value: -1, location: "file:///data/person.json#/age" }]);
+  });
+
   test("a property name the file has more than once is a warning, and the last one is validated", async () => {
     const valid = await validate(`{ "name": "a", "age": -1, "age": 1 }`);
     expect(valid.messages.map(({ ruleId, source, fatal, column }) => ({ ruleId, source, fatal, column }))).to.eql([

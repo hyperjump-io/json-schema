@@ -66,10 +66,11 @@ const results = await lint(config, "https://example.com/person", {
 });
 ```
 
-An instance is validated first. An invalid instance isn't linted. Instead,
-its validation errors are returned as results with a `severity` of
-`"error"`, and its syntax errors if it's a file. If its schema has
-problems, those are returned.
+An instance is validated first. An invalid instance isn't annotated, so
+rules that read annotations have nothing to report. Its validation errors
+are returned as results with a `severity` of `"error"` and the `location`
+of the value that failed, and its syntax errors if it's a file. If its
+schema has problems, those are returned.
 
 ## What's linted
 

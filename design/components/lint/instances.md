@@ -41,6 +41,12 @@ and `lint` does the same.
   document is an instance. A value's `$schema` is checked with
   `getDialect` before anything is added to the registry, because an
   instance isn't a schema to add to it.
+  Rejected: reading every document as plain JSON and deciding what it is
+  in `lint`, as the CLI does. The media types already decide it, with
+  `defaultDialects` and OpenAPI, so `lint` would rebuild that, and a
+  registry's schemas can't be read as plain JSON: the registry needs the
+  schema media type's definitions to index them, and it gives a session
+  the resolved document, made once for every session, not text.
 - A schema linted as an instance is a copy of its schema tree as plain
   JSON (`plainJson` in `lint.js`): every node is `json`, a reference is
   the JSON it's written as, and locations are the document's URL and a
@@ -56,11 +62,16 @@ and `lint` does the same.
   the document is one, like `lint/recommended`, because it needs the
   compiler and the annotator. Imported up front, they made v1-lint's
   bundle 277.4 kB up front instead of 169.1 kB.
-- A valid instance is annotated with `evaluated: true` and the plugins
-  run on its JSON document tree. An invalid one gets its syntax and
-  validation errors, as error messages, like a schema that can't be
-  linted gets its problems. Annotations are attached only to a valid
-  instance, so there's nothing for rules to read in an invalid one.
+- An instance is linted as a pipeline lints it: `jsonSchemaValidate`
+  with `evaluated` and `formats`, then the rules, in one processor
+  (`lint-instance.js`). So `lint` and the CLI validate and annotate an
+  instance the same way. Annotations are attached only to a valid
+  instance, so rules that read them find nothing in an invalid one, and
+  its syntax and validation errors are the report. Each validation
+  error's ancestor is the value that failed, so it has a `location`, in a
+  pipeline too. Rejected: validating with `annotatorFor` and making the
+  messages in `lint-instance.js`, which was built first, and duplicated
+  `jsonSchemaValidate`.
 - Messages are `SchemaMessage`s, with the instance document's `uri` and
   `place`. A new field, `location`, is the URI of the value a message is
   about, from the node's `location`, for schema messages too. A document
@@ -86,9 +97,7 @@ and `lint` does the same.
   `unified-lint-rule` directly runs on both kinds of trees; the
   custom-rules page says so.
 - `jsonSchemaValidate` has an `evaluated` option that annotates the tree
-  it validates, so instance rules after it in a pipeline run. On an
-  invalid instance, rules find no `data.evaluated` and the validation
-  errors are the report. The CLI turning it on for instances is in
+  it validates, so instance rules after it in a pipeline run. The CLI turning it on for instances is in
   `../cli`.
 - Rules read `data.annotations` and `data.evaluated` by keyword URI
   (see [Rules](rules.md)), so they need neither the config nor the

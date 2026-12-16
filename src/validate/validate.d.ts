@@ -27,7 +27,9 @@ export type JsonSchemaValidateOptions = {
  * Validation errors are added to the file as errors (`fatal: true`), with
  * their positions in the document and generic messages (see
  * `outputErrorMessage`). The rule ID is the URI of the keyword that failed,
- * and the source is `json-schema`. The tree isn't changed, unless the
+ * and the source is `json-schema`. The failing value is the message's
+ * ancestor (`ancestors`), so a reporter can say where it is by its
+ * `location`. The tree isn't changed, unless the
  * `evaluated` or `formats` option annotates it.
  *
  * Syntax errors are the parser's to report. A document the parser recovered

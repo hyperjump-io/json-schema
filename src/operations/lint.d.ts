@@ -17,9 +17,11 @@ import type { DocumentSource } from "./document-source.d.ts";
  * instead of thrown.
  *
  * An instance is validated against its schema and annotated with what's
- * evaluated, and then its rules run. An invalid instance isn't linted: its
- * syntax and validation errors are returned instead. If its schema has
- * problems, they're returned.
+ * evaluated, and then its rules run, as in a pipeline with
+ * `jsonSchemaValidate`. An invalid instance isn't annotated, so rules that
+ * read annotations find nothing in it, and its syntax and validation
+ * errors are what's returned. If its schema has problems, they're
+ * returned.
  *
  * What a document is:
  *

@@ -206,7 +206,8 @@ if (evaluator.schema(schemaNode, defaultNode.children[1]).valid === false) {
 Make a rule for instances with `instanceLintRule`. It gets the instance's
 JSON AST after it's validated and annotated, with what each schema
 evaluated (see [Annotations](../guides/annotations.md#what-a-schema-evaluated)).
-An invalid instance isn't linted. Read annotations by keyword URI from
+An invalid instance isn't annotated, so a rule that reads annotations finds
+none in it. Read annotations by keyword URI from
 `node.data.annotations`. This rule reports values a schema says are
 deprecated, a simpler version of the built-in
 [`deprecated-value`](../linting/rules/deprecated-value.md):
