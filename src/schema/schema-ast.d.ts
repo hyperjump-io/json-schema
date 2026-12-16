@@ -1,4 +1,5 @@
 import type { Data } from "unist";
+import type { JsonWarning } from "@hyperjump/browser";
 import type {
   JrefReferenceNode,
   JsonCommentNode,
@@ -126,6 +127,13 @@ export type JsonSchemaDocumentNode<S extends JsonParseStatus = JsonParseStatus> 
 
   /** See `JsonDocumentNode` */
   comments: JsonCommentNode[];
+
+  /**
+   * What the JSON parser warned about, like a property name an object has
+   * more than once. They don't keep the schema from being used, so `lint`
+   * reports them as warnings. Only on a document parsed from text.
+   */
+  warnings?: JsonWarning[];
 
   /**
    * The resource's base URI, absolute and without a fragment. It's

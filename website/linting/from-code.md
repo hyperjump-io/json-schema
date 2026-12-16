@@ -92,11 +92,16 @@ Each result is a `SchemaMessage`, which is a plain object:
 | `uri` | The URI of the document |
 | `place` | The position in the document. Only present if it was JSON text. |
 | `location` | The URI of the value it's about: a schema's canonical URI, or the instance document's URI and a JSON Pointer |
-| `source` | `"json-schema-lint"` for lint rules, `"json-schema"` for schema problems and validation errors, `"json"` for syntax errors |
+| `source` | `"json-schema-lint"` for lint rules, `"json-schema"` for schema problems and validation errors, `"json"` for syntax errors and the parser's warnings |
 
 `toVFileMessage` turns one into a
 [`VFileMessage`](https://github.com/vfile/vfile-message). It prints with its
 position.
+
+A schema's text can have a property name more than once. The parser warns
+about each one (`duplicate-property-name`), and those warnings come before
+the rules' results, as they do in a pipeline. For an instance, they need a
+newer `@hyperjump/browser` and aren't reported yet.
 
 A schema with problems can't be linted. Instead, its problems are returned
 as results with a `severity` of `"error"`. `lint` doesn't throw for them,

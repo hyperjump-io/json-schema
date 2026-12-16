@@ -322,6 +322,35 @@ describe("lint", () => {
       }]);
     });
 
+    test("a schema's duplicate property names are the parser's warnings, before the rules' messages", async () => {
+      const path = join(directory, "duplicate.schema.json");
+      await writeFile(path, `{\n  "$schema": "${v1DialectUri}",\n  "then": true,\n  "then": false\n}`);
+      const jsonSchema = jsonSchemaConfig({ dialects: [v1Dialect], allowRetrieval: [pathToFileURL(join(directory, "/")).href] });
+
+      const results = await lint(jsonSchema, pathToFileURL(path).href, { plugins: [thenElseWithoutIf] });
+
+      expect(results.map(({ source, ruleId, severity, place }) => [source, ruleId, severity, place && "start" in place ? place.start.line : undefined])).to.eql([
+        ["json", "duplicate-property-name", "warn", 4],
+        // The tree has every property, so rules see both
+        ["json-schema-lint", "then-else-without-if", "warn", 3],
+        ["json-schema-lint", "then-else-without-if", "warn", 4]
+      ]);
+      expect(results[0].message).to.equal("'then' is a property of this object more than once");
+    });
+
+    test("a schema with problems has its warnings with them", async () => {
+      const path = join(directory, "duplicate-invalid.schema.json");
+      await writeFile(path, `{ "$schema": "${v1DialectUri}", "minLength": 1, "minLength": -1 }`);
+      const jsonSchema = jsonSchemaConfig({ dialects: [v1Dialect], allowRetrieval: [pathToFileURL(join(directory, "/")).href] });
+
+      const results = await lint(jsonSchema, pathToFileURL(path).href, { plugins: [] });
+
+      expect(results.map(({ ruleId, severity }) => [ruleId, severity])).to.eql([
+        ["https://json-schema.org/keyword/minLength", "error"],
+        ["duplicate-property-name", "warn"]
+      ]);
+    });
+
     test("an instance with a syntax error", async () => {
       await writeFile(join(directory, "person.schema.json"), JSON.stringify({ $schema: v1DialectUri, type: "object" }));
       const path = join(directory, "broken.json");

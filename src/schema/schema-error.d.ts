@@ -8,7 +8,11 @@ import type { toVFileMessage } from "../output/validation-error.d.ts";
  * {@link toVFileMessage} to report it with unified tooling.
  */
 export type SchemaMessage = {
-  /** `"json"` for a syntax error and `"json-schema"` for a schema problem */
+  /**
+   * `"json"` for a syntax error or the parser's warning, like a property
+   * name an object has more than once, and `"json-schema"` for a schema
+   * problem
+   */
   source: string;
 
   /**
@@ -19,7 +23,8 @@ export type SchemaMessage = {
 
   /**
    * A schema with an error can't be used. Every schema problem is an error.
-   * They're named like lint rules' severities.
+   * The parser's warnings are warnings. They're named like lint rules'
+   * severities.
    */
   severity: "error" | "warn";
 
@@ -60,7 +65,11 @@ export type SchemaMessage = {
  * every problem in that document, not only the first.
  */
 export class SchemaError extends Error {
-  /** Syntax errors first, then schema problems */
+  /**
+   * Syntax errors first, then schema problems, then the parser's warnings,
+   * which don't keep a schema from being used, but are reported with what
+   * does
+   */
   messages: SchemaMessage[];
 
   constructor(messages: SchemaMessage[]);

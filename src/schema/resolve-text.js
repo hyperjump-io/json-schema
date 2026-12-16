@@ -1,4 +1,4 @@
-import { fromJs, fromJson, jsonSyntaxErrorMessage } from "@hyperjump/browser";
+import { fromJs, fromJson, jsonSyntaxErrorMessage, jsonWarningMessage } from "@hyperjump/browser";
 import { resolveSchema } from "./resolve.js";
 import { SchemaError } from "./schema-error.js";
 import { noUrl } from "../identifiers.js";
@@ -6,7 +6,7 @@ import { locationOf } from "./location-of.js";
 
 /**
  * @import { VFileMessage } from "vfile-message"
- * @import { Json, JsonDocumentNode } from "@hyperjump/browser"
+ * @import { Json, JsonDocumentNode, JsonWarning } from "@hyperjump/browser"
  * @import { JsonSchemaDocumentNode } from "./schema-ast.d.ts"
  * @import { SchemaMessage } from "./schema-error.d.ts"
  * @import { AbsoluteIri, Iri } from "@hyperjump/uri"
@@ -26,7 +26,7 @@ import { locationOf } from "./location-of.js";
  * problems can't be used reliably
  */
 export const resolveSchemaText = async (text, session, uri, dialectUri, origin, redirectedFrom) => {
-  const { document, errors } = fromJson(text, noUrl);
+  const { document, errors, warnings } = fromJson(text, noUrl);
 
   /** @type SchemaMessage[] */
   const messages = errors.map((error) => ({
@@ -40,8 +40,23 @@ export const resolveSchemaText = async (text, session, uri, dialectUri, origin, 
 
   // A syntax error the parser can't recover from leaves nothing to resolve
   const tree = document.status === "failure" ? undefined : document;
-  return resolveTree(tree, messages, session, uri, dialectUri, origin, redirectedFrom);
+  return resolveTree(tree, messages, session, uri, dialectUri, origin, redirectedFrom, warnings);
 };
+
+/**
+ * A parser's warning as a message, which doesn't keep a document from
+ * being used
+ *
+ * @type (warning: JsonWarning, uri: Iri) => SchemaMessage
+ */
+export const warningMessage = (warning, uri) => ({
+  source: warning.source,
+  ruleId: warning.ruleId,
+  severity: "warn",
+  uri: uri,
+  place: warning.place,
+  message: jsonWarningMessage(warning)
+});
 
 /**
  * Resolve a schema that was added to a registry as a value. Its nodes have
@@ -56,8 +71,13 @@ export const resolveSchemaValue = async (value, session, uri, dialectUri, origin
   return resolveTree(tree, [], session, uri, dialectUri, origin);
 };
 
-/** @type (tree: JsonDocumentNode | undefined, messages: SchemaMessage[], session: Hyperjump<JsonSchemaConfig>, uri: AbsoluteIri, dialectUri: string | undefined, origin?: string, redirectedFrom?: string[]) => Promise<JsonSchemaDocumentNode> */
-const resolveTree = async (tree, messages, session, uri, dialectUri, origin, redirectedFrom) => {
+/**
+ * A document with the parser's warnings keeps them, and they're with its
+ * problems if it has any, so whoever sees one sees the other
+ *
+ * @type (tree: JsonDocumentNode | undefined, messages: SchemaMessage[], session: Hyperjump<JsonSchemaConfig>, uri: AbsoluteIri, dialectUri: string | undefined, origin?: string, redirectedFrom?: string[], warnings?: JsonWarning[]) => Promise<JsonSchemaDocumentNode>
+ */
+const resolveTree = async (tree, messages, session, uri, dialectUri, origin, redirectedFrom, warnings = []) => {
   if (tree !== undefined) {
     const resolved = await resolveSchema(tree, { session, uri, dialectUri, redirectedFrom });
     messages.push(...resolved.messages);
@@ -66,11 +86,15 @@ const resolveTree = async (tree, messages, session, uri, dialectUri, origin, red
       if (origin !== undefined) {
         resolved.document.origin = origin;
       }
+      if (warnings.length > 0) {
+        resolved.document.warnings = warnings;
+      }
       return resolved.document;
     }
   }
 
-  throw new SchemaError(origin === undefined ? messages : messages.map((message) => ({ ...message, origin })));
+  const all = [...messages, ...warnings.map((warning) => warningMessage(warning, uri))];
+  throw new SchemaError(origin === undefined ? all : all.map((message) => ({ ...message, origin })));
 };
 
 /**

@@ -1,7 +1,7 @@
 import { VFile } from "vfile";
 import { appendToLocation, fromJs, jsonSyntaxErrorMessage, relativeFileUrl } from "@hyperjump/browser";
 import { SchemaError } from "../schema/schema-error.js";
-import { toSchemaMessage } from "../schema/resolve-text.js";
+import { toSchemaMessage, warningMessage } from "../schema/resolve-text.js";
 import { browse, getDialect, hasDialect } from "../session.js";
 import { callSession, plainSession } from "./call-session.js";
 import { linter } from "./linter.js";
@@ -73,7 +73,10 @@ export const lint = async (config, document, options = {}) => {
 const lintSchema = async (document, session, plugins) => {
   const file = new VFile({ data: { jsonSchemaSession: session } });
   await (await linter(plugins)).run(/** @type any */ (document), file);
-  return file.messages.map((message) => toSchemaMessage(message, document.uri, message.fatal ? "error" : "warn", document.origin));
+  // The parser's warnings come first, as they do in a pipeline
+  const warnings = (document.warnings ?? []).map((warning) => warningMessage(warning, document.uri));
+  const messages = file.messages.map((message) => toSchemaMessage(message, document.uri, message.fatal ? "error" : "warn"));
+  return [...warnings, ...messages].map((message) => document.origin === undefined ? message : { ...message, origin: document.origin });
 };
 
 /**

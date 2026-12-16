@@ -205,15 +205,33 @@ reader that applies defaults.
 
 ### `readOnly` and `writeOnly`
 
-A `readOnly` value in something being written, or a `writeOnly` one in
-something being read. The rule needs to be told which way the instance
-is going. It matters most for OpenAPI, so it might belong in
-`@hyperjump/openapi`.
+Skipped for now. A `readOnly` value in something being written, or a
+`writeOnly` one in something being read. Nothing in an instance says which
+way it's going, so it would have been configured: two rules with no
+options, `read-only-value` and `write-only-value`, off by default, was the
+proposal. In OpenAPI the direction is known from where an example is, so
+examples in an OpenAPI document are a document rule for
+`@hyperjump/openapi`, not an instance rule.
 
 ### Duplicate keys
 
-Not about the schema, but `JSON.parse` keeps only the last value of a
-repeated key without saying so, and the instance AST has every one.
+Not a rule. The parser already warns about a property name an object has
+more than once (`duplicate-property-name`), and a pipeline, like the CLI's,
+reports it. `lint` lost it, for schemas and instances, because the
+documents it reads come from media types that kept only the parser's
+errors.
+
+- A schema document parsed from text keeps the warnings
+  (`resolve-text.js`, as `warnings` on the schema document), and `lint`
+  reports them before the rules' messages. A schema with problems has
+  them in its `SchemaError` after the problems, so `lint` still reports
+  them.
+- An instance's need browser's JSON media type to keep them. Browser's
+  documents have `warnings` from its next release, and then `lint`
+  reports an instance's the same way.
+- Rejected: a `duplicate-property-name` rule that finds them from
+  `duplicateNames` in the tree. A pipeline would report each one twice,
+  and it rebuilds what the parser already found.
 
 ## Not rules
 
