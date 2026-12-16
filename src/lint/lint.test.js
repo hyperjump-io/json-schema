@@ -170,7 +170,7 @@ describe("lint", () => {
     const results = await lint(jsonSchemaWith(a), "https://example.com/a", { plugins: [reportName] });
 
     expect(results.map(({ place, location }) => [place && "start" in place ? place.end.column - place.start.column : undefined, location])).to.eql([
-      ['"$schema"'.length, "https://example.com/a#/$schema"]
+      [`"$schema"`.length, "https://example.com/a#/$schema"]
     ]);
   });
 

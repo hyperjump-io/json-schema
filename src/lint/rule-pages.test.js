@@ -78,7 +78,9 @@ const examples = (source) => {
       for (index++; lines[index] !== "```"; index++) {
         code.push(lines[index]);
       }
-      const meta = line.slice("```json".length).trim().split(/\s+/);
+      const meta = line.slice("```json".length)
+        .trim()
+        .split(/\s+/);
       if (meta.includes("schema")) {
         schema = code.join("\n");
         continue;
