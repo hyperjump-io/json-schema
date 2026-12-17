@@ -1,5 +1,8 @@
+import { realpathSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
+
+const realTmpdir = realpathSync(tmpdir());
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { describe, test, beforeAll, afterAll, expect } from "vitest";
@@ -296,7 +299,7 @@ describe("lint", () => {
     let directory;
 
     beforeAll(async () => {
-      directory = await mkdtemp(join(tmpdir(), "json-schema-"));
+      directory = await mkdtemp(join(realTmpdir, "json-schema-"));
     });
 
     afterAll(async () => {
