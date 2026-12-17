@@ -99,6 +99,23 @@ describe("staticDynamicScope", () => {
     expect(validatorFor(compiled)(1)).to.equal(false);
   });
 
+  test("gives up when what it resolves always applies itself, so running out of stack says why", async () => {
+    const compiled = await compile({ $dynamicAnchor: "node", allOf: [{ $dynamicRef: "#node" }] });
+    const kernel = /** @type Kernel */ (serialize(compiled));
+    expect(staticDynamicScope.optimize(kernel, fast).size).to.equal(0);
+
+    expect(() => validatorFor(compiled)(1)).to.throw("Evaluating ran out of call stack").with.nested.property("cause.code", "ERR_EVALUATION_TOO_DEEP");
+    expect(() => validatorFor(compiled, { output: BASIC })(1)).to.throw("Evaluating ran out of call stack").with.nested.property("cause.code", "ERR_EVALUATION_TOO_DEEP");
+  });
+
+  test("resolves what only applies itself for some values", async () => {
+    const compiled = await compile({ $dynamicAnchor: "node", anyOf: [{ type: "string" }, { $dynamicRef: "#node" }] });
+    const kernel = /** @type Kernel */ (serialize(compiled));
+    expect(optimize(kernel, fast).reads.dynamicScope).to.eql([]);
+
+    expect(validatorFor(compiled)("a")).to.equal(true);
+  });
+
   test("removes a schema that reads the dynamic scope that nothing applies", async () => {
     // A resource's dynamic anchors are lowered whether they're applied or not
     const compiled = await compile({

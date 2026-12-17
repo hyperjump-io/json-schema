@@ -27,6 +27,8 @@ arbitrary code) can't be traded away for speed.
        rule reports those.
      - What `dynamicApply` and `opaque` apply isn't known when compiling,
        so running out of stack then is `src/kernel/too-deep.js`'s.
+       `static-dynamic-scope` gives up if what it resolves always
+       applies itself, so that's still true after it.
      - Rejected: only a lint rule. The schema can't validate anything, so
        there's nothing for tolerant input to keep working.
      - It's checked when compiling, not when restoring.

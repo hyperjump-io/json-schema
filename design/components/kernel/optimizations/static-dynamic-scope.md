@@ -14,6 +14,15 @@ made from the entry and only as needed.
   times as long. So schemas that read it and weren't copied are
   removed. Every meta-schema resource defines `"meta"`, so tracking
   can't be left out only for resources without anchors.
+- **It gives up if what it resolves always applies itself**, like
+  `{ "$dynamicAnchor": "x", "$dynamicRef": "#x" }`. Compiling can't
+  refuse it, because what a `dynamicApply` applies isn't known then.
+  Resolved, it would be an `apply` of itself in a kernel that doesn't
+  read the dynamic scope, where `fast` has no `try`, so it overflowed the
+  stack without saying why. Tracking the scope, it's
+  `ERR_EVALUATION_TOO_DEEP`. The check is about 0.05 ms of the pass's
+  0.33 ms on a made-up kernel shaped like a meta-schema, whose 177
+  schemas it all replaces.
 
 On meta-schemas, FLAG `validate` is 37–43% faster, with plugins 8–13%,
 and BASIC up to 12%. The pass costs about 0.12 ms.
