@@ -1,10 +1,13 @@
 # Linting instances
 
+Lint checks schemas, and validation checks instances. Some things about
+an instance are only known from its schema but aren't errors: a property
+the schema doesn't mention is valid in an open schema, but is often a
+typo. Linting an instance reports those.
+
 `lint`, `unknown-property`, `deprecated-value`, `invalid-content`, and
-`invalid-format` are built. The other rules are proposed.
-Lint checks schemas, and validation checks instances. Some things about an instance are only known from its schema
-but aren't errors: a property the schema doesn't mention is valid in an
-open schema, but is often a typo. Linting an instance reports those.
+`invalid-format` are built. Each proposed rule's outcome is under
+[Rules](#rules).
 
 ## How it fits
 
