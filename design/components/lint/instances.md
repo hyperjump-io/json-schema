@@ -243,9 +243,10 @@ errors.
   reports them before the rules' messages. A schema with problems has
   them in its `SchemaError` after the problems, so `lint` still reports
   them.
-- An instance's need browser's JSON media type to keep them. Browser's
-  documents have `warnings` from its next release, and then `lint`
-  reports an instance's the same way.
+- An instance's are on its document, from browser's JSON media type
+  (`document.warnings`, since browser 2.3.0), and `lint` reports them
+  first too, even when the instance's schema has problems, because
+  they're about the instance. An instance given as a value has none.
 - Rejected: a `duplicate-property-name` rule that finds them from
   `duplicateNames` in the tree. A pipeline would report each one twice,
   and it rebuilds what the parser already found.

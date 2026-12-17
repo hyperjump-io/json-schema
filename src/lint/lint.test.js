@@ -351,6 +351,21 @@ describe("lint", () => {
       ]);
     });
 
+    test("an instance's duplicate property names are the parser's warnings, before the rules' messages", async () => {
+      await writeFile(join(directory, "person.schema.json"), JSON.stringify({ $schema: v1DialectUri, type: "object", properties: { name: { type: "string" } } }));
+      const path = join(directory, "duplicate.json");
+      await writeFile(path, `{\n  "$schema": "./person.schema.json",\n  "name": "a",\n  "name": "b",\n  "nmae": "c"\n}`);
+      const jsonSchema = jsonSchemaConfig({ dialects: [v1Dialect], allowRetrieval: [pathToFileURL(join(directory, "/")).href] });
+
+      const results = await lint(jsonSchema, pathToFileURL(path).href, { plugins: [unknownProperty] });
+
+      expect(results.map(({ source, ruleId, severity, place }) => [source, ruleId, severity, place && "start" in place ? place.start.line : undefined])).to.eql([
+        ["json", "duplicate-property-name", "warn", 4],
+        ["json-schema-lint", "unknown-property", "warn", 5]
+      ]);
+      expect(results[0].message).to.equal("'name' is a property of this object more than once");
+    });
+
     test("an instance with a syntax error", async () => {
       await writeFile(join(directory, "person.schema.json"), JSON.stringify({ $schema: v1DialectUri, type: "object" }));
       const path = join(directory, "broken.json");

@@ -99,10 +99,9 @@ Each result is a `SchemaMessage`, which is a plain object:
 [`VFileMessage`](https://github.com/vfile/vfile-message). It prints with its
 position.
 
-A schema's text can have a property name more than once. The parser warns
-about each one (`duplicate-property-name`), and those warnings come before
-the rules' results, as they do in a pipeline. For an instance, they need a
-newer `@hyperjump/browser` and aren't reported yet.
+The text of a schema or an instance can have a property name more than
+once. The parser warns about each one (`duplicate-property-name`), and
+those warnings come before the rules' results, as they do in a pipeline.
 
 A schema with problems can't be linted. Instead, its problems are returned
 as results with a `severity` of `"error"`. `lint` doesn't throw for them,
