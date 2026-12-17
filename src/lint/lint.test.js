@@ -1,3 +1,4 @@
+import { realpathSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -11,6 +12,8 @@ import thenElseWithoutIf from "./rules/then-else-without-if.js";
 import referenceWithoutTarget from "./rules/reference-without-target.js";
 import unknownValue from "./rules/unknown-value.js";
 import { lint } from "../operations/lint.js";
+
+const realTmpdir = realpathSync(tmpdir());
 
 /**
  * @import { JsonSchemaConfig } from "../json-schema.d.ts"
@@ -296,7 +299,7 @@ describe("lint", () => {
     let directory;
 
     beforeAll(async () => {
-      directory = await mkdtemp(join(tmpdir(), "json-schema-"));
+      directory = await mkdtemp(join(realTmpdir, "json-schema-"));
     });
 
     afterAll(async () => {
