@@ -16,8 +16,8 @@ schema the value doesn't pass doesn't count, like a deprecated branch of an
 reported unless its own schema says it's deprecated.
 
 `deprecated` is a keyword in 2019-09, 2020-12, and v1. An invalid instance
-isn't linted, so this rule reports nothing until its errors are fixed. It
-has no options.
+isn't annotated, so this rule reports nothing until its errors are fixed.
+It has no options.
 
 ## Examples
 

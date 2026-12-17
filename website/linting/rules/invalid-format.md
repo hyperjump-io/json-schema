@@ -17,9 +17,9 @@ dialect comes with, without `idn-hostname`, `idn-email`, and the full
 [Formats](../../guides/formats.md#which-formats-there-are)). A format
 only applies to values of its type, so `42` isn't reported for `email`.
 
-Only schemas the instance passes count. An invalid instance isn't linted,
-so this rule reports nothing until its errors are fixed. It has no
-options.
+Only schemas the instance passes count. An invalid instance isn't
+annotated, so this rule reports nothing until its errors are fixed. It has
+no options.
 
 ## Examples
 

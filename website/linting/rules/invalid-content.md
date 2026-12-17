@@ -21,8 +21,9 @@ doesn't decode is valid.
 match its schema isn't reported.
 
 Only schemas the instance passes count. The content keywords are in
-draft-07, 2019-09, 2020-12, and v1. An invalid instance isn't linted, so
-this rule reports nothing until its errors are fixed. It has no options.
+draft-07, 2019-09, 2020-12, and v1. An invalid instance isn't annotated,
+so this rule reports nothing until its errors are fixed. It has no
+options.
 
 ## Examples
 

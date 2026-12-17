@@ -54,8 +54,9 @@ export const lintRule: <Option = unknown>(meta: Meta | string, rule: Rule<JsonSc
  * Makes a lint rule for instances, which `lint` runs on an instance's JSON
  * AST after it's validated and annotated with what's evaluated
  * (`data.evaluated`). Rules read `data.annotations` and `data.evaluated`
- * by keyword URI. An instance that isn't valid isn't linted, so a rule only
- * sees valid ones.
+ * by keyword URI. An instance that isn't valid isn't annotated, so a rule
+ * that reads them finds nothing in it. Rules still run on it, as they do
+ * after `jsonSchemaValidate` in a pipeline.
  *
  * It's `unified-lint-rule`'s `lintRule`, like {@link lintRule}, and it does
  * nothing on a schema's tree. It doesn't apply configuration comments,
