@@ -18,7 +18,7 @@ import typeImpliedByConstOrEnum from "./rules/type-implied-by-const-or-enum.js";
 import constOrEnumValueForDisallowedType from "./rules/const-or-enum-value-for-disallowed-type.js";
 import requiredPropertyNotAllowed from "./rules/required-property-not-allowed.js";
 import requiredPropertyNotDefined from "./rules/required-property-not-defined.js";
-import unknownProperty from "./rules/unknown-property.js";
+import unknownValue from "./rules/unknown-value.js";
 import deprecatedValue from "./rules/deprecated-value.js";
 import invalidContent from "./rules/invalid-content.js";
 import invalidFormat from "./rules/invalid-format.js";
@@ -119,7 +119,7 @@ const recommended = {
     [invalidDefaultOrExample, ["warn"]],
     [embeddedDialectChange, ["warn"]],
     // For instances
-    [unknownProperty, ["warn"]],
+    [unknownValue, ["warn"]],
     [deprecatedValue, ["warn"]],
     [invalidContent, ["warn"]],
     [invalidFormat, ["warn"]],

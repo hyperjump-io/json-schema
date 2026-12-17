@@ -2,7 +2,7 @@ import { describe, test, expect } from "vitest";
 import { jsonSchemaConfig } from "../../json-schema.js";
 import { v1Dialect, v1DialectUri } from "../../dialects/v1/index.js";
 import { lint } from "../../operations/lint.js";
-import unknownProperty from "./unknown-property.js";
+import unknownValue from "./unknown-value.js";
 
 /**
  * @import { Json } from "@hyperjump/browser"
@@ -12,24 +12,24 @@ const jsonSchema = jsonSchemaConfig({ dialects: [v1Dialect] });
 
 /** @type (schema: Record<string, Json>, instance: Json) => Promise<string[]> */
 const unknown = async (schema, instance) => {
-  const messages = await lint(jsonSchema, instance, { schema: { $schema: v1DialectUri, ...schema }, plugins: [unknownProperty] });
+  const messages = await lint(jsonSchema, instance, { schema: { $schema: v1DialectUri, ...schema }, plugins: [unknownValue] });
   return messages.map(({ location }) => /** @type string */ (location).replace(/^.*#/, ""));
 };
 
-describe("unknown-property", () => {
+describe("unknown-value", () => {
   test("a property the schema doesn't describe", async () => {
     expect(await unknown({ properties: { name: true } }, { name: "a", nmae: "a" })).to.eql(["/nmae"]);
   });
 
   test("the message", async () => {
-    const [message] = await lint(jsonSchema, { nmae: "a" }, { schema: { $schema: v1DialectUri, properties: { name: true } }, plugins: [unknownProperty] });
+    const [message] = await lint(jsonSchema, { nmae: "a" }, { schema: { $schema: v1DialectUri, properties: { name: true } }, plugins: [unknownValue] });
 
     expect(message).toMatchObject({
       source: "json-schema-lint",
-      ruleId: "unknown-property",
+      ruleId: "unknown-value",
       severity: "warn",
       message: "The schema doesn't describe 'nmae'",
-      url: "https://hyperjump.io/json-schema/linting/rules/unknown-property/"
+      url: "https://hyperjump.io/json-schema/linting/rules/unknown-value/"
     });
   });
 
@@ -66,13 +66,38 @@ describe("unknown-property", () => {
     expect(await unknown({ items: { properties: { a: true } } }, [{ a: 1 }, { b: 2 }])).to.eql(["/1/b"]);
   });
 
+  test("an item the schema doesn't describe", async () => {
+    expect(await unknown({ prefixItems: [true, true] }, [1, 2, 3, 4])).to.eql(["/2", "/3"]);
+  });
+
+  test("an item's message, at the item", async () => {
+    const [message] = await lint(jsonSchema, [1, 2], { schema: { $schema: v1DialectUri, prefixItems: [true] }, plugins: [unknownValue] });
+
+    expect(message).toMatchObject({ ruleId: "unknown-value", message: "The schema doesn't describe item 1" });
+  });
+
+  test("items and contains describe items", async () => {
+    expect(await unknown({ items: { type: "number" } }, [1, 2])).to.eql([]);
+    expect(await unknown({ prefixItems: [true], items: true }, [1, 2])).to.eql([]);
+    expect(await unknown({ contains: { type: "number" } }, ["a", 1, "b"])).to.eql(["/0", "/2"]);
+  });
+
+  test("an array nothing describes the items of", async () => {
+    expect(await unknown({ properties: { tags: { type: "array" } } }, { tags: ["a", "b"] })).to.eql(["/tags/0", "/tags/1"]);
+  });
+
+  test("only the value nothing describes, not what's in it", async () => {
+    expect(await unknown({ prefixItems: [true] }, [1, { a: 1 }])).to.eql(["/1"]);
+    expect(await unknown({ properties: { a: true } }, { a: 1, b: { c: 1 } })).to.eql(["/b"]);
+  });
+
   test("not the root's $schema", async () => {
     expect(await unknown({ properties: { a: true } }, { $schema: "https://example.com/person", a: 1 })).to.eql([]);
     expect(await unknown({ properties: { a: { type: "object" } } }, { a: { $schema: "x" } })).to.eql(["/a/$schema"]);
   });
 
   test("not an invalid instance, which gets its errors", async () => {
-    const messages = await lint(jsonSchema, { a: 1, b: 2 }, { schema: { $schema: v1DialectUri, properties: { a: { type: "string" } } }, plugins: [unknownProperty] });
+    const messages = await lint(jsonSchema, { a: 1, b: 2 }, { schema: { $schema: v1DialectUri, properties: { a: { type: "string" } } }, plugins: [unknownValue] });
 
     expect(messages.map(({ ruleId }) => ruleId)).to.eql(["https://json-schema.org/keyword/type"]);
   });

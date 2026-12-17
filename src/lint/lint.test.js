@@ -9,7 +9,7 @@ import { v1Dialect, v1DialectUri } from "../dialects/v1/index.js";
 import recommended from "./recommended.js";
 import thenElseWithoutIf from "./rules/then-else-without-if.js";
 import referenceWithoutTarget from "./rules/reference-without-target.js";
-import unknownProperty from "./rules/unknown-property.js";
+import unknownValue from "./rules/unknown-value.js";
 import { lint } from "../operations/lint.js";
 
 /**
@@ -183,11 +183,11 @@ describe("lint", () => {
     }`;
 
     test("a value with the schema option", async () => {
-      const results = await lint(jsonSchemaWith(person), { name: "a", nmae: "a" }, { schema: "https://example.com/person", plugins: [unknownProperty] });
+      const results = await lint(jsonSchemaWith(person), { name: "a", nmae: "a" }, { schema: "https://example.com/person", plugins: [unknownValue] });
 
       expect(results).toMatchObject([{
         source: "json-schema-lint",
-        ruleId: "unknown-property",
+        ruleId: "unknown-value",
         severity: "warn",
         place: undefined,
         location: `${results[0].uri}#/nmae`,
@@ -196,27 +196,27 @@ describe("lint", () => {
     });
 
     test("a value whose $schema isn't a dialect", async () => {
-      const results = await lint(jsonSchemaWith(person), { $schema: "https://example.com/person", nmae: "a" }, { plugins: [unknownProperty] });
+      const results = await lint(jsonSchemaWith(person), { $schema: "https://example.com/person", nmae: "a" }, { plugins: [unknownValue] });
 
-      expect(results.map(({ ruleId, location }) => [ruleId, location?.replace(/^.*#/, "")])).to.eql([["unknown-property", "/nmae"]]);
+      expect(results.map(({ ruleId, location }) => [ruleId, location?.replace(/^.*#/, "")])).to.eql([["unknown-value", "/nmae"]]);
     });
 
     test("a schema value with the schema option is linted as both", async () => {
-      const results = await lint(jsonSchemaWith(person), { $schema: v1DialectUri, then: true }, { schema: "https://example.com/person", plugins: [thenElseWithoutIf, unknownProperty] });
+      const results = await lint(jsonSchemaWith(person), { $schema: v1DialectUri, then: true }, { schema: "https://example.com/person", plugins: [thenElseWithoutIf, unknownValue] });
 
       expect(results.map(({ ruleId, message }) => [ruleId, message])).to.eql([
         ["then-else-without-if", "'then' has no effect without 'if'"],
-        ["unknown-property", "The schema doesn't describe 'then'"]
+        ["unknown-value", "The schema doesn't describe 'then'"]
       ]);
     });
 
     test("a schema given by URI with the schema option is linted as both, with positions", async () => {
-      const results = await lint(jsonSchemaWith(person, a), "https://example.com/a", { schema: "https://example.com/person", plugins: [thenElseWithoutIf, unknownProperty] });
+      const results = await lint(jsonSchemaWith(person, a), "https://example.com/a", { schema: "https://example.com/person", plugins: [thenElseWithoutIf, unknownValue] });
 
       expect(results.map(({ ruleId, place, location }) => [ruleId, place && "start" in place ? place.start.line : undefined, location])).to.eql([
         ["then-else-without-if", 4, "https://example.com/a#/then"],
-        ["unknown-property", 3, "https://example.com/a#/$id"],
-        ["unknown-property", 4, "https://example.com/a#/then"]
+        ["unknown-value", 3, "https://example.com/a#/$id"],
+        ["unknown-value", 4, "https://example.com/a#/then"]
       ]);
     });
 
@@ -239,7 +239,7 @@ describe("lint", () => {
           "c": { "$id": "https://example.com/c", "$ref": "b", "title": "c" }
         }
       }`;
-      const results = await lint(jsonSchemaWith(meta, schema), "https://example.com/b", { schema: "https://example.com/meta", plugins: [unknownProperty] });
+      const results = await lint(jsonSchemaWith(meta, schema), "https://example.com/b", { schema: "https://example.com/meta", plugins: [unknownValue] });
 
       // An embedded resource's values are located in the document
       expect(results.map(({ message, location }) => [message, location])).to.eql([
@@ -248,19 +248,19 @@ describe("lint", () => {
     });
 
     test("an invalid schema isn't linted as an instance", async () => {
-      const results = await lint(jsonSchemaWith(person), { $schema: v1DialectUri, minLength: -1 }, { schema: "https://example.com/person", plugins: [unknownProperty] });
+      const results = await lint(jsonSchemaWith(person), { $schema: v1DialectUri, minLength: -1 }, { schema: "https://example.com/person", plugins: [unknownValue] });
 
       expect(results.map(({ source, ruleId }) => [source, ruleId])).to.eql([["json-schema", "https://json-schema.org/keyword/minLength"]]);
     });
 
     test("a value without $schema with the schema option is only an instance", async () => {
-      const results = await lint(jsonSchemaWith(person), { name: "a", then: true }, { schema: "https://example.com/person", plugins: [thenElseWithoutIf, unknownProperty] });
+      const results = await lint(jsonSchemaWith(person), { name: "a", then: true }, { schema: "https://example.com/person", plugins: [thenElseWithoutIf, unknownValue] });
 
-      expect(results.map(({ ruleId }) => ruleId)).to.eql(["unknown-property"]);
+      expect(results.map(({ ruleId }) => ruleId)).to.eql(["unknown-value"]);
     });
 
     test("an invalid instance gets its errors", async () => {
-      const results = await lint(jsonSchemaWith(person), { name: 1, nmae: "a" }, { schema: "https://example.com/person", plugins: [unknownProperty] });
+      const results = await lint(jsonSchemaWith(person), { name: 1, nmae: "a" }, { schema: "https://example.com/person", plugins: [unknownValue] });
 
       expect(results).toMatchObject([{
         source: "json-schema",
@@ -277,8 +277,8 @@ describe("lint", () => {
     });
 
     test("schema rules don't lint instances, and instance rules don't lint schemas", async () => {
-      const instance = await lint(jsonSchemaWith(person), { then: true }, { schema: { $schema: v1DialectUri, properties: { then: true } }, plugins: [thenElseWithoutIf, unknownProperty] });
-      const schema = await lint(jsonSchemaWith(a), "https://example.com/a", { plugins: [thenElseWithoutIf, unknownProperty] });
+      const instance = await lint(jsonSchemaWith(person), { then: true }, { schema: { $schema: v1DialectUri, properties: { then: true } }, plugins: [thenElseWithoutIf, unknownValue] });
+      const schema = await lint(jsonSchemaWith(a), "https://example.com/a", { plugins: [thenElseWithoutIf, unknownValue] });
 
       expect(instance).to.eql([]);
       expect(schema.map(({ ruleId }) => ruleId)).to.eql(["then-else-without-if"]);
@@ -287,7 +287,7 @@ describe("lint", () => {
     test("the recommended preset by default", async () => {
       const results = await lint(jsonSchemaWith(person), { name: "a", nmae: "a" }, { schema: "https://example.com/person" });
 
-      expect(results.map(({ ruleId }) => ruleId)).to.eql(["unknown-property"]);
+      expect(results.map(({ ruleId }) => ruleId)).to.eql(["unknown-value"]);
     });
   });
 
@@ -312,10 +312,10 @@ describe("lint", () => {
         allowRetrieval: [pathToFileURL(join(directory, "/")).href]
       });
 
-      const results = await lint(jsonSchema, pathToFileURL(path).href, { plugins: [unknownProperty] });
+      const results = await lint(jsonSchema, pathToFileURL(path).href, { plugins: [unknownValue] });
 
       expect(results).toMatchObject([{
-        ruleId: "unknown-property",
+        ruleId: "unknown-value",
         uri: pathToFileURL(path).href,
         place: { start: { line: 3, column: 3 } },
         location: `${pathToFileURL(path).href}#/nmae`
@@ -357,11 +357,11 @@ describe("lint", () => {
       await writeFile(path, `{\n  "$schema": "./person.schema.json",\n  "name": "a",\n  "name": "b",\n  "nmae": "c"\n}`);
       const jsonSchema = jsonSchemaConfig({ dialects: [v1Dialect], allowRetrieval: [pathToFileURL(join(directory, "/")).href] });
 
-      const results = await lint(jsonSchema, pathToFileURL(path).href, { plugins: [unknownProperty] });
+      const results = await lint(jsonSchema, pathToFileURL(path).href, { plugins: [unknownValue] });
 
       expect(results.map(({ source, ruleId, severity, place }) => [source, ruleId, severity, place && "start" in place ? place.start.line : undefined])).to.eql([
         ["json", "duplicate-property-name", "warn", 4],
-        ["json-schema-lint", "unknown-property", "warn", 5]
+        ["json-schema-lint", "unknown-value", "warn", 5]
       ]);
       expect(results[0].message).to.equal("'name' is a property of this object more than once");
     });

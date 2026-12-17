@@ -5,7 +5,7 @@ an instance are only known from its schema but aren't errors: a property
 the schema doesn't mention is valid in an open schema, but is often a
 typo. Linting an instance reports those.
 
-`lint`, `unknown-property`, `deprecated-value`, `invalid-content`, and
+`lint`, `unknown-value`, `deprecated-value`, `invalid-content`, and
 `invalid-format` are built. Each proposed rule's outcome is under
 [Rules](#rules).
 
@@ -121,10 +121,10 @@ and `lint` does the same.
 
 ## Rules
 
-### Unknown properties
+### Unknown values
 
-A property that no passing schema evaluated: what `unevaluatedProperties`
-would see at that object. With `unevaluatedProperties: false` (or
+`unknown-value`: a property or item that no passing schema evaluated:
+what `unevaluatedProperties` or `unevaluatedItems` would see there. With `unevaluatedProperties: false` (or
 `additionalProperties: false`) it's already an error, so this is for
 open schemas.
 
@@ -142,8 +142,16 @@ open schemas.
 - No "did you mean": `data.evaluated` only has names the instance uses,
   and finding the schema's names would mean recording which schemas
   applied to each node.
-- Items past what a schema evaluates (`unevaluatedItems`) could be the
-  same rule. Open: whether that's ever useful.
+- Items are reported like properties, by index, at the item: what
+  `prefixItems`, `items`, and `contains` (in any dialect) don't
+  evaluate. An array with no schema for its items, like
+  `{ "type": "array" }`, has every item reported, as an object with no
+  schema for its properties does. Only the value nothing evaluated is
+  reported, not what's in it, since no schema applies to anything
+  inside it.
+- One rule for properties and items, `unknown-value`. It was
+  `unknown-property`, for properties only. Rejected: a separate
+  `unknown-item`.
 
 #### Getting the marks
 

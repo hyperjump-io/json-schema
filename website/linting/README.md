@@ -35,7 +35,7 @@ validation can't tell you about it. Lint rules for instances can:
 ```
 
 ```text
-1:38-1:53 warning The schema doesn't describe 'nmae'  unknown-property  json-schema-lint
+1:38-1:53 warning The schema doesn't describe 'nmae'  unknown-value  json-schema-lint
 ```
 
 The same linter lints both. A document whose `$schema` is a dialect is a

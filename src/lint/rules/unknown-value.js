@@ -6,7 +6,7 @@ import { instanceLintRule } from "../lint-rule.js";
  */
 
 /** @type import("unified-lint-rule").Plugin<JsonDocumentNode, void> */
-const unknownProperty = instanceLintRule({ origin: "json-schema-lint:unknown-property", url: "https://hyperjump.io/json-schema/linting/rules/unknown-property/" }, (tree, file) => {
+const unknownValue = instanceLintRule({ origin: "json-schema-lint:unknown-value", url: "https://hyperjump.io/json-schema/linting/rules/unknown-value/" }, (tree, file) => {
   // A value that couldn't be parsed isn't `json`, and nothing evaluated it
   const root = tree.children[0];
   if (root?.type === "json") {
@@ -15,17 +15,21 @@ const unknownProperty = instanceLintRule({ origin: "json-schema-lint:unknown-pro
 });
 
 /**
- * Report a node's properties that nothing evaluated, and its descendants'
+ * Report a node's properties and items that nothing evaluated, and its
+ * descendants'
  *
  * @type (node: JsonNode, file: VFile, isRoot: boolean) => void
  */
 const check = (node, file, isRoot) => {
+  const evaluated = node.data?.evaluated;
   if (node.jsonType === "array") {
-    for (const item of node.children) {
+    node.children.forEach((item, index) => {
+      if (evaluated !== undefined && !evaluated.has(index)) {
+        file.message(`The schema doesn't describe item ${index}`, { ancestors: [item] });
+      }
       check(item, file, false);
-    }
+    });
   } else if (node.jsonType === "object") {
-    const evaluated = node.data?.evaluated;
     for (const property of node.children) {
       const [nameNode, valueNode] = property.children;
       // The root's `$schema` names the instance's schema, as editors use it
@@ -37,4 +41,4 @@ const check = (node, file, isRoot) => {
   }
 };
 
-export default unknownProperty;
+export default unknownValue;

@@ -54,7 +54,7 @@ options. It also has examples of what it reports and what it doesn't.
 | [`empty-catch-all-schema`](empty-catch-all-schema.md) | A keyword that applies an allow-everything schema to every property or item other keywords don't cover, like `additionalProperties: true` or `items: {}` |
 | [`unevaluated-without-effect`](unevaluated-without-effect.md) | `unevaluatedProperties` or `unevaluatedItems` when other keywords evaluate every property or item, like `additionalProperties: false`. It has no effect. |
 | [`unknown-keyword`](unknown-keyword.md) | A property of a schema that isn't a keyword in its dialect. It's usually a misspelling, and the message suggests a keyword when one is close. The `ignore` option lists names not to report. |
-| [`unknown-property`](unknown-property.md) | For instances: a property that no schema the instance passes describes, like a misspelling of one that it does. |
+| [`unknown-value`](unknown-value.md) | For instances: a property or item that no schema the instance passes describes, like a misspelling of a property that it does |
 | [`deprecated-value`](deprecated-value.md) | For instances: a value that a schema the instance passes says is `deprecated` |
 | [`invalid-content`](invalid-content.md) | For instances: a string that isn't in its `contentEncoding`, like base64, or isn't JSON when its `contentMediaType` says it is |
 | [`invalid-format`](invalid-format.md) | For instances: a value that isn't in its `format`, where `format` only annotates, like in 2020-12 |

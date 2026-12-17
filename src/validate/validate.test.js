@@ -11,7 +11,7 @@ import { SchemaRegistry } from "../registry/schema-registry.js";
 import { v1Dialect } from "../dialects/v1/index.js";
 import { jsonSchemaValidate } from "./validate.js";
 import { compile } from "../operations/compile.js";
-import unknownProperty from "../lint/rules/unknown-property.js";
+import unknownValue from "../lint/rules/unknown-value.js";
 
 /**
  * @import { JsonParseStatus } from "@hyperjump/browser"
@@ -87,7 +87,7 @@ describe("jsonSchemaValidate", () => {
     await unified()
       .use(rejsonParse)
       .use(jsonSchemaValidate, { compiled, evaluated: true })
-      .use(unknownProperty)
+      .use(unknownValue)
       .use(rejsonStringify)
       .process(file);
 
@@ -103,7 +103,7 @@ describe("jsonSchemaValidate", () => {
     await unified()
       .use(rejsonParse)
       .use(jsonSchemaValidate, { compiled })
-      .use(unknownProperty)
+      .use(unknownValue)
       .use(rejsonStringify)
       .process(file);
 

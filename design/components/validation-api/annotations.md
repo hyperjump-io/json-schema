@@ -31,8 +31,8 @@
 With the `evaluated` option, annotating attaches the property names or
 item indexes a passing schema evaluated (its marks, see
 [Evaluation model](../../specs/kernel/evaluation-model.md)) to each object
-and array, as `data.evaluated`. The instance lint rule for unknown
-properties reads it (see [Linting instances](../lint/instances.md)).
+and array, as `data.evaluated`. The instance lint rule `unknown-value`
+reads it (see [Linting instances](../lint/instances.md)).
 
 - It's the union over every passing application to the node: the entry,
   and each operation that applies something to a child. `applyTo` in
