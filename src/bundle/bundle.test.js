@@ -384,6 +384,44 @@ describe("bundle", () => {
       expect(bundled.$id).to.equal("https://example.com/bundle");
     });
 
+    test("gives a false root schema its requested identifier and dialect", async () => {
+      const id = "https://example.com/never";
+
+      const bundled = await bundle(allDialects(), false, {
+        dialectUri: draft202012DialectUri,
+        id
+      });
+
+      expect(bundled).toMatchObject({
+        $id: id,
+        $schema: draft202012DialectUri
+      });
+
+      const compiled = await compile(allDialects(), id, {
+        registry: new SchemaRegistry().with(bundled)
+      });
+      expect(validatorFor(compiled)(42)).to.equal(false);
+    });
+
+    test("gives a true root schema its requested identifier and dialect", async () => {
+      const id = "https://example.com/always";
+      const config = allDialects();
+      const bundled = await bundle(config, true, {
+        dialectUri: draft202012DialectUri,
+        id
+      });
+
+      expect(bundled).toMatchObject({
+        $id: id,
+        $schema: draft202012DialectUri
+      });
+
+      const compiled = await compile(config, id, {
+        registry: new SchemaRegistry().with(bundled)
+      });
+      expect(validatorFor(compiled)(42)).to.equal(true);
+    });
+
     test("keeps its own $id", async () => {
       const bundled = /** @type Record<string, Json> */ (await bundle(allDialects(), { $schema: v1DialectUri, $id: "https://example.com/own", type: "string" }, { registry, id: "https://example.com/bundle" }));
 
