@@ -1,6 +1,6 @@
 # JSON Schema
 
-A JSON Schema validator and linter for JavaScript. It works in Node.js and
+A JSON Schema validator and linter for TypeScript. It works in Node.js and
 browsers.
 
 - **Every dialect.** JSON Schema v1, 2020-12, 2019-09, draft-07, draft-06,
@@ -8,8 +8,8 @@ browsers.
   another dialect.
 - **Errors you can point to.** When you validate JSON text, every error
   comes with its line and column. That includes syntax errors.
-- **Schemas checked before they're used.** An invalid schema is reported
-  with every problem in it, not just the first.
+- **Fast.** See how it compares with other implementations in
+  [the Bowtie benchmarks](https://bowtie.report/#/benchmarks/draft2020-12).
 - **A linter.** Lint rules find schemas that work but probably don't mean
   what their author meant, like `then` without `if` or a misspelled
   `required` property.
@@ -19,8 +19,8 @@ browsers.
   annotations that apply to each part of a value.
 - **Extensible.** Add keywords, formats, dialects, output formats, and lint
   rules.
-- **Safe with untrusted schemas.** A schema can't make your application
-  retrieve whatever it references.
+- **Safe with untrusted schemas.** You choose where schemas
+  can come from.
 
 ```typescript
 import { jsonSchemaConfig, validator } from "@hyperjump/json-schema";
