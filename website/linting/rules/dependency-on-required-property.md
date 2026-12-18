@@ -2,10 +2,10 @@
 
 In `recommended`, as a warning.
 
-A dependency on a property that's already required. It applies to
-`dependentRequired`, `dependentSchemas`, and `dependencies` (draft-04
-through draft-07). A dependency applies when its property is present. A
-required property is always present, so the dependency always applies.
+A dependency on a property that's already required, in
+`dependentRequired`, `dependentSchemas`, or `dependencies` (draft-04
+through draft-07). A dependency applies when its property is present, and
+a required property is always present, so the dependency always applies.
 Its properties belong in `required`, or its schema belongs in `allOf`. It
 might also mean the property wasn't meant to be required.
 
@@ -13,10 +13,10 @@ The same goes for an `if` whose schema only requires properties that are
 already required. That `if` always passes.
 
 A property is required if every object that passes the schema's other
-keywords has it. That means `required` in an `allOf` or in a schema that a
-`$ref` applies counts too. A dependent property that's already required
-isn't reported here. `required-dependent-property` reports that. It has no
-options.
+keywords has it, so `required` in an `allOf` or in a schema that a `$ref`
+applies counts too. A dependent property that's already required isn't
+reported here, because `required-dependent-property` reports that. It has
+no options.
 
 ## Examples
 

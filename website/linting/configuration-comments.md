@@ -1,7 +1,7 @@
 # Configuration comments
 
-A configuration comment turns rules off or back on for part of a schema.
-Use it for an exception you've decided is fine. The rule keeps checking
+A configuration comment turns rules off, or back on, for part of a schema.
+Use one for an exception you've decided is fine. The rule keeps checking
 everywhere else.
 
 ```json
@@ -43,15 +43,15 @@ everywhere else.
 
 Here, the `then` at the root isn't reported, but the one in `foo` is.
 
-It works in every dialect, including draft-04 and draft-06, which don't
-have `$comment`. In those dialects, validation ignores `$comment` like any
-unknown keyword, so adding it is safe.
+Configuration comments work in every dialect, even draft-04 and draft-06,
+which don't have `$comment`. Validation in those dialects ignores
+`$comment` like any other unknown keyword, so adding one is safe.
 
-Problems that make a schema invalid can't be turned off.
+You can't turn off problems that make a schema invalid, though.
 
 ## Mistakes in comments
 
-A comment that names a rule that isn't configured is reported as
-`unknown-rule`. A misspelled directive, like `json-schema-lint-disabel`, is
-reported as `unknown-directive`. Both are warnings. That way a comment that
+If a comment names a rule that isn't configured, the linter reports it as
+`unknown-rule`. A misspelled directive, like `json-schema-lint-disabel`,
+is reported as `unknown-directive`. Both are warnings, so a comment that
 does nothing doesn't go unnoticed.

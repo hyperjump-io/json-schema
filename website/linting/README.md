@@ -1,10 +1,10 @@
 # Linting schemas
 
-A schema can be valid and still not mean what its author meant. `then`
-without `if` does nothing. A `required` property that's misspelled is never
-checked. A `minimum` above the `maximum` means nothing is valid. JSON Schema
-allows all of these, so validation can't tell you about them. Lint rules
-can.
+A schema can be valid and still not mean what its author meant. A `then`
+without an `if` does nothing. A misspelled `required` property is never
+checked. A `minimum` above the `maximum` means nothing is valid. JSON
+Schema allows all of these, so validation can't tell you about them, but
+lint rules can.
 
 ```json
 {
@@ -21,8 +21,8 @@ can.
 7:16-7:22 warning 'nmae' isn't defined by 'properties' or 'patternProperties', so it can have any value  required-property-not-defined  json-schema-lint
 ```
 
-Every rule has a page that explains what it reports, why it matters, and
-how to fix it. Each page has examples. Messages link to these pages.
+Every rule has a page, with examples, that explains what it reports, why
+it matters, and how to fix it. The messages link to these pages.
 
 ## Linting instances
 
@@ -38,16 +38,16 @@ validation can't tell you about it. Lint rules for instances can:
 1:38-1:53 warning The schema doesn't describe 'nmae'  unknown-value  json-schema-lint
 ```
 
-The same linter lints both. A document whose `$schema` is a dialect is a
-schema. One whose `$schema` names another schema is an instance of it, as
-editors use `$schema`. Schema rules and instance rules are in the same
-list, and each only lints its own kind of document, so one configuration
-covers both.
+The same linter lints both, and it reads `$schema` the way editors do to
+tell them apart. A document whose `$schema` is a dialect is a schema, and
+one whose `$schema` names another schema is an instance of that schema.
+Schema rules and instance rules share one list, and each rule only lints
+its own kind of document, so one configuration covers both.
 
 ## Running the linter
 
-- **From code** with [`lint`](from-code.md). It returns the problems as
-  data. Use it in a tool of your own or to lint schemas your users give
+- **From code** with [`lint`](from-code.md), which returns the problems
+  as data. Use it in a tool of your own or to lint schemas your users give
   you.
 - **In a [unified](https://unifiedjs.com/) pipeline** with
   [`jsonSchemaResolve`](../unified/linting-in-a-pipeline.md) and the rules
@@ -57,12 +57,12 @@ Both use the same rules and the same configuration.
 
 ## Errors and warnings
 
-Most rules in the recommended preset are warnings. A few are errors. Those
+Most rules in the recommended preset are warnings. The few that are errors
 find schemas that can't be compiled or that the spec doesn't allow, like a
 `$ref` that doesn't find a schema.
 
-Problems that make a schema invalid, like a `minLength` of `-1`, aren't lint
-rules. They're always errors and can't be turned off.
+Problems that make a schema invalid, like a `minLength` of `-1`, aren't
+lint rules at all. They're always errors, and you can't turn them off.
 
 ## In this section
 

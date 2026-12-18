@@ -1,7 +1,8 @@
 # Custom formats
 
-A format is a plain object with a URI. Give it a name in a dialect with
-`extendDialect`. Then give the dialect it returns to `jsonSchemaConfig`.
+A format is a plain object with a URI. To use it, give it a name in a
+dialect with `extendDialect`, then give the dialect that returns to
+`jsonSchemaConfig`.
 
 ```typescript
 import { extendDialect, jsonSchemaConfig } from "@hyperjump/json-schema";
@@ -37,7 +38,7 @@ readonly: a `ReadonlyJson`. `types` doesn't narrow the type, so check the
 type before using the value.
 
 There's no `integer` type for formats, because formats apply to the types
-in JSON's data model. A format for integers applies to numbers. Its
+in JSON's data model. So a format for integers applies to numbers, and its
 `validate` checks that they're integers.
 
 As with the built-in formats, the dialect and the `validateFormats` option

@@ -2,11 +2,10 @@
 
 In `recommended`, as a warning.
 
-A property that's already required but that a dependency also requires.
-The dependency can be in `dependentRequired`, or in `dependencies` in
-draft-04 through draft-07. For example, `b` in `"required": ["b"]` and
-`"dependentRequired": { "a": ["b"] }`. `b` is always required, so the
-dependency doesn't add anything for it.
+A property that's already required but that a dependency also requires, in
+`dependentRequired` or, in draft-04 through draft-07, `dependencies`. With
+`"required": ["b"]` and `"dependentRequired": { "a": ["b"] }`, for example,
+`b` is always required, so the dependency doesn't add anything for it.
 
 A property is required if every object that passes the schema's other
 keywords has it. That means `required` in an `allOf` or in a schema that a

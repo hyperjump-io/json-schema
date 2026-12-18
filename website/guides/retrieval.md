@@ -1,14 +1,14 @@
 # Controlling retrieval
 
 Schemas reference other schemas by URL, and your application retrieves
-what they reference. You might validate against schemas you don't control,
-such as ones uploaded by users. Then a schema could reference
+whatever they reference. If you validate against schemas you don't
+control, such as ones your users upload, one of them could reference
 `http://169.254.169.254/` or `file:///etc/passwd` and make your application
-retrieve them.
+retrieve it.
 
-That's why nothing is retrieved unless the `allowRetrieval` config allows
-it. Schemas in [registries](loading-schemas.md#registries) are never
-checked, because you put them there.
+So nothing is retrieved unless the `allowRetrieval` config allows it.
+Schemas in [registries](loading-schemas.md#registries) are never checked,
+because you put them there yourself.
 
 ## `allowRetrieval`
 
@@ -19,9 +19,9 @@ It's a list of URLs:
 - A relative URL is resolved against the working directory in Node.js and
   against the page in a browser.
 
-The default allows what's local to your application. In Node.js it's
-`["./"]`, which allows files in the working directory. In a browser it's
-`["/"]`, which allows the page's origin. Nothing else is allowed.
+By default, only what's local to your application is allowed. In Node.js
+that's `["./"]`, the files in the working directory, and in a browser it's
+`["/"]`, the page's origin.
 
 ```typescript
 const config = jsonSchemaConfig({
@@ -31,7 +31,7 @@ const config = jsonSchemaConfig({
 ```
 
 When you set your own list, include `"./"` if you still want to allow local
-files. `[]` allows nothing, so only registries are used.
+files. `[]` allows nothing, which leaves only registries.
 
 Retrieving anything else throws a `TypeError`, the way `fetch` does for a
 request that's blocked. Its `cause.code` is `"ERR_RETRIEVAL_NOT_ALLOWED"`,
@@ -60,9 +60,9 @@ absolute URLs.
 
 ## Different rules for different requests
 
-A call can have its own list, and a session can have a config with its
-own. It replaces the config's list instead of adding to it, so a call or a
-session can allow less.
+A call can have its own list, and so can a session, through the config
+you make it with. Either one replaces the config's list instead of adding
+to it, so a call or a session can allow less than the config does.
 
 ```typescript
 const isPerson = await validator(config, uri, {
@@ -78,8 +78,8 @@ each tenant might have its own directory of schemas.
 ## Sending credentials
 
 To send headers such as `Authorization` with requests, use the `headers`
-config. Any schema can name any URL, so headers are given by URL and only the
-URLs you list get them:
+config. Because any schema can name any URL, you give headers by URL, and
+only the URLs you list get them:
 
 ```typescript
 const config = jsonSchemaConfig({
@@ -91,20 +91,21 @@ const config = jsonSchemaConfig({
 });
 ```
 
-A URL that ends with `/` gets its headers for everything under it, the same as
-in `allowRetrieval`. A URL's headers can be a function instead, which can be
-async, so you can refresh a token.
+As in `allowRetrieval`, a URL that ends with `/` gets its headers for
+everything under it. A URL's headers can also be a function, even an async
+one, so you can refresh a token.
 
 ## Retrieving less
 
 Each call starts a session, and by default each session retrieves through
-a stack of its own. A remote schema is retrieved again each time it's
-compiled. That matters for a schema on a server that you compile more than
-once, like in a service that compiles for each request. Files are read
-each time anyway, and a schema in a registry isn't retrieved.
+a stack of its own, which means a remote schema is retrieved again each
+time it's compiled. That matters when you compile a schema from a server
+more than once, as a service that compiles for each request does. It
+doesn't matter for files, which are read each time anyway, or for a schema
+in a registry, which isn't retrieved at all.
 
-For calls to share an HTTP cache, give the config one with the `httpCache`
-option, and make the config once. Its value is where the cache keeps
+To have calls share an HTTP cache, make the config once and give it a
+cache with the `httpCache` option. Its value is where the cache keeps
 responses:
 
 ```typescript
@@ -117,10 +118,10 @@ const config = jsonSchemaConfig({
 });
 ```
 
-Every call and session made with this config uses the same cache, which
-keeps a response as long as its caching headers say it's fresh. The
-results are the same without it. If the config has a `stack`, the cache
-goes on top of it.
+Every call and session made with this config then uses the same cache,
+which keeps a response for as long as its caching headers say it's fresh.
+The cache doesn't change any results. If the config has a `stack`, the
+cache goes on top of it.
 
 The store can be any of these:
 
@@ -135,11 +136,11 @@ The store can be any of these:
 For the cache's other options, like a shared cache, put browser's
 `httpCache` on the config's `stack` yourself.
 
-It's for Node.js. In a browser you don't need it, because the browser
-caches responses already, and setting it throws.
+`httpCache` is for Node.js. A browser already caches responses, so you
+don't need it there, and setting it in a browser throws.
 
-Retrieval comes from `@hyperjump/browser`. These work the same way here,
-and its docs cover them:
+Retrieval comes from `@hyperjump/browser`, so these work the same way here
+as they do there, and its docs cover them:
 
 - [HTTP caching](https://github.com/hyperjump-io/browser/blob/main/website/http-caching.md)
 - [Headers](https://github.com/hyperjump-io/browser/blob/main/website/hyperjump-sessions.md#headers)

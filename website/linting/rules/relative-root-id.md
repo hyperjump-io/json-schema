@@ -4,11 +4,11 @@ In `recommended`, as a warning.
 
 A relative `$id` on the root schema of a document, like `/user` or
 `user.schema.json`. In draft-04 the keyword is `id`. A relative `$id` is
-resolved against the URI the schema was retrieved from. So the same schema
+resolved against the URI the schema was retrieved from, so the same schema
 gets a different identifier in each place it's served or saved. References
 to it by that identifier break when it moves, and bundling can't keep it.
 From draft-06 through v1, the spec says the root SHOULD have an absolute
-`$id`. draft-04 doesn't say, but the same problems apply.
+`$id`. Draft-04 doesn't say, but the same problems apply.
 
 These aren't reported:
 
@@ -18,9 +18,9 @@ These aren't reported:
 - A relative `$id` on an embedded resource. It's resolved against the
   resource it's in.
 
-The resolver reports an `$id` that isn't a valid URI reference. In a file,
-a relative root `$id` resolves to a `file:` URI. The resolver reports that
-too, because a schema can't be identified by a file. It has no options.
+The resolver reports an `$id` that isn't a valid URI reference. It also
+reports a relative root `$id` in a file, which resolves to a `file:` URI,
+because a schema can't be identified by a file. It has no options.
 
 ## Examples
 

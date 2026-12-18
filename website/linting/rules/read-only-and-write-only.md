@@ -8,8 +8,8 @@ value can't be used at all. One of them is probably a mistake. The JSON
 Schema specs allow it, so this is a lint rule rather than an error.
 
 It only looks at one schema at a time. The annotations also combine across
-schemas that apply to the same value, such as two in an `allOf`. But which
-ones apply depends on the instance. It has no options.
+schemas that apply to the same value, such as two in an `allOf`, but which
+schemas apply depends on the instance. It has no options.
 
 ## Examples
 

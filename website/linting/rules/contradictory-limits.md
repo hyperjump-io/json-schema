@@ -2,9 +2,9 @@
 
 In `recommended`, as a warning.
 
-A lower limit above its upper limit. No value of the type they limit is
-valid. Values of other types still are, so the schema doesn't reject
-everything, but it's rarely what's meant.
+A lower limit above its upper limit, so no value of the type they limit
+is valid. Values of other types still are, which means the schema doesn't
+reject everything, but it's rarely what's meant.
 
 It checks these limits:
 
@@ -16,27 +16,26 @@ It checks these limits:
 - **Strings, arrays, and objects.** `minLength` and `maxLength`,
   `minItems` and `maxItems`, and `minProperties` and `maxProperties`.
 - **More required properties than `maxProperties` allows.** It counts the
-  distinct properties that are required. That includes properties from
-  `required` and from any other keyword that requires properties, like
-  v1's `requireAllExcept`. It adds what `dependentRequired` and
-  `dependencies` require for those properties. It also adds what schemas
-  that have to pass require, such as `allOf`, `$ref`, and dependent
-  schemas. There's a message on `maxProperties`. There's also one on each
-  keyword in the schema that requires some of the properties, and it names
-  the others.
+  distinct properties that are required, from `required` and from any
+  other keyword that requires properties, like v1's `requireAllExcept`. To
+  those it adds what `dependentRequired` and `dependencies` require for
+  them, and what schemas that have to pass require, such as `allOf`,
+  `$ref`, and dependent schemas. There's a message on `maxProperties`, and
+  one on each keyword in the schema that requires some of the properties,
+  naming the others.
 - **`minContains` and `maxContains`** when there's a `contains`. Without
   `contains` they have no effect, which
   `min-max-contains-without-contains` reports.
 
 The limits come from the schema and from the schemas that have to pass
-with it, like the ones in `allOf` and the one `$ref` refers to. The
-message names a limit from one of those by the keyword that applies it,
-like `'maximum' in '$ref'`. Limits in `anyOf`, `oneOf`, `not`, and
-`if`/`then`/`else` don't count, because those schemas don't always have
-to pass. It compares `maxProperties` only with what its own schema and
-the schemas that schema applies require. It doesn't compare limits in
-different subschemas, like two schemas in `properties`. It has no
-options.
+with it, like the ones in `allOf` and the one `$ref` refers to. When a
+limit comes from one of those, the message names it by the keyword that
+applies it, like `'maximum' in '$ref'`. Limits in `anyOf`, `oneOf`, `not`,
+and `if`/`then`/`else` don't count, because those schemas don't always
+have to pass. The rule compares `maxProperties` only with what its own
+schema and the schemas that schema applies require. It doesn't compare
+limits in different subschemas, like two schemas in `properties`. It has
+no options.
 
 ## Examples
 

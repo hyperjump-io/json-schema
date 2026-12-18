@@ -2,15 +2,15 @@
 
 In `recommended`, as a warning.
 
-A keyword that only applies to one type of value when nothing says what
-type the value is. For example, `properties` only applies to objects and
-`minimum` only applies to numbers. Formats can be the same, like `date`,
-which only applies to strings. The keyword ignores values of other types,
-so they're valid. `{ "properties": { … } }` accepts `"hello"` and `42`.
-That's rarely what's meant.
+A keyword that only applies to one type of value, like `properties` to
+objects or `minimum` to numbers, when nothing says what type the value is.
+Formats can work the same way: `date` only applies to strings. The keyword
+ignores values of other types, so they're valid, which means
+`{ "properties": { … } }` accepts `"hello"` and `42`. That's rarely
+what's meant.
 
-`type`, `const`, or `enum` says what type the value is. It counts where it
-has to pass whenever the keyword applies:
+A `type`, `const`, or `enum` says what type the value is, and it counts
+anywhere it has to pass whenever the keyword applies:
 
 - Next to the keyword
 - In a schema the keyword's schema applies, like one in its `allOf`, or
@@ -36,10 +36,10 @@ These aren't reported:
 - A keyword in a `not`, where other types are already rejected
 - A group with a `propertyNames` schema, which only applies to strings
 
-A format's types come from its definition's `types`. A custom format that
-doesn't list them isn't reported, and neither is a format the dialect
-doesn't support. A `type` that doesn't allow the keyword's type is
-reported by `keyword-for-disallowed-type`. It has no options.
+A format's types come from its definition's `types`, so a custom format
+that doesn't list them isn't reported, and neither is a format the dialect
+doesn't support. A `type` that doesn't allow the keyword's type is reported
+by `keyword-for-disallowed-type`. It has no options.
 
 ## Examples
 

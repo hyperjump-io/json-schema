@@ -8,11 +8,12 @@ document's root, or a schema with an `$id`. In draft-04 through draft-07,
 it's only allowed at the document's root. The specs say it must not appear
 anywhere else.
 
-Where a schema resource doesn't start, this implementation ignores it and
-reads the schema in its parent's dialect. It does use one at the root of
-an embedded resource in draft-04 through draft-07, and one next to `$ref`,
-where it decides what `$ref` means. Other implementations might not do
-either, so it's an error in the recommended preset. It has no options.
+Where a schema resource doesn't start, this implementation ignores
+`$schema` and reads the schema in its parent's dialect. It does use one at
+the root of an embedded resource in draft-04 through draft-07, though, and
+one next to `$ref`, where it decides what `$ref` means. Other
+implementations might not do either, so it's an error in the recommended
+preset. It has no options.
 
 ## Examples
 

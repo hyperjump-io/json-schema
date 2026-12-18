@@ -9,9 +9,9 @@ does. The schema's other keywords stay as they are, so replacing the
 limits doesn't change what's valid.
 
 Without `type`, or when `type` allows other types, values of those types
-are valid too. `const` wouldn't allow them, so it isn't reported. With an
-exclusive limit nothing is valid, which `contradictory-limits` reports. It
-has no options.
+are valid too. Since `const` wouldn't allow them, it isn't reported. With
+an exclusive limit nothing is valid, which `contradictory-limits` reports.
+It has no options.
 
 ## Examples
 

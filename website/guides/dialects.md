@@ -1,15 +1,16 @@
 # Dialects
 
 A dialect is a version of JSON Schema, like draft-07 or 2020-12. It decides
-which keywords there are and what they mean. A schema says which dialect
+which keywords there are and what they mean. A schema names the dialect
 it's written in with `$schema`.
 
 ## Choosing dialects
 
-The JSON Schema media types only have the dialects in the `dialects`
-option of `jsonSchemaConfig`, so only the ones you use are loaded. Import each one from its module. Each dialect brings its own
-keywords and formats. You can't change the dialects after the media types
-are made.
+The JSON Schema media types have only the dialects you list in the
+`dialects` option of `jsonSchemaConfig`, so only the ones you use are
+loaded. You import each one from its own module. Each dialect brings its
+own keywords and formats. Once the media types are made, you can't change
+their dialects.
 
 ```typescript
 import { jsonSchemaConfig } from "@hyperjump/json-schema";
@@ -30,10 +31,10 @@ const config = jsonSchemaConfig({
 | draft-06 | `@hyperjump/json-schema/draft-06` | `draft06Dialect` | `http://json-schema.org/draft-06/schema#` |
 | draft-04 | `@hyperjump/json-schema/draft-04` | `draft04Dialect` | `http://json-schema.org/draft-04/schema#` |
 
-Each module also exports its dialect URI for code that needs it. Examples
-are `v1DialectUri` and `draft202012DialectUri`.
+Each module also exports its dialect URI for code that needs it, such as
+`v1DialectUri` or `draft202012DialectUri`.
 
-Dialects don't depend on each other. Schemas in different dialects can
+Dialects don't depend on each other, but schemas in different dialects can
 still reference each other. A draft-07 schema can `$ref` a 2020-12 schema,
 and each one is evaluated by the rules of its own dialect.
 
@@ -63,18 +64,20 @@ const config = jsonSchemaConfig({
 ```
 
 A key that ends with `/` is for everything under it, and any other key is
-only for itself. When more than one matches, the longest wins. A relative
-key is resolved against the working directory in Node.js, and the page in
-a browser. A JSON file a key matches, and that doesn't have `$schema`, is a
-schema in that dialect, so a reference to `./schemas/pet.json` finds a
-schema. A JSON file whose `$schema` isn't a dialect is still JSON, because
-that `$schema` is an instance's schema. Keep data files out of the folders
-your keys name, or name schema files one at a time.
+only for itself. When more than one key matches, the longest wins.
+Relative keys are resolved against the working directory in Node.js and
+against the page in a browser.
 
-A default makes your schemas depend on your configuration. Other tools
-won't know how to read them. Prefer giving every schema `$schema`. The
-[`implicit-dialect`](../linting/rules/implicit-dialect.md) lint rule reports
-schemas that don't.
+Any JSON file a key matches that doesn't have `$schema` is a schema in that
+dialect, so a reference to `./schemas/pet.json` finds a schema. A JSON file
+whose `$schema` isn't a dialect is still JSON, because that `$schema` names
+an instance's schema. So keep data files out of the folders your keys name,
+or name schema files one at a time.
+
+A default makes your schemas depend on your configuration, so other tools
+won't know how to read them. It's better to give every schema `$schema`.
+The [`implicit-dialect`](../linting/rules/implicit-dialect.md) lint rule
+reports schemas that don't.
 
 ## Unknown keywords
 
@@ -87,7 +90,7 @@ What a property that isn't a keyword means depends on the dialect:
 | draft-04 to draft-07 | Ignored |
 
 In every dialect, the [`unknown-keyword`](../linting/rules/unknown-keyword.md)
-lint rule reports them. It suggests a fix when one looks like a
+lint rule reports them, and it suggests a fix when one looks like a
 misspelling.
 
 ## Patterns
@@ -111,15 +114,15 @@ In every dialect, the `regex` format needs a pattern that's valid with the
 ## Custom meta-schemas
 
 In 2019-09 and 2020-12, a meta-schema can define its own dialect with
-`$vocabulary`. `$vocabulary` chooses which vocabularies of keywords the
-dialect uses. A schema whose `$schema` is that meta-schema's URI uses that
+`$vocabulary`, which chooses the vocabularies of keywords the dialect uses.
+Any schema whose `$schema` is that meta-schema's URI then uses that
 dialect.
 
 This kind of dialect doesn't go in `dialects`. It's built the first time a
 schema uses it, so the meta-schema only needs to be somewhere it can be
 found, like a registry. The meta-schema's own dialect, like 2020-12, does
-need to be in `dialects`. That dialect brings the vocabularies 2020-12
-defines.
+need to be in `dialects`, because that's where the vocabularies 2020-12
+defines come from.
 
 To use your own vocabulary in a meta-schema, add it to the `vocabularies`
 option by its URI. Its keywords are definitions, just like a dialect's. See

@@ -3,12 +3,12 @@
 In `recommended`, as an error.
 
 `exclusiveMaximum` without `maximum`, or `exclusiveMinimum` without
-`minimum`, in draft-04. There, they're booleans that make
-the limit next to them exclusive. Without that limit, they have no effect,
-and the limit might be missing by mistake.
+`minimum`, in draft-04. There, they're booleans that make the limit next
+to them exclusive, so without that limit they have no effect, and the
+limit might be missing by mistake.
 
-Draft-04 says the limit must be there. This implementation accepts it
-anyway, but other implementations might not, so it's an error in the
+Draft-04 says the limit must be there, but this implementation accepts it
+anyway. Other implementations might not, so it's an error in the
 recommended preset. It has no options.
 
 ## Examples

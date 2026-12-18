@@ -19,8 +19,8 @@ These aren't reported:
 - A property next to `$ref` in draft-04 through draft-07.
   `ignored-ref-siblings` reports those.
 
-It has one option. `ignore` lists names of unknown keywords not to report,
-like `"x-internal"`.
+It has one option, `ignore`, which lists names of unknown keywords not to
+report, like `"x-internal"`.
 
 ## Examples
 

@@ -3,7 +3,7 @@
 In `recommended`, as a warning.
 
 A schema in `oneOf` that's the same as one before it. A value that matches
-it matches both. Then it fails `oneOf`, which needs exactly one schema to
+it matches both, so it fails `oneOf`, which needs exactly one schema to
 match. That's rarely what's meant.
 
 Schemas are the same if they mean the same thing, even if they're written

@@ -2,8 +2,8 @@
 
 In `recommended`, as a warning.
 
-A schema in `allOf` or `anyOf` that another schema in it makes redundant.
-The keyword says the same thing without it.
+A schema in `allOf` or `anyOf` that another schema in it makes redundant,
+so the keyword says the same thing without it.
 
 - In `anyOf`, it's a schema that allows nothing another one doesn't.
   Any value it allows already passes because of the other one.

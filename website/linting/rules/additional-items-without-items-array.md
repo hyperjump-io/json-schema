@@ -4,11 +4,11 @@ In `recommended`, as a warning.
 
 `additionalItems` without a sibling `items` that's an array of schemas.
 `additionalItems` only applies to the items after the ones that array
-covers. Without the array, `additionalItems` is ignored. A single schema in
-`items` already applies to every item.
+covers, so without the array, it's ignored. A single schema in `items`
+already applies to every item.
 
-It's for draft-04 through 2019-09, which have `additionalItems`. It has no
-options.
+The rule is for draft-04 through 2019-09, which have `additionalItems`. It
+has no options.
 
 ## Examples
 

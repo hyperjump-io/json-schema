@@ -19,16 +19,16 @@ const result = checkPerson({ age: -1 });
 The result's type depends on the format. `result.errors` is only there when
 you ask for errors.
 
-A format you don't import isn't in your bundle. Code that only uses `FLAG`
-doesn't load the code for finding errors.
+A format you don't import isn't in your bundle, so code that only uses
+`FLAG` doesn't load the code for finding errors.
 
-Asking for errors doesn't slow down valid values. A value is checked the
-fast way first. Its errors are only worked out if it's invalid.
+Asking for errors doesn't slow down valid values. Every value is checked
+the fast way first, and its errors are worked out only if it's invalid.
 
 ## The examples
 
 The examples on this page validate `{ "age": -1 }` against this schema.
-The value has two problems. `age` is below the `minimum`, and `name` is
+The value has two problems: `age` is below the `minimum`, and `name` is
 missing.
 
 ```json
@@ -71,10 +71,10 @@ const result = await validate(config, "https://example.com/person", { age: -1 },
 }
 ```
 
-Some keywords fail only because their subschemas failed. For example,
-`properties` fails because `/age` failed `minimum`. Those keywords don't
-get an error of their own, because the subschema errors already explain
-them.
+Some keywords fail only because their subschemas failed, the way
+`properties` fails here because `/age` failed `minimum`. Those keywords
+don't get an error of their own, since the subschema errors already
+explain them.
 
 ## DETAILED
 
@@ -110,22 +110,22 @@ const result = await validate(config, "https://example.com/person", { age: -1 },
 
 ## What's in an error
 
-An error is an `OutputError`. It's either a `ValidationError` from a keyword
-that failed, or a `JsonSyntaxError` when validating
-[JSON text](validating.md#json-text). Check `source` to tell them apart. A
-validation error is plain data:
+An error is an `OutputError`: either a `ValidationError` from a keyword
+that failed, or a `JsonSyntaxError` when you validate
+[JSON text](validating.md#json-text). You can tell them apart by their
+`source`. A validation error is plain data:
 
 | Property | What it is |
 | --- | --- |
 | `source` | `"json-schema"` |
 | `ruleId` | The URI of the definition of the keyword that failed, like `https://json-schema.org/keyword/minimum`. Dialects where a keyword works the same way share its definition. One whose meaning changed has its own, like draft-04's `https://json-schema.org/keyword/draft-04/minimum`. |
-| `absoluteKeywordLocation` | Where the keyword is. It's the schema's URI with a JSON Pointer to the keyword. For a schema in a file, it's relative to the working directory, like `schemas/person.schema.json#/properties/age`. That way it doesn't reveal where your files are. |
+| `absoluteKeywordLocation` | Where the keyword is: the schema's URI with a JSON Pointer to the keyword. For a schema in a file, it's relative to the working directory, like `schemas/person.schema.json#/properties/age`, so it doesn't reveal where your files are. |
 | `instanceLocation` | A JSON Pointer to the value that failed. `""` is the whole value. |
 | `place` | The line and column of the value in the JSON text. Only present when validating text. |
 | `errors` | The errors that made this keyword fail. Only in `DETAILED`. |
 
 A syntax error has a `source` of `"json"`, a `ruleId` like
-`"trailing-comma"`, and a `place`. It doesn't have locations.
+`"trailing-comma"`, and a `place`, but no locations.
 
 ```typescript
 for (const error of result.errors) {
@@ -140,8 +140,8 @@ for (const error of result.errors) {
 Errors don't come with messages. A good message depends on who's reading
 it, so that's left to you or to another output format.
 
-`outputErrorMessage` turns an error into a generic message. That's fine for
-logs and for developers:
+`outputErrorMessage` turns an error into a generic message, which is fine
+for logs and for developers:
 
 ```typescript
 import { outputErrorMessage } from "@hyperjump/json-schema";
@@ -156,15 +156,14 @@ for (const error of result.errors) {
 The instance fails the constraint at 'https://example.com/person#/required'
 ```
 
-To write your own messages, switch on the keyword's name, the last segment
-of `absoluteKeywordLocation`, and use `instanceLocation`. Switch on `ruleId`
-instead to tell apart keywords that mean different things in different
-dialects.
-To get the keyword's value, look it up at `absoluteKeywordLocation` in your
-schema.
+To write your own messages, switch on the keyword's name, which is the
+last segment of `absoluteKeywordLocation`, and use `instanceLocation`. If
+you need to tell apart keywords that mean different things in different
+dialects, switch on `ruleId` instead. To get the keyword's value, look it
+up at `absoluteKeywordLocation` in your schema.
 
 To report errors with their line and column, such as in an editor or on the
-command line, use `toVFileMessage`. It turns an error into a
+command line, use `toVFileMessage`, which turns an error into a
 [`VFileMessage`](https://github.com/vfile/vfile-message). See
 [Reporting errors](../unified/reporting-errors.md).
 

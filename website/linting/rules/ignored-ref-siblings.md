@@ -3,8 +3,8 @@
 In `recommended`, as a warning.
 
 A property next to `$ref` in draft-04 through draft-07. In those drafts,
-`$ref` replaces the whole schema, so every other property is ignored. That
-includes keywords, annotations like `description`, identifiers, and
+`$ref` replaces the whole schema, so every other property is ignored,
+including keywords, annotations like `description`, identifiers, and
 `definitions`. 2019-09 and later evaluate `$ref` alongside its siblings.
 
 The schemas in `definitions` next to `$ref` can't be found, so a reference

@@ -1,14 +1,14 @@
 # Evaluation plugins
 
 An evaluation plugin observes an evaluation. It sees every schema and
-keyword that's evaluated, whether each one passed, and every annotation.
-Plugins can't change the result. The output formats are plugins. Tools like
+keyword that's evaluated, whether each one passed, and every annotation,
+but it can't change the result. The output formats are plugins. Tools like
 language servers use plugins to see what applied to each part of a
 document.
 
-Pass plugins to `validate`, `validator`, `annotate`, or `annotator`. A
-validator's plugins are chosen when it's made. Each value it validates is
-evaluated with the same plugin objects.
+You pass plugins to `validate`, `validator`, `annotate`, or `annotator`.
+A validator's plugins are chosen when you make it, so every value it
+validates is evaluated with the same plugin objects.
 
 ```typescript
 const keywords = new Set<string>();
@@ -32,29 +32,29 @@ await validate(config, uri, instance, {
 | `annotation(keyword, at, value, state)` | When a keyword annotates the value |
 
 `at` says where in the instance the evaluation is. It has the
-`instanceLocation`. When validating JSON text or annotating, it also has the
-`node`. `keyword` has the keyword's `keywordUri`, its
+`instanceLocation`, and when you're validating JSON text or annotating, it
+has the `node` as well. `keyword` has the keyword's `keywordUri`, its
 `absoluteKeywordLocation`, and what it lowered to.
 
 When a keyword fails, `explained` says whether that's only because the
-schemas it applied failed, and their errors say why. The `BASIC` output
-doesn't report an error of its own for such a keyword. It can be different
-each time a keyword is evaluated. A `oneOf` whose alternatives each have a
-different `const` for a property is evaluated with only the alternative
-for the value's property. If that alternative fails, its errors explain
-the failure. If no alternative has the property's value, the `oneOf`
-reports an error of its own.
+schemas it applied failed, in which case their errors say why. The `BASIC`
+output doesn't report an error of its own for such a keyword. The answer
+can differ each time a keyword is evaluated. Take a `oneOf` whose
+alternatives each have a different `const` for a property: it's evaluated
+with only the alternative for the value's property. If that alternative
+fails, its errors explain the failure, but if no alternative has the
+property's value, the `oneOf` reports an error of its own.
 
 Plugins don't share a context object. Instead, each `before` hook returns
-the plugin's state for that schema or keyword. That state is passed to the
-matching `after` hook and to the hooks of everything evaluated inside it.
-That's enough to build nested results, like the `DETAILED` output.
+the plugin's state for that schema or keyword, and that state is passed to
+the matching `after` hook and to the hooks of everything evaluated inside
+it. That's enough to build nested results, like the `DETAILED` output.
 
-A plugin is an `EvaluationPlugin<S, K>`. `S` is the type of the state
-`beforeSchema` returns, and `K` is the type of the state `beforeKeyword`
-returns. A plugin written inline in the `plugins` option gets its hooks'
-parameter types from the option. Declare a plugin written elsewhere with
-`satisfies`:
+A plugin is an `EvaluationPlugin<S, K>`, where `S` is the type of the
+state `beforeSchema` returns and `K` is the type of the state
+`beforeKeyword` returns. A plugin you write inline in the `plugins` option
+gets its hooks' parameter types from the option. Declare one written
+elsewhere with `satisfies`:
 
 ```typescript
 import type { EvaluationPlugin } from "@hyperjump/json-schema";
@@ -68,8 +68,8 @@ const depth = {
 ## Every annotation
 
 `annotation` is called for every annotation, even ones from schemas that
-fail. Those aren't kept in the result. A language server can use this hook
-to show a `description` in a document that has errors.
+fail, though those aren't kept in the result. A language server can use
+this hook to show a `description` in a document that has errors.
 
 ```typescript
 import type { Json } from "@hyperjump/browser";
@@ -89,14 +89,14 @@ await validate(config, uri, json, {
 ```
 
 If you need to tell which annotations come from passing schemas, use
-`afterKeyword` and `afterSchema`. They say what passed.
+`afterKeyword` and `afterSchema`, which say what passed.
 
 ## Performance
 
 With any plugin, the value is evaluated completely in one pass. Nothing
 stops early, so it's slower than validating without plugins.
 
-What plugins see can depend on optimizations, but it's never wrong. A
-schema that always passes, like `{}`, might not be evaluated as a separate
-schema. A keyword that only annotates is skipped for plugins that don't
-have an `annotation` hook.
+What plugins see can depend on optimizations, but it's never wrong. For
+example, a schema that always passes, like `{}`, might not be evaluated as
+a separate schema. A keyword that only annotates is skipped for plugins
+that don't have an `annotation` hook.

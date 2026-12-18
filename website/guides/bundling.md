@@ -1,8 +1,8 @@
 # Bundling
 
 `bundle` combines a schema and every schema it references into one
-document. Use it to publish a schema that works without its files. You can
-also use it for a tool that can't follow references between documents.
+document. Use it to publish a schema that works without its files, or to
+give a schema to a tool that can't follow references between documents.
 
 ```typescript
 import { pathToFileURL } from "node:url";
@@ -14,11 +14,11 @@ const bundled = await bundle(config, uri, {
 });
 ```
 
-Each referenced document is embedded in the main schema's `$defs` under its
-identifier. In draft-04 to draft-07 it's `definitions`. The references
-themselves aren't changed. They find the embedded schema by its `$id`, the
-way the 2020-12 spec describes bundling. The bundle validates exactly like
-the schemas it was made from.
+Each referenced document is embedded under its identifier in the main
+schema's `$defs`, or its `definitions` in draft-04 to draft-07. The
+references themselves don't change. They find the embedded schema by its
+`$id`, the way the 2020-12 spec describes bundling. The bundle validates
+exactly like the schemas it was made from.
 
 For these two files:
 
@@ -68,14 +68,15 @@ the bundle is:
 ```
 
 A schema in a bundle can't be identified by its file, so a bundle of files
-needs an identifier. The `id` option gives the main schema one. Each other
-file gets an identifier from its path relative to the main schema, resolved
-against `id`. That's why `./address.schema.json` still finds it. Use the URL
-where the schemas will be published.
+needs an identifier, and the `id` option gives the main schema one. Every
+other file gets an identifier from its path relative to the main schema,
+resolved against `id`, which is why `./address.schema.json` still finds
+it. Use the URL where you'll publish the schemas.
 
 A file with its own `$id` keeps it, and so does a schema with a URL. A file
-that doesn't reference anything doesn't need `id`. A schema given as a value
-without an `$id` gets `id` too, and has no identifier without it.
+that doesn't reference anything doesn't need `id`. When you give a schema
+as a value and it has no `$id`, it gets `id` too. Without `id`, it has no
+identifier.
 
 What's bundled:
 
@@ -100,12 +101,12 @@ await bundle(config, uri, {
 | Option | What it does |
 | --- | --- |
 | `id` | The main schema's identifier for a bundle of files. Each file is identified relative to it. It has to be an absolute URL that isn't a `file:` URL. |
-| `externalSchemas` | Schemas that will be available where the bundle is used. They aren't embedded. Neither is anything that only they reference. |
+| `externalSchemas` | Schemas that will be available where the bundle is used. Neither they nor anything only they reference is embedded. |
 | `alwaysIncludeDialect` | Give every embedded schema a `$schema`, not only the ones in a different dialect. Draft-04 to draft-07 only allow `$schema` at the document's root, so there, no embedded schema has one. |
 | `definitionNamingStrategy` | How embedded schemas are named. `"uri"` uses their identifier and is the default. `"uuid"` uses a random UUID. |
 
-Like `validator`, `bundle` also takes `registry` and `allowRetrieval`. The
-schema can be given as a value.
+Like `validator`, `bundle` also takes `registry` and `allowRetrieval`, and
+you can give it the schema as a value.
 
 ## When a schema can't be bundled
 

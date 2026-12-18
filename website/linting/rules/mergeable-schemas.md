@@ -3,10 +3,10 @@
 In `recommended`, as a warning.
 
 A schema whose keywords can be moved into its parent schema without
-changing what's valid, so wrapping it isn't needed. That applies to a
-schema in `allOf`. It also applies to an `anyOf` or `oneOf` with only one
-schema, which means the same as `allOf` with that schema. Turn the rule off
-if you compose schemas in `allOf` because you find it clearer.
+changing what's valid, so wrapping it isn't needed. That can be a
+schema in `allOf`, or the only schema in an `anyOf` or `oneOf`, which means
+the same as `allOf` with that schema. If you compose schemas in `allOf`
+because you find it clearer, turn the rule off.
 
 A schema can be moved if the parent, with the keywords moved into it,
 means the same as the two schemas separately. A keyword that's in both is
@@ -20,10 +20,9 @@ combined:
 Whether the result means the same comes from what the keywords lower to.
 Some keywords read each other, like `additionalProperties` and
 `properties`, or `if` and `then`. Moving a keyword next to one that it
-reads, or that reads it, changes its meaning, so it isn't reported.
-Neither is `anyOf` combined with `anyOf`. It works for custom keywords too.
-That includes the siblings that a keyword that doesn't lower declares it
-reads.
+reads, or that reads it, changes its meaning, so it isn't reported. Neither
+is `anyOf` combined with `anyOf`. This works for custom keywords too,
+including the siblings that a keyword that doesn't lower declares it reads.
 
 These can't be moved:
 
@@ -33,16 +32,16 @@ These can't be moved:
   `unevaluatedProperties`.
 
 A schema that a `$ref` refers to isn't inside the parent schema, so it
-isn't reported. In 2019-09 and later, `$ref` is a keyword like any other, so
-`allOf: [{ "$ref": … }]` is reported. In draft-04 through draft-07, a schema
-that's a `$ref` replaces the schema it's in. So it's only reported if it's
-the only schema in `allOf` and the parent has nothing but `allOf`. Booleans
-aren't reported.
+isn't reported. In 2019-09 and later, `$ref` is a keyword like any other,
+so `allOf: [{ "$ref": … }]` is reported. In draft-04 through draft-07,
+though, a schema that's a `$ref` replaces the schema it's in, so it's only
+reported if it's the only schema in `allOf` and the parent has nothing but
+`allOf`. Booleans aren't reported.
 
 It only looks at the schema and the schemas inside it, not at what they
-reference, so it doesn't matter what a `$ref` refers to. A reference into
-a moved schema, like `#/allOf/0/properties/a`, would need to change too.
-This rule doesn't look for those. It has no options.
+reference, so it doesn't matter what a `$ref` refers to. A reference into a
+moved schema, like `#/allOf/0/properties/a`, would need to change too, but
+this rule doesn't look for those. It has no options.
 
 ## Examples
 

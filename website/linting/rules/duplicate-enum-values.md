@@ -4,12 +4,12 @@ In `recommended`, as a warning.
 
 A value in `enum` that's equal to one before it. It has no effect, and it
 might be a typo for a value that's missing. Values are compared the way
-JSON Schema compares them. Objects are compared without regard to property
-order, and `1` and `1.0` are equal. Each duplicate is reported.
+JSON Schema compares them: objects are compared without regard to
+property order, and `1` and `1.0` are equal. Each duplicate is reported.
 
-The specs say values should be unique. Draft-04 says they must be, so in
-draft-04, [`duplicate-array-items`](duplicate-array-items.md) reports
-them, as an error. It has no options.
+The specs say values should be unique, and draft-04 says they must be, so
+in draft-04, [`duplicate-array-items`](duplicate-array-items.md) reports
+them as an error. It has no options.
 
 ## Examples
 

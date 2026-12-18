@@ -2,13 +2,13 @@
 
 In `recommended`, as a warning.
 
-A required property that the schema doesn't allow, so no object is
-valid. Either its schema in `properties` or a matching
+A required property that the schema doesn't allow, so no object is valid.
+That happens when its schema in `properties` or a matching
 `patternProperties` allows nothing, like `false` or
-`{ "type": "string", "const": 1 }`. Or it's in neither and
-`additionalProperties` allows nothing. Or `unevaluatedProperties` allows
-nothing and no other keyword could evaluate the property. It's often a typo
-in `required` or in `properties`.
+`{ "type": "string", "const": 1 }`, when it's in neither and
+`additionalProperties` allows nothing, or when `unevaluatedProperties`
+allows nothing and no other keyword could evaluate the property. It's
+often a typo in `required` or in `properties`.
 
 It also looks at the schemas that have to pass with the schema, like the
 ones in `allOf` and the one `$ref` refers to. A property one of them

@@ -1,8 +1,8 @@
 # Custom output formats
 
 An output format decides what validation returns. You choose one with the
-`output` option. A format is a value like the built-in `BASIC`, and yours is
-used the same way. A custom format is useful when you want errors in the
+`output` option. A format is a value like the built-in `BASIC`, so you use
+yours the same way. A custom format is useful when you want errors in the
 shape your application or API already uses, or with your own messages.
 
 The easiest way to make one is to build on `BASIC`, which already finds
@@ -69,11 +69,11 @@ it returns:
 - `plugin`: an [evaluation plugin](plugins.md) that collects what the format
   needs while the value is evaluated.
 - `output(valid, syntaxErrors)`: the result. `syntaxErrors` are from parsing
-  JSON text. Otherwise the list is empty.
+  JSON text, so for any other input the list is empty.
 
-A location in a schema file would reveal where your files are. That's why
-`BASIC` and `DETAILED` show it relative to the working directory. If your
-format reports locations from its own plugin, do the same with
+A location in a schema file would reveal where your files are, which is
+why `BASIC` and `DETAILED` show it relative to the working directory. If
+your format reports locations from its own plugin, do the same with
 `relativeFileUrl`:
 
 ```typescript
@@ -85,6 +85,6 @@ relativeFileUrl(keyword.absoluteKeywordLocation);
 
 A URI that isn't a `file:` URI is returned as is.
 
-A value is evaluated the fast way first, without the plugin. The plugin only
-runs if the value is invalid. That means `output(true, [])` can be called
-before the plugin has seen anything.
+A value is evaluated the fast way first, without the plugin, and the plugin
+only runs if the value is invalid. That means `output(true, [])` can be
+called before the plugin has seen anything.

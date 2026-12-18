@@ -17,8 +17,8 @@ const config = jsonSchemaConfig({
 ```
 
 `jsonSchemaConfig` makes the config, a `JsonSchemaConfig`. It's a plain
-object, `@hyperjump/browser`'s config with the JSON Schema media types in
-its `mediaTypes`. Every operation takes it first, and a session is made
+object: `@hyperjump/browser`'s config, with the JSON Schema media types in
+its `mediaTypes`. Every operation takes it first, and sessions are made
 from it. Most applications make one config and use it everywhere. Its
 dialects give the config its [schema type](schema-types.md).
 
@@ -35,12 +35,12 @@ These options decide what schemas can use.
 | `defaultDialects` | None | The dialect of documents without `$schema`, by URL. A JSON file it gives a dialect is a schema. See [Dialects](dialects.md#schemas-without-schema). |
 | `validateFormats` | The dialect's | Whether `format` validates in every dialect. See [Formats](formats.md). |
 
-The config's first media type, JSON Schema, has the definitions in its
-`definitions` property, by URI: its `keywords`, `formats`, `dialects`, and `vocabularies`.
-They're the options', then the ones its dialects bring. Dialects and
-vocabularies are by the URI without a fragment. A dialect a meta-schema
-defines isn't in `dialects`. Use `getDialect` with a session to find one of
-those.
+The config's first media type, JSON Schema, keeps its definitions by URI
+in its `definitions` property: its `keywords`, `formats`, `dialects`, and
+`vocabularies`. They're the ones from the options, then the ones its
+dialects bring. The keys for dialects and vocabularies are URIs without a
+fragment. A dialect that a meta-schema defines isn't in `dialects`, so to
+find one of those, use `getDialect` with a session.
 
 ```typescript
 config.mediaTypes[0].definitions.dialects;
@@ -48,8 +48,8 @@ config.mediaTypes[0].definitions.dialects;
 
 ### How schemas are found
 
-These options are `@hyperjump/browser`'s, and they're in the config as
-they are, except `httpCache`, which `jsonSchemaConfig` puts on the
+These options come from `@hyperjump/browser` and go into the config
+unchanged, except `httpCache`, which `jsonSchemaConfig` puts on the
 `stack`.
 
 | Option | Default | What it does |
@@ -66,8 +66,8 @@ The config takes `@hyperjump/browser`'s other options too, like
 
 ## Per call
 
-Every operation takes options that apply to that call only. The operations
-are `validate`, `validator`, `compile`, `bundle`, `lint`, and so on.
+Every operation, such as `validate`, `validator`, `compile`, `bundle`, or
+`lint`, takes options that apply to that call only.
 
 | Option | What it does |
 | --- | --- |
@@ -76,7 +76,7 @@ are `validate`, `validator`, `compile`, `bundle`, `lint`, and so on.
 | `defaultDialects` | Replaces the config's `defaultDialects` |
 | `dialectUri` | The dialect of a schema given to the call as a value, if it doesn't have `$schema`, like a boolean schema |
 
-A session takes only a config. For a session with its own registry,
+A session takes only a config, so for a session with its own registry,
 `allowRetrieval`, or `defaultDialects`, give it a config that has them, like
 `new Hyperjump({ ...config, registry })`, with `Hyperjump` from
 `@hyperjump/browser`.

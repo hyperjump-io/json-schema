@@ -1,8 +1,9 @@
 # Rules
 
 Every rule is in the `recommended` preset (see
-[Choosing rules](../choosing-rules.md)). Each rule's page explains why what it reports matters and lists its
-options. It also has examples of what it reports and what it doesn't.
+[Choosing rules](../choosing-rules.md)). Each rule's page explains why
+what it reports matters, lists its options, and has examples of what it
+reports and what it doesn't.
 
 | Rule | Reports |
 | --- | --- |

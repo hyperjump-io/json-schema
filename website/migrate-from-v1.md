@@ -7,29 +7,28 @@ each call. Nothing is global, so two parts of an application can use
 different settings without affecting each other.
 
 This page lists each change that can break code, and what to do about it.
-TypeScript reports most of them. It doesn't report the ones about what's
-retrieved, which don't change any types.
+TypeScript reports most of them, except the ones about what's retrieved,
+which don't change any types.
 
 ## Requirements
 
-v2 needs Node.js 24 or later. In a web browser, it needs Chrome 126 or later,
-Edge 126 or later, Firefox 131 or later, or Safari 18.4 or later.
-`@hyperjump/browser` v2 is a peer dependency, and npm installs it along with
-this package. For more information, see
-[Getting started](getting-started.md#install).
+v2 needs Node.js 24 or later. In browsers, it supports Chrome and Edge 126,
+Firefox 131, Safari 18.4, and later versions. `@hyperjump/browser` v2 is a
+peer dependency, so npm installs it along with this package. For more
+information, see [Getting started](getting-started.md#install).
 
 ## A config replaces global state
 
 In v1, you imported a dialect's entry point, like
 `@hyperjump/json-schema/draft-2020-12`, and its functions used global
 state. In v2, every function is in `@hyperjump/json-schema`. Dialects are
-values you give to `jsonSchemaConfig`. Each dialect has its own entry
-point, like `draft202012Dialect` from
+values you give to `jsonSchemaConfig`, and you import each one from its own
+entry point, like `draft202012Dialect` from
 `@hyperjump/json-schema/draft-2020-12`.
 
-`registerSchema` is a `SchemaRegistry`. A registry never changes. `with`
-returns a new registry that has the schema. Pass the registry to each call
-that needs its schemas:
+`registerSchema` becomes a `SchemaRegistry`. A registry never changes, so
+`with` returns a new registry that has the schema. Pass the registry to
+each call that needs its schemas:
 
 ```typescript
 // v1
@@ -56,9 +55,9 @@ const registry = new SchemaRegistry().with({
 const valid = await validate(config, "https://example.com/string", "foo", { registry });
 ```
 
-A config starts with no dialects, so give it every dialect your schemas use.
-A schema in a dialect the config doesn't have is an error. For more
-information, see [Dialects](guides/dialects.md).
+A config starts with no dialects, so give it every dialect your schemas
+use. If a schema is in a dialect the config doesn't have, that's an error.
+For more information, see [Dialects](guides/dialects.md).
 
 | In v1 | In v2 |
 | --- | --- |
@@ -71,8 +70,8 @@ For more information, see [Loading schemas](guides/loading-schemas.md).
 
 ## Validating
 
-`validate` takes the config first and the schema second. The schema can be
-a URI or the schema itself. Options are the last argument:
+`validate` takes the config first and the schema second. You can give the
+schema as a URI or pass the schema itself. Options are the last argument:
 
 ```typescript
 // v1
@@ -95,8 +94,8 @@ const isString = await validator(config, "https://example.com/string", { registr
 isString("foo"); // true
 ```
 
-A v1 validator took an output format on each call. A v2 validator's output
-format is the `output` option of `validator`.
+A v1 validator took an output format on each call, but a v2 validator gets
+its output format once, from the `output` option of `validator`.
 
 A validator can also validate JSON text or a JSON AST. With JSON text,
 every error has its line and column. For more information, see
@@ -104,11 +103,10 @@ every error has its line and column. For more information, see
 
 ## Only allowed URLs are retrieved
 
-v1 retrieved any URL that a schema referenced. That included every file and
+v1 retrieved any URL that a schema referenced, including every file and
 every URL on the web. v2 retrieves only the URLs that `allowRetrieval`
-allows. By default, that's the
-files in the working directory. Give `allowRetrieval` the URLs your schemas
-come from:
+allows, which by default are the files in the working directory. Give
+`allowRetrieval` the URLs your schemas come from:
 
 ```typescript
 const config = jsonSchemaConfig({
@@ -118,8 +116,8 @@ const config = jsonSchemaConfig({
 ```
 
 A URL that isn't allowed is an error whose `cause.code` is
-`"ERR_RETRIEVAL_NOT_ALLOWED"`. Schemas in a registry aren't retrieved, so
-`allowRetrieval` doesn't apply to them. For more information, see
+`"ERR_RETRIEVAL_NOT_ALLOWED"`. Because schemas in a registry aren't
+retrieved, `allowRetrieval` doesn't apply to them. For more information, see
 [Controlling retrieval](guides/retrieval.md).
 
 v1's media type plugins were global, from `addMediaTypePlugin` in
@@ -130,7 +128,7 @@ more information, see [Configuration](guides/configuration.md).
 
 In v1, formats didn't validate until you imported
 `@hyperjump/json-schema/formats` or `@hyperjump/json-schema/formats-lite`.
-In v2, each dialect has its formats already. Whether `format` validates
+In v2, each dialect comes with its formats, but whether `format` validates
 still depends on the dialect, as it did in v1.
 
 | In v1 | In v2 |
@@ -141,15 +139,16 @@ still depends on the dialect, as it did in v1.
 | `addFormat(format)` and `setFormatHandler(...)` | A format in a dialect, with `extendDialect` |
 
 The lite formats leave out `idn-hostname`, `idn-email`, and, in draft-07
-through 2020-12, `hostname`. In a dialect where `format` validates, a
+through 2020-12, `hostname`, so in a dialect where `format` validates, a
 schema that uses one of them can't be compiled without `fullFormats`. For
 more information, see [Formats](guides/formats.md) and
 [Custom formats](extending/formats.md).
 
 ## Output and errors
 
-The output formats are values from `@hyperjump/json-schema`, given with the
-`output` option. They were in `@hyperjump/json-schema/experimental` in v1.
+The output formats are values from `@hyperjump/json-schema` that you give
+with the `output` option. In v1, they were in
+`@hyperjump/json-schema/experimental`.
 
 - `FLAG`, the default, is a `boolean`. In v1, it was `{ valid }`.
 - In `BASIC` and `DETAILED`, an error's `keyword` is `ruleId`. A keyword
@@ -171,14 +170,14 @@ const result = await validate(config, "https://example.com/string", 42, { regist
 result.errors[0].ruleId; // "https://json-schema.org/keyword/draft-2020-12/type"
 ```
 
-`setOutputFormat("NAME", handler)` is an `OutputFormat`: a function that
-you pass as `output` like the built-in formats. For more information, see
+`setOutputFormat("NAME", handler)` becomes an `OutputFormat`: a function
+you pass as `output`, like the built-in formats. For more information, see
 [Output and errors](guides/output.md) and
 [Custom output formats](extending/output-formats.md).
 
 An invalid schema throws a `SchemaError` instead of an `InvalidSchemaError`.
 Its `messages` list every problem in the document, each with its line and
-column when the schema is JSON text. Schemas are always checked, so
+column when the schema is JSON text. Because schemas are always checked,
 `setShouldMetaValidate` and `setMetaSchemaOutputFormat` are gone. For more
 information, see [Invalid schemas](guides/invalid-schemas.md).
 
@@ -186,8 +185,9 @@ information, see [Invalid schemas](guides/invalid-schemas.md).
 
 In v1, a validator had a `serialize` method, and `restoreValidator` made a
 validator from the string. In v2, `compile` makes a compiled schema,
-`serialize` turns it into JSON, and `restore` turns the JSON back into a
-compiled schema. `validatorFor` makes a validator from a compiled schema:
+`serialize` turns it into JSON, `restore` turns the JSON back into a
+compiled schema, and `validatorFor` makes a validator from a compiled
+schema:
 
 ```typescript
 // v1
@@ -208,9 +208,9 @@ are `compile` and `validatorFor` too. For more information, see
 
 ## Annotations
 
-`annotate` takes the config and the schema like `validate`. It returns the
-output and the value as a JSON AST, with annotations on its nodes.
-`annotation` reads them, and takes the config first:
+`annotate` takes the config and the schema, like `validate`, and returns
+the output and the value as a JSON AST with annotations on its nodes. To
+read them, use `annotation`, which also takes the config first:
 
 ```typescript
 // v1
@@ -228,20 +228,21 @@ annotation(config, node, "title", "https://json-schema.org/draft/2020-12/schema"
 ```
 
 v1's `annotate` without an instance returned a function that annotates
-values. In v2, that's `annotator`. v1's `annotate` threw a
-`ValidationError` for a value that isn't valid. In v2, `output` is `false`,
-and the annotations from the schemas the value passed are still on the
-nodes.
+values. In v2, that's `annotator`.
 
-The nodes are `@hyperjump/browser`'s JSON AST. Use its functions, like
+v1's `annotate` also threw a `ValidationError` for a value that isn't
+valid. In v2, `output` is `false` instead, and the annotations from the
+schemas the value passed are still on the nodes.
+
+The nodes are `@hyperjump/browser`'s JSON AST, so use its functions, like
 `jsonStep` and `jsonObjectEntries`, where v1 had `step` and `entries` in
 the annotated instance API. For more information, see
 [Annotations](guides/annotations.md).
 
 ## Bundling
 
-`bundle` is in `@hyperjump/json-schema`, and it takes the config first. Its
-options are the same as v1's. A bundle of schemas from files needs an `id`
+`bundle` is in `@hyperjump/json-schema` and takes the config first, with
+the same options as v1's. A bundle of schemas from files needs an `id`
 option, because a schema can't be identified by a file:
 
 ```typescript
@@ -263,11 +264,10 @@ For more information, see [Bundling](guides/bundling.md).
 Keywords work differently in v2. A v1 keyword had `compile` and `interpret`
 functions that validated values. A v2 keyword has a `shape`, which says
 where its value has schemas, and a `lower` function, which says what it
-means as an expression in the kernel. The kernel is a small language of
-operations that every built-in keyword lowers to. Because every keyword
-says what it means, lint rules and output formats work with yours. A
-keyword that the kernel can't express can still have an `evaluate`
-function.
+means as an expression in the kernel, a small language of operations that
+every built-in keyword lowers to. Because every keyword says what it means,
+lint rules and output formats work with yours. A keyword that the kernel
+can't express can still have an `evaluate` function.
 
 | In v1 | In v2 |
 | --- | --- |

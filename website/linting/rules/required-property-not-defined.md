@@ -9,14 +9,14 @@ value is allowed for it, and it's often a typo, like `"nmae"` for
 checked the same way: the ones they depend on, and the ones they
 require.
 
-The schemas that can apply to the same object are the ones connected to
-it, in either direction, by keywords that apply a schema in place, like
+The schemas that can apply to the same object are the ones connected to it,
+in either direction, by keywords that apply a schema in place, like
 `allOf`, `anyOf`, and `if`. References connect schemas too, in either
 direction, within the document. So `required` in an `anyOf` is defined by
-`properties` next to the `anyOf`. A schema in `$defs` is defined by the
+`properties` next to the `anyOf`, and a schema in `$defs` is defined by the
 schemas that reference it.
 
-References to another document are followed. But references from another
+References to another document are followed, but references from another
 document to this one aren't known. So some groups of schemas aren't
 reported: ones that define no properties and could be referenced from
 elsewhere, like the root or a schema in `$defs`. They're probably meant to

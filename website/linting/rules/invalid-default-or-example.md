@@ -8,12 +8,12 @@ an invalid one is misleading. Often it's out of date with the schema. The
 specs recommend that they be valid, so this is a lint rule rather than an
 error. Draft-04 doesn't say, but it's a mistake there too.
 
-The schema is evaluated without compiling it, using `evaluatorForLint`. It
-includes what the schema references, either in this document or in one
-the session can find. Formats are validated according to the
-configuration. A value is only reported if it fails. A value that might
-be valid isn't reported. That happens when a reference that can't be
-followed or a `$dynamicRef` decides the result.
+The schema is evaluated without compiling it, using `evaluatorForLint`,
+and that includes what the schema references, either in this document or
+in one the session can find. Formats are validated according to the
+configuration. A value is only reported if it fails, not if it might be
+valid, which happens when a reference that can't be followed or a
+`$dynamicRef` decides the result.
 
 A value that's valid against its own schema is also checked against the
 outermost schemas that apply that schema in place, through `allOf`,

@@ -8,9 +8,9 @@ it's `false` or if its keywords can't all pass for any value, like
 `{ "type": "string", "const": 1 }`.
 
 - `if` with a `then` that allows nothing and no `else`. A value is only
-  valid if it fails `if`. That's the same as `not` with the `if` schema.
+  valid if it fails `if`, which is the same as `not` with the `if` schema.
 - `if` with an `else` that allows nothing and no `then`. A value is only
-  valid if it passes `if`. That's the same as the `if` schema on its own.
+  valid if it passes `if`, which is the same as the `if` schema on its own.
 - `then` and `else` both allow nothing. Nothing is valid, whatever `if`
   says.
 

@@ -3,8 +3,9 @@
 In `recommended`, as a warning.
 
 A schema in `oneOf` that allows nothing another schema in it doesn't. A
-value that matches it matches both. Then it fails `oneOf`, which needs
-exactly one schema to match. So every value the schema allows is rejected.
+value that matches it matches both, so it fails `oneOf`, which needs
+exactly one schema to match. That means every value the schema allows is
+rejected.
 
 Usually `anyOf` was meant, or the other schema was meant to leave those
 values out.
@@ -15,7 +16,7 @@ compares them: by what they mean, as far as that's known without trying
 values. So the rule doesn't find every schema like this, but the ones it
 reports always fail.
 
-Two schemas that allow the same values are both reported.
+Two schemas that allow the same values are both reported, and
 `duplicate-one-of-schemas` reports the later one too. A schema that allows
 nothing, like `false`, isn't reported, because it has no values to fail.
 It has no options.

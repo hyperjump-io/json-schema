@@ -5,9 +5,9 @@ In `recommended`, as an error.
 A v1 `$schema` that has a fragment, even an empty one, or that isn't
 normalized, like `HTTPS://json-schema.org/v1#`. v1 doesn't allow either.
 This implementation recovers, but other implementations might not
-recognize the dialect. That's why it's an error in the recommended preset.
-`non-canonical-dialect-uri` reports these too, and in other dialects, as
-warnings. It has no options.
+recognize the dialect, which is why it's an error in the recommended
+preset. `non-canonical-dialect-uri` reports these too, and in other
+dialects, as warnings. It has no options.
 
 ## Examples
 

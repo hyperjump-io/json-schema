@@ -32,13 +32,14 @@ Here, `schemaText` is a schema with a `then` but no `if`.
 
 ## `jsonSchemaResolve`
 
-It works out what every part of the schema is. That includes the dialect of
-each schema, which properties are keywords, the embedded schemas, and the
-anchors. Lint rules need this to know what they're looking at.
+`jsonSchemaResolve` works out what every part of the schema is, including
+the dialect of each schema, which properties are keywords, the embedded
+schemas, and the anchors. Lint rules need this to know what they're
+looking at.
 
-Problems that make the schema invalid are added to the file as errors. A
-missing dialect or a keyword with the wrong type of value are examples.
-They aren't thrown, so every problem in the file is reported.
+When a problem makes the schema invalid, like a missing dialect or a
+keyword with the wrong type of value, it's added to the file as an error.
+Because these problems aren't thrown, you see every problem in the file.
 
 | Option | What it is |
 | --- | --- |
@@ -59,8 +60,9 @@ for the base URI, and returns the schema AST and its problems as data
 
 ## Rules
 
-Rules are unified plugins. Each one takes its setting the same way it's
-configured anywhere else. See [Choosing rules](../linting/choosing-rules.md):
+Rules are unified plugins. You give a rule its setting the same way you
+would anywhere else (see
+[Choosing rules](../linting/choosing-rules.md)):
 
 ```typescript
 import thenElseWithoutIf from
@@ -73,7 +75,7 @@ unified()
   .use(thenElseWithoutIf, ["error"]);
 ```
 
-Rules run after `jsonSchemaResolve`. A schema with problems isn't linted.
-You only see those problems until they're fixed.
+Rules run after `jsonSchemaResolve`. A schema with problems isn't linted,
+so you only see those problems until you fix them.
 
 For linting without a pipeline, see [Linting from code](../linting/from-code.md).

@@ -1,9 +1,9 @@
 # Schema types
 
-A schema in your code is checked as you write it. Each dialect has a type.
-A misspelled keyword or a value of the wrong type is a type error anywhere
-in the schema. Nothing changes at runtime. The types only check what you
-write.
+Each dialect has a type, so a schema in your code is checked as you write
+it. A misspelled keyword or a value of the wrong type is a type error
+anywhere in the schema. The types only check what you write, and nothing
+changes at runtime.
 
 ```typescript
 import type { V1Schema } from "@hyperjump/json-schema/v1";
@@ -27,10 +27,10 @@ own type. A schema declared `as const` fits too.
 ## Schemas you pass to operations
 
 A config knows the schema type of the dialects its JSON Schema media types
-were made with. When you pass a schema as a value to `validate`,
+were made with, so when you pass a schema as a value to `validate`,
 `validator`, `compile`, or `bundle`, it's checked without you naming a
-type. A config from `jsonSchemaConfig({ dialects: [v1Dialect] })`
-checks schemas against `V1Schema`. A URI isn't checked.
+type. A config from `jsonSchemaConfig({ dialects: [v1Dialect] })` checks
+schemas against `V1Schema`, for example. A URI isn't checked.
 
 ```typescript
 import { jsonSchemaConfig, validate } from "@hyperjump/json-schema";
@@ -117,15 +117,15 @@ new SchemaRegistry<V1Schema>().with({
 Object literal may only specify known properties, but 'minLenght' does not exist in type ...
 ```
 
-Every schema added to it is checked. That includes schemas passed to the
-constructor, to `with`, and to the registries `with` returns. The type can
+Every schema added to it is checked, whether you pass it to the
+constructor, to `with`, or to the registries `with` returns. The type can
 be a dialect's type or come from a config:
 `new SchemaRegistry<SchemaTypeOf<typeof config>>()`. A registry without
 a type accepts any JSON, and the config and every call take a registry of
 any type. JSON text isn't checked, because its type is `string`.
 
 For schemas in more than one dialect, give it a union. A schema's
-`$schema` decides which type in the union it has to fit. A schema without
+`$schema` decides which type in the union it has to fit, and a schema without
 `$schema` only has to fit one of them. If 2020-12 is in the union, a
 misspelled keyword will fit.
 
@@ -146,8 +146,8 @@ const registry = new SchemaRegistry<V1Schema | Draft202012Schema>()
 ## Readonly values
 
 Schemas and instances are only read, so they can be readonly. You can add a
-schema declared `as const` to a registry. You can pass an instance declared
-`as const` to `validate` and `annotate`.
+schema declared `as const` to a registry, and you can pass an instance
+declared `as const` to `validate` and `annotate`.
 
 ```typescript
 const person = {
@@ -166,8 +166,9 @@ await validate(config, "https://example.com/person", jason, { registry }); // tr
 ## Custom keywords
 
 A dialect extended with `extendDialect` has types for the keywords it
-adds. A config with that dialect checks schemas that use them.
-Subschemas have the same type, so they can use your keywords too.
+adds, so a config with that dialect checks schemas that use them.
+Subschemas have the same type, which means they can use your keywords
+too.
 
 ```typescript
 const config = jsonSchemaConfig({
@@ -181,8 +182,8 @@ await validate(config, { type: "integer", even: 2 }, 4);
 Type 'number' is not assignable to type 'boolean | undefined'.
 ```
 
-To name the type, pass your keywords to the dialect's type. Use the names
-they have in the dialect:
+To name the type, pass your keywords to the dialect's type, using the
+names they have in the dialect:
 
 ```typescript
 type MySchema = V1Schema<{ even: typeof evenKeyword }>;
@@ -195,12 +196,12 @@ const count = {
 ```
 
 [Custom keywords](../extending/keywords.md#schemas-that-use-it) shows where
-`evenKeyword` comes from. It also shows how a keyword's definition sets the
-type of its value. Declare a keyword with `satisfies Keyword` before the
-config so its type keeps its shape. A keyword written inside the config can
+`evenKeyword` comes from and how a keyword's definition sets the type of
+its value. Declare a keyword with `satisfies Keyword` before the config so
+its type keeps its shape, because a keyword written inside the config can
 lose its parameter types.
 
-A dialect of your own has a type too. `DialectSchema` builds it from the
+A dialect of your own has a type too, which `DialectSchema` builds from the
 dialect's keywords. A keyword named by a URI allows any value. See
 [Custom dialects](../extending/dialects.md#its-schema-type).
 

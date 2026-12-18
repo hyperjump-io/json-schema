@@ -1,14 +1,14 @@
 # Custom dialects
 
-A dialect maps keyword names to keyword URIs. It also says what unknown
-keywords mean. Most custom dialects don't need code:
+A dialect maps keyword names to keyword URIs and says what unknown keywords
+mean. Most custom dialects don't need code:
 
 - **To add keywords or formats to a dialect**, use `extendDialect`. See
   [Custom keywords](keywords.md).
 - **In 2019-09 and 2020-12**, a meta-schema with `$vocabulary` defines its
   own dialect. See [Dialects](../guides/dialects.md#custom-meta-schemas).
 
-Write your own dialect when its meta-schema doesn't define it. Examples are
+You write your own dialect when its meta-schema doesn't define it, as with
 a dialect based on draft-07 or one whose meta-schema describes itself. Put
 it in the `dialects` option of `jsonSchemaConfig`.
 
@@ -49,31 +49,34 @@ const config = jsonSchemaConfig({ dialects: [myDialect] });
 | `vocabularies` | Vocabularies that `$vocabulary` can use. For a dialect whose meta-schemas define dialects. |
 
 A built-in keyword's definition is in the dialect it comes from, like
-`v1Dialect.keywords.type`. A keyword or format can also be given as a URI.
-Then its definition comes from the `keywords` or `formats` option of
-`jsonSchemaConfig`. If a keyword is named by a URI that nothing
-defines, `jsonSchemaConfig` throws. A format that nothing defines isn't supported.
-`liteFormats` from `@hyperjump/json-schema/formats/lite` defines every
-format that doesn't need Unicode data, to name by URI, like
-`https://json-schema.org/format/date`. `fullFormats` defines them all.
+`v1Dialect.keywords.type`. You can also give a keyword or format as a URI,
+and then its definition comes from the `keywords` or `formats` option of
+`jsonSchemaConfig`. If nothing defines a keyword's URI,
+`jsonSchemaConfig` throws. A format that nothing defines isn't supported.
 
-A dialect only has the keywords you give it. That includes `$id` and
-`$ref`. Without `$id`, a schema in your dialect has no identifier.
+To name formats by URI, like `https://json-schema.org/format/date`, use
+`liteFormats` from `@hyperjump/json-schema/formats/lite`, which defines
+every format that doesn't need Unicode data. `fullFormats` defines them
+all.
 
-A dialect's URI should be the URI of its meta-schema. That way tools that
+A dialect only has the keywords you give it, even `$id` and `$ref`.
+Without `$id`, a schema in your dialect has no identifier.
+
+A dialect's URI should be the URI of its meta-schema, so tools that
 retrieve `$schema` find a meta-schema. A dialect can only be in `dialects`
 once.
 
 Declare a dialect with `satisfies DialectConfig` instead of a type
-annotation, so `unknownKeywords` keeps its literal type. Declare its URI
-`as const`. Then its schemas have a type. See
+annotation, so `unknownKeywords` keeps its literal type, and declare its
+URI `as const`. Then its schemas have a type. See
 [Its schema type](#its-schema-type).
 
 ## Its schema type
 
-A dialect's schema type comes from its keywords. A config with your
-dialect checks schemas passed to operations as values. See
-[Schema types](../guides/schema-types.md). `DialectSchema` names the type.
+A dialect's schema type comes from its keywords. When you pass a schema to
+an operation as a value, a config with your dialect checks it against
+that type. See [Schema types](../guides/schema-types.md). `DialectSchema`
+names the type.
 A keyword named by a URI, with its definition in the `keywords` option,
 allows any value.
 
@@ -94,8 +97,8 @@ are allowed. With `"annotation"` or `"ignore"`, any property is allowed.
 
 `SchemaOf` makes the same type for a dialect you don't have as a value,
 like one a meta-schema defines. It takes the keyword types by name, a URI,
-and what unknown keywords mean. The built-in dialects' keyword types are
-exported, like `V1Keywords`.
+and what unknown keywords mean. The built-in dialects export their keyword
+types, like `V1Keywords`.
 
 ```typescript
 import type { SchemaOf } from "@hyperjump/json-schema";

@@ -2,15 +2,14 @@
 
 In `recommended`, as a warning.
 
-`type` in a `propertyNames` schema. Property names are always strings. A
-`type` that allows strings, like `"string"`, has no effect. A `type` that
-doesn't, like `"integer"`, rejects every property name, so only objects
-without properties are valid. A name that looks like a number, like `"1"`,
-is still a string.
+`type` in a `propertyNames` schema. Property names are always strings, even
+one that looks like a number, like `"1"`. So a `type` that allows strings,
+like `"string"`, has no effect. One that doesn't, like `"integer"`, rejects
+every property name, which means only objects without properties are valid.
 
-Only `type` in the `propertyNames` schema itself is checked. It doesn't
-check a schema it references or combines with `allOf`, because those might
-also apply to other values. It has no options.
+The rule only checks `type` in the `propertyNames` schema itself, not in a
+schema it references or combines with `allOf`, because those might also
+apply to other values. It has no options.
 
 ## Examples
 

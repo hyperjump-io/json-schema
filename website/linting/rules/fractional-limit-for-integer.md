@@ -4,9 +4,9 @@ In `recommended`, as a warning.
 
 `maximum`, `minimum`, `exclusiveMaximum`, or `exclusiveMinimum` that isn't
 an integer, when `type` allows integers but not other numbers. Only
-integers are valid, so `maximum: 7.8` is the same as `maximum: 7`.
-`exclusiveMaximum: 7.8` is also the same as `maximum: 7`. The limit is
-misleading. It might mean the author thought other numbers were allowed.
+integers are valid, so `maximum: 7.8` is the same as `maximum: 7`, and so
+is `exclusiveMaximum: 7.8`. The limit is misleading. It might mean the
+author thought other numbers were allowed.
 
 Draft-04's `maximum` and `minimum` are checked too. With draft-04's
 boolean `exclusiveMaximum` or `exclusiveMinimum`, they're the same as the

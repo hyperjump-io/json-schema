@@ -38,9 +38,9 @@ export default lintRule({
 - `url` is a page about the rule. It's added to every message the rule
   reports.
 - The function gets the schema AST, which is a `JsonSchemaDocumentNode`,
-  and the file. It reports with `file.message` and the node the message is
-  about, as `ancestors`. That gives the message the node's position and its
-  `location`. A schema given as a value has no positions, so `location` is
+  and the file. It reports with `file.message`, passing the node the
+  message is about as `ancestors`, which gives the message the node's
+  position and its `location`. A schema given as a value has no positions, so `location` is
   how its messages say where they are. A property name has no location, so
   to report one, give its property before it, as in
   `{ ancestors: [propertyNode, propertyNode.children[0]] }`. The message's
@@ -66,8 +66,8 @@ const results = await lint(config, uri, {
 ## Finding keywords
 
 A rule runs after every schema and keyword in the document has been
-identified. Find keywords by URI, not by name. That way the rule works in
-every dialect that has the keyword, whatever its name is there.
+identified. Find keywords by URI, not by name, so the rule works in every
+dialect that has the keyword, whatever its name is there.
 
 `@hyperjump/json-schema/lint` has utilities to find what a rule needs. For
 example, `visitKeywords` visits every keyword with a given URI.
@@ -94,12 +94,12 @@ visit(tree, "jref-reference", (node) => {
 
 ## The document and what it reaches
 
-A rule that needs more than the tree starts with `documentForLint`. It
+A rule that needs more than the tree starts with `documentForLint`, which
 gives the document with what rules read about it: what its schemas lower
 to, and the schemas its references reach in other documents. It's found in
 the session the schema was resolved in, so a rule only sees what your
-application's registry and `allowRetrieval` allow. It's `undefined` when
-the schema couldn't be resolved, and then there's nothing to look at.
+application's registry and `allowRetrieval` allow. When the schema
+couldn't be resolved, it's `undefined`, and there's nothing to look at.
 
 ```typescript
 import { documentForLint } from "@hyperjump/json-schema/lint";
@@ -131,16 +131,16 @@ visit(tree, "jref-reference", (node) => {
 
 Every `$ref` in every dialect is a `"jref-reference"` node. A result says
 whether the schema is `found`, `missing`, or `unknown`. Only report
-`missing`. `unknown` means there's no way to tell, for example for a URL
-that `allowRetrieval` doesn't allow. `schemaAt` gives the schema a URI
-finds, a reference's or a location's.
+`missing`, because `unknown` means there's no way to tell, for example for
+a URL that `allowRetrieval` doesn't allow. `schemaAt` gives the schema a
+URI finds, a reference's or a location's.
 
 ## Schemas that apply together
 
 `schemaGroup` finds every schema that can apply to the same value as a
 given schema. Those are the schemas connected to it, in either direction,
 by keywords like `allOf`, `anyOf`, and `if`, or by references. A rule uses
-it to look beyond the schema a keyword is in. For example, it can find the
+it to look beyond the schema a keyword is in, for example to find the
 `properties` next to the `anyOf` that contains a `required`.
 
 ```typescript
@@ -149,7 +149,7 @@ const group = schemaGroup(document, schemaNode);
 
 Which keywords connect schemas is worked out from what they lower to, so
 custom keywords count too. The group's `links` say how schemas are
-connected. That matters because schemas in an `anyOf` can apply without
+connected, which matters because schemas in an `anyOf` can apply without
 all of them having to pass. The links also say whether a schema is applied
 through `not` or as a condition, like `if`. `open` means a schema in the
 group could be referenced from another document. `unknown` means a
@@ -157,9 +157,9 @@ reference couldn't be followed.
 
 ## What keywords mean
 
-Some rules need to know what a keyword does, not just where it is. Those
-rules read what the keyword lowers to. That way they support every keyword
-that lowers, including custom ones.
+Some rules need to know what a keyword does, not just where it is. They
+read what the keyword lowers to, so they support every keyword that
+lowers, including custom ones.
 
 - `document.schemas` is what every schema in the document lowers to,
   without compiling. It gives each keyword's group along with its node and
@@ -190,9 +190,9 @@ for (const keywords of document.schemas.values()) {
 `evaluatorForLint` evaluates the document's schemas against values in the
 document, like a `default`, without compiling. A value passes, fails, or is
 unknown. It's unknown when whatever decides it can't be known, like a
-reference that can't be followed or a `$dynamicRef`. Then `valid` is
-`undefined`. It also says whether a schema or keyword might annotate the
-value or mark part of it as evaluated.
+reference that can't be followed or a `$dynamicRef`, and then `valid` is
+`undefined`. The evaluator also says whether a schema or keyword might
+annotate the value or mark part of it as evaluated.
 
 ```typescript
 const evaluator = evaluatorForLint(document);
@@ -235,6 +235,5 @@ instance's `$comment` is data.
 
 ## Publishing rules
 
-A package can export a preset, which is a
-list of rules with their settings. `@hyperjump/json-schema/lint/recommended`
-is an example.
+A package can export a preset, which is a list of rules with their
+settings. `@hyperjump/json-schema/lint/recommended` is an example.

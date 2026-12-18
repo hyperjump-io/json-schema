@@ -3,12 +3,12 @@
 In `recommended`, as a warning.
 
 A `oneOf` whose schemas can't match the same value, like schemas with
-different types. At most one of them can match, so `anyOf` means the same
-thing.
+different types. Since at most one of them can match, `anyOf` means the
+same thing.
 
-`anyOf` asks for less. An implementation can stop at the first schema that
-matches. With `oneOf`, it has to try the rest to make sure no other schema
-matches.
+`anyOf` asks for less: an implementation can stop at the first schema that
+matches, while with `oneOf`, it has to try the rest to make sure no other
+schema matches.
 
 Schemas are compared by what they mean, as far as that's known without
 trying values:

@@ -3,13 +3,13 @@
 In `recommended`, as a warning.
 
 A keyword next to `const` or `enum` that allows the `const` value or every
-value in `enum`, so it has no effect. For example, `minLength: 3` next to
-`enum: ["one", "two"]`. Only those values can be valid, and the keyword
-allows all of them.
+value in `enum`, so it has no effect. For example, with `minLength: 3`
+next to `enum: ["one", "two"]`, only those values can be valid, and the
+keyword allows all of them.
 
 Each keyword is evaluated against the values using what it lowers to,
-with `evaluatorForLint`. That includes keywords that apply schemas, like
-`allOf` and `properties`.
+with `evaluatorForLint`, and that includes keywords that apply schemas,
+like `allOf` and `properties`.
 
 Some keywords still have an effect even when they allow every value:
 
@@ -18,13 +18,15 @@ Some keywords still have an effect even when they allow every value:
 - A keyword that marks a property or item as evaluated, if
   `unevaluatedProperties` or `unevaluatedItems` might read it.
 
-A keyword with no effect at all, like `minLength: 0`, is reported too.
+A keyword with no effect at all, like `minLength: 0`, is reported too. In
+a schema with both `const` and `enum`, `enum` counts as a keyword next to
+`const`. A keyword that rejects a value is reported by
+`const-or-enum-value-rejected`, while one that only might reject a value
+isn't reported.
+
 `type` is left to `type-implied-by-const-or-enum` so that rule can be
-turned off on its own. In a schema with both `const` and `enum`, `enum`
-counts as a keyword next to `const`. A keyword that rejects a value is
-reported by `const-or-enum-value-rejected`. A keyword that only might
-reject a value isn't reported. An unknown keyword is left to
-`unknown-keyword`, so its `ignore` option works.
+turned off on its own. An unknown keyword is left to `unknown-keyword`, so
+its `ignore` option works.
 
 It has no options.
 

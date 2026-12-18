@@ -3,14 +3,14 @@
 [unified](https://unifiedjs.com/) is a plugin-based framework for
 processing text as syntax trees. It's behind tools like remark, which
 processes markdown. This library has unified plugins for JSON and JSON
-Schema. You can use them to build your own tools that validate and lint
-JSON files and report every problem at its line and column.
+Schema, so you can build your own tools that validate and lint JSON files
+and report every problem at its line and column.
 
-A pipeline starts with `rejsonParse` from `@hyperjump/browser`. It
-parses JSON text into a JSON AST. It's error-tolerant. With
-`accept: "recovered"`, a file is still processed if the parser could
-recover from its syntax errors. A trailing comma is an example. Those
-syntax errors are reported as warnings.
+A pipeline starts with `rejsonParse` from `@hyperjump/browser`, which
+parses JSON text into a JSON AST. The parser is error-tolerant: with
+`accept: "recovered"`, a file is still processed as long as the parser
+could recover from its syntax errors, such as a trailing comma. You then
+see those syntax errors as warnings.
 
 | Plugin | From | What it does |
 | --- | --- | --- |
@@ -20,10 +20,10 @@ syntax errors are reported as warnings.
 | Lint rules and presets | `@hyperjump/json-schema/lint/...` | Lint a schema AST |
 | `rejsonStringify` | `@hyperjump/browser` | Turns the tree back into JSON text |
 
-Problems are added to the file as
-[vfile](https://github.com/vfile/vfile) messages. Any unified reporter can
-print them, such as
-[`vfile-reporter`](https://github.com/vfile/vfile-reporter).
+The plugins add problems to the file as
+[vfile](https://github.com/vfile/vfile) messages, so any unified reporter,
+such as [`vfile-reporter`](https://github.com/vfile/vfile-reporter), can
+print them.
 
 - [Validating JSON files](validating-json-files.md)
 - [Linting in a pipeline](linting-in-a-pipeline.md)

@@ -12,17 +12,18 @@ identifier. That can be:
   schema with its own `$id`.
 
 A schema's identifier stays the same wherever the schema is, but its
-location doesn't. The reference breaks when the schema moves, and bundling
-can't keep it. The spec says a JSON Pointer SHOULD NOT be used to identify
-an embedded resource or anything inside one. A schema found both ways
-counts as two documents. A tool that has it in a registry by its `$id` sees
-one copy, and the reference finds another.
+location doesn't, so the reference breaks when the schema moves, and
+bundling can't keep it. The spec also says a JSON Pointer SHOULD NOT be
+used to identify an embedded resource or anything inside one. A schema
+found both ways counts as two documents: a tool that has it in a registry
+by its `$id` sees one copy, and the reference finds another.
 
-The message gives the identifier, which is the schema resource's `$id`. If
-the reference finds something inside the resource, it adds a JSON Pointer
-from there. A reference is only reported if its target's identifier also
-finds the target. Otherwise the reference couldn't use the identifier.
-Every static reference (`$ref`) is checked, in every dialect.
+The message gives the identifier, which is the schema resource's `$id`,
+followed by a JSON Pointer from there if the reference finds something
+inside the resource. A reference is only reported if its target's
+identifier also finds the target, since otherwise the reference couldn't
+use the identifier. The rule checks every static reference (`$ref`), in
+every dialect.
 
 It needs the schema to be resolved first with `jsonSchemaResolve`.
 Otherwise it does nothing. It has no options.

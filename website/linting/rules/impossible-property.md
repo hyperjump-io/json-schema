@@ -3,15 +3,15 @@
 In `recommended`, as a warning.
 
 A property that no valid object can have, even though objects without it
-are valid. An object with the property needs more properties than
+are valid, because an object with the property needs more properties than
 `maxProperties` allows. Usually it's a dependency, like `dependentRequired`
-with `"a": ["b", "c"]` and `maxProperties: 2`. It can also be a property
-in `properties` when the required properties already use up
+with `"a": ["b", "c"]` and `maxProperties: 2`, but it can also be a
+property in `properties` when the required properties already use up
 `maxProperties`.
 
 It checks the properties that a keyword in the schema applies a schema to
 or makes something depend on. To work out what an object needs, it counts
-everything `contradictory-limits` counts. That's required properties,
+everything `contradictory-limits` counts: required properties,
 dependencies, and schemas that apply to the same object. If no object is
 valid at all, `contradictory-limits` reports it instead. The message is on
 `maxProperties` and on the property's entry in each keyword that names

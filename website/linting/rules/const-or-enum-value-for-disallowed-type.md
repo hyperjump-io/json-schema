@@ -3,11 +3,11 @@
 In `recommended`, as a warning.
 
 A `const` value or a value in `enum` whose type the sibling `type` doesn't
-allow. That value is never valid. For `const`, it means nothing is valid.
+allow. That value is never valid, and for `const`, that means nothing is
+valid.
 
-Often the value is quoted when it shouldn't be, like `"1"` for an integer.
-Another common case is `null` in an `enum` when `type` doesn't include
-`"null"`. Types are decided the same way the `type` keyword decides them,
+Often the value is quoted when it shouldn't be, like `"1"` for an integer,
+or there's a `null` in an `enum` when `type` doesn't include `"null"`. Types are decided the same way the `type` keyword decides them,
 so `1.0` is an integer. Each value is reported.
 
 It only looks at `type` in the same schema. It has no options.

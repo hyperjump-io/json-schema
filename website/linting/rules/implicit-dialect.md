@@ -2,13 +2,13 @@
 
 In `recommended`, as a warning.
 
-A root schema without `$schema` whose dialect came from somewhere else.
-That can be the `dialectUri` option of `jsonSchemaResolve`, such as from a
+A root schema without `$schema` whose dialect came from somewhere else:
+the `dialectUri` option of `jsonSchemaResolve`, which can come from a
 `schema` media type parameter, or the `defaultDialects` config. Other
-tools won't know the dialect, or they'll assume a different one. So will
-this tool if it's loaded differently. Every spec from draft-06 on says
-`$schema` SHOULD be in the root schema. draft-04 doesn't say, but the same
-problem applies.
+tools won't know the dialect, or they'll assume a different one, and so
+will this tool if the schema's loaded differently. Every spec from
+draft-06 on says `$schema` SHOULD be in the root schema. Draft-04 doesn't
+say, but the same problem applies.
 
 If a root schema has no `$schema` and its dialect can't be determined, the
 resolver reports an error instead.

@@ -2,10 +2,10 @@
 
 In `recommended`, as an error.
 
-`$vocabulary` anywhere but the document's root, in 2019-09 and 2020-12.
-`$vocabulary` says which vocabularies a meta-schema's dialect has. The
-specs say it belongs at the root of a meta-schema's document, and must not
-appear in subschemas.
+`$vocabulary` anywhere but the document's root, in 2019-09 and 2020-12. It
+says which vocabularies a meta-schema's dialect has. The specs say it
+belongs at the root of a meta-schema's document and must not appear in
+subschemas.
 
 This implementation ignores it anywhere else, even at the root of a schema
 with an `$id`, because a meta-schema is found by its URI, which only finds

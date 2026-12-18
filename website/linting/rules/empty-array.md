@@ -5,7 +5,7 @@ In `recommended`, as an error.
 An empty array where the specs say it can't be empty: `allOf`, `anyOf`,
 `oneOf`, `prefixItems`, v1's `type` and `conditional`, and draft-04's
 `required`, `enum`, and the arrays in `dependencies`. Each one still has
-an obvious meaning, so this implementation accepts it. An empty `allOf`,
+an obvious meaning, so this implementation accepts it: an empty `allOf`,
 `prefixItems`, `required`, or dependency has no effect, and an empty
 `anyOf`, `oneOf`, `type`, or `enum` allows nothing. Other implementations
 might not accept it, so it's an error in the recommended preset.

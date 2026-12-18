@@ -1,8 +1,9 @@
 # Invalid schemas
 
-Schemas are validated before they're used. A schema with a mistake can't be
-compiled. A `minLength` of `-1` or a misspelled keyword in v1 are examples.
-`compile` throws a `SchemaError` that lists every problem in the document.
+Schemas are validated before they're used, so a schema with a mistake,
+like a `minLength` of `-1` or a misspelled keyword in v1, can't be
+compiled. Instead, `compile` throws a `SchemaError` that lists every
+problem in the document.
 
 ```typescript
 import { SchemaError, toVFileMessage } from "@hyperjump/json-schema";
@@ -50,8 +51,8 @@ The schema at 'https://example.com/bad' is invalid: 'tpye' isn't a keyword in th
 | `severity` | `"error"` |
 
 `toVFileMessage` turns one into a
-[`VFileMessage`](https://github.com/vfile/vfile-message). It prints with its
-position, as shown above.
+[`VFileMessage`](https://github.com/vfile/vfile-message), which prints
+with its position, as shown above.
 
 If a schema references another document that has problems, the error is
 about the first document found to have problems.

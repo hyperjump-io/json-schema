@@ -1,7 +1,7 @@
 # JSON Schema
 
-A JSON Schema validator and linter for TypeScript. It works in Node.js and
-browsers.
+A JSON Schema validator and linter for TypeScript that works in Node.js
+and browsers.
 
 - **Every dialect.** JSON Schema v1, 2020-12, 2019-09, draft-07, draft-06,
   and draft-04 in any combination. A schema can reference a schema in

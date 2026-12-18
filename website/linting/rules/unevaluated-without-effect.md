@@ -3,10 +3,11 @@
 In `recommended`, as a warning.
 
 An `unevaluatedProperties` or `unevaluatedItems` that never sees an
-unevaluated property or item. The other keywords in its schema evaluate
-every one whenever they pass. For example, `additionalProperties: false`
-next to `unevaluatedProperties: false`, or an `allOf` schema with `items`.
-It always passes, so it has no effect.
+unevaluated property or item, because the other keywords in its schema
+evaluate every one whenever they pass. That's the case for
+`additionalProperties: false` next to `unevaluatedProperties: false`, for
+example, or an `allOf` schema with `items`. Since it always passes, it has
+no effect.
 
 In terms of what they lower to, it's one of these:
 
@@ -15,10 +16,10 @@ In terms of what they lower to, it's one of these:
 - `eachItem` starting from an index, where the items before it are marked
 - Another `unevaluated` selector
 
-Only what's marked whenever the schema passes counts. Something that every
-branch of an `anyOf`, `oneOf`, or `if` marks counts. Something only one
-branch marks doesn't. A keyword with a schema that allows everything, like
-`unevaluatedProperties: true`, is also reported by
+Only what's marked whenever the schema passes counts, so something that
+every branch of an `anyOf`, `oneOf`, or `if` marks counts, but something
+only one branch marks doesn't. A keyword with a schema that allows
+everything, like `unevaluatedProperties: true`, is also reported by
 `empty-catch-all-schema`.
 
 ## Examples

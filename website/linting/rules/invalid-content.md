@@ -9,13 +9,13 @@ doesn't decode is valid.
 
 - **`contentEncoding`:** the string has to be in the encoding: `base64`,
   `base32`, or `base16` as RFC 4648 defines them, with their padding, or
-  `7bit`, which is ASCII. `base16` can be lowercase. The name of an encoding
-  isn't case sensitive. `8bit` and `binary` allow any string.
+  `7bit`, which is ASCII. `base16` can be lowercase. The name of an
+  encoding isn't case sensitive. `8bit` and `binary` allow any string.
   `quoted-printable` and encodings it doesn't know aren't checked.
 - **`contentMediaType`:** a JSON media type, `application/json` or one
   with a `+json` suffix, has to parse as JSON, after it's decoded and read
-  as UTF-8. Other media types aren't checked. Neither is a media type when
-  the encoding isn't checked, since then the content isn't known.
+  as UTF-8. Other media types aren't checked, and neither is a media type
+  when the encoding isn't checked, since then the content isn't known.
 
 `contentSchema` isn't checked, so content that parses as JSON but doesn't
 match its schema isn't reported.

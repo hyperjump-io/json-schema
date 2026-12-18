@@ -2,10 +2,10 @@
 
 In `recommended`, as an error.
 
-A schema that applies itself to the same value. It can do it directly or
-through other schemas. Validating a value against it never ends, because
-each time the schema is applied it applies itself again. A reference back to the schema
-it's in is the usual cause, and it's usually meant to point somewhere
+A schema that applies itself to the same value, directly or through other
+schemas. Validating a value against it never ends, because each time the
+schema is applied it applies itself again. The usual cause is a reference
+back to the schema it's in, which was usually meant to point somewhere
 else.
 
 A schema that always applies itself can't be compiled. The rule also
@@ -13,10 +13,10 @@ reports one that only does it for some values, like a reference back to
 the schema in `then`, or in `anyOf` after another schema. That one
 compiles, and validating fails when a value leads to it.
 
-A schema that applies itself to a property or an item isn't reported.
-That's how a schema describes a tree, and it ends when the value does.
-References are followed into other documents. What a `$dynamicRef`
-applies isn't known until a value is validated, so it isn't followed.
+A schema that applies itself to a property or an item isn't reported,
+because that's how a schema describes a tree, and it ends when the value
+does. References are followed into other documents, but a `$dynamicRef`
+isn't, because what it applies isn't known until a value is validated.
 
 In draft-04 through draft-07, a schema that's a `$ref` is the schema it
 refers to. So references that lead back to each other, or a reference to

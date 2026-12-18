@@ -10,24 +10,26 @@ from files, and lint them. Each step builds on the one before it.
 npm install @hyperjump/json-schema
 ```
 
-It's an ES module with TypeScript types. It needs Node.js 24 or later. In a
-web browser, it needs Chrome 126 or later, Edge 126 or later, Firefox 131 or
-later, or Safari 18.4 or later. In an older one, importing it throws an
-error. In a browser, use a bundler that supports the `imports` field of
-`package.json`. Vite, webpack, esbuild, and Rollup all do.
+You'll need Node.js 24 or later. The package is an ES module and comes
+with its own TypeScript types, so there's nothing else to install.
 
+It works in browsers too, as long as your bundler understands the
+`imports` field of `package.json`, as Vite, webpack, esbuild, and Rollup
+do. It supports Chrome and Edge 126, Firefox 131, Safari 18.4, and later
+versions. Older browsers throw an error when they import it.
+
+npm also installs
 [`@hyperjump/browser`](https://github.com/hyperjump-io/browser/blob/main/website/README.md)
-is a peer dependency, so your code and this library share one copy of it.
-npm installs it along with this package. Some guides import from it, like
-`Hyperjump` for a session.
+for you. It's a peer dependency, which means your code and this library
+share one copy of it, and some of the guides import from it.
 
 ## Create a config
 
-The config holds everything your schemas need. That's the dialects it
-supports and how schemas are retrieved. A dialect is a version of JSON
-Schema. Most applications create one config and use it everywhere.
+The config holds everything your schemas need: the dialects it supports
+and how schemas are retrieved. A dialect is a version of JSON Schema. Most
+applications create one config and use it everywhere.
 
-`jsonSchemaConfig` makes a config. It starts without any dialects, so
+You make one with `jsonSchemaConfig`. It starts without any dialects, so
 give it the ones your schemas use. This tutorial uses JSON Schema v1.
 [Dialects](guides/dialects.md) lists the others.
 
@@ -40,10 +42,10 @@ const config = jsonSchemaConfig({ dialects: [v1Dialect] });
 
 ## Add a schema
 
-Schemas are identified by URI. A `SchemaRegistry` holds schemas you give
-it directly. It stores them by their `$id`. `with` returns a new registry
-that includes the schema. You'll pass the registry to each call that needs
-its schemas.
+Schemas are identified by URI. A `SchemaRegistry` holds the schemas you
+give it directly and stores them by their `$id`. Instead of changing the
+registry, `with` returns a new one that includes the schema. You'll pass
+the registry to each call that needs its schemas.
 
 ```typescript
 import { SchemaRegistry } from "@hyperjump/json-schema";
@@ -65,9 +67,9 @@ const registry = new SchemaRegistry<V1Schema>().with({
 `$schema` says which dialect the schema is written in. Every schema needs
 one.
 
-The registry's type is `V1Schema`, so it only accepts v1 schemas. That
-means TypeScript checks the schema as you write it. A misspelled keyword is
-a type error:
+Because the registry's type is `V1Schema`, it only accepts v1 schemas,
+which means TypeScript checks the schema as you write it. A misspelled
+keyword is a type error:
 
 ```typescript
 new SchemaRegistry<V1Schema>().with({
@@ -82,14 +84,14 @@ new SchemaRegistry<V1Schema>().with({
 Object literal may only specify known properties, but 'minLenght' does not exist in type ... Did you mean to write 'minLength'?
 ```
 
-[Schema types](guides/schema-types.md) lists each dialect's type. It also
-shows how to check schemas that aren't in a registry.
+[Schema types](guides/schema-types.md) lists each dialect's type and shows
+how to check schemas that aren't in a registry.
 
 ## Validate
 
-`validator` compiles the schema once. It finds the schema in the registry
-you give it. It returns a function you can call on as many values as you
-like.
+`validator` finds the schema in the registry you give it and compiles it
+once. What you get back is a function you can call on as many values as
+you like.
 
 ```typescript
 import { validator } from "@hyperjump/json-schema";
@@ -100,13 +102,13 @@ isPerson({ name: "Jason", age: 42 }); // true
 isPerson({ age: -1 }); // false
 ```
 
-Compiling is the slow part. It finds the schema and everything it
+Compiling is the slow part: it finds the schema and everything it
 references, checks that they're valid schemas, and prepares them for
-validation. Validating is fast.
+validation. After that, validating is fast.
 
-For a one-off check, `validate` compiles and validates in one call. You can
-pass the schema as a value instead of a URI. It compiles every time, so use
-`validator` for anything you validate more than once.
+For a one-off check, `validate` compiles and validates in one call. You
+can pass it the schema as a value instead of a URI. Because it compiles
+every time, use `validator` for anything you validate more than once.
 
 ```typescript
 import { validate } from "@hyperjump/json-schema";
@@ -116,8 +118,8 @@ await validate(config, { $schema: "https://json-schema.org/v1", type: "string" }
 
 ## Find out what's wrong
 
-By default, a validator only says whether a value is valid. Ask for the
-`BASIC` output format to get a list of errors.
+By default, a validator only says whether a value is valid. To get a
+list of errors, ask for the `BASIC` output format.
 
 ```typescript
 import { BASIC } from "@hyperjump/json-schema";
@@ -129,12 +131,12 @@ result.valid; // false
 result.errors.length; // 2
 ```
 
-The output format decides what validation returns and what type it has.
-With `BASIC`, `result` is a `BasicOutput`.
+The output format decides what validation returns and what type it has, so
+with `BASIC`, `result` is a `BasicOutput`.
 
-Each error says where in the value the problem is and which keyword failed.
-`instanceLocation` is a JSON Pointer to the value. `absoluteKeywordLocation`
-is the keyword:
+Each error says where in the value the problem is and which keyword
+failed. `instanceLocation` is a JSON Pointer to the value, and
+`absoluteKeywordLocation` is the keyword:
 
 | Instance location | Absolute keyword location |
 | --- | --- |
@@ -144,8 +146,8 @@ is the keyword:
 `/age` is less than the `minimum`. The object as a whole is missing a
 `required` property.
 
-Errors are data, not sentences. `outputErrorMessage` turns an error into a
-generic message:
+Errors are data, not sentences. To turn one into a generic message, use
+`outputErrorMessage`:
 
 ```typescript
 import { outputErrorMessage } from "@hyperjump/json-schema";
@@ -166,16 +168,17 @@ everything an error contains.
 ## Validate JSON text
 
 When the data is JSON text, like a file or a request body, pass
-`input: "json"` instead of parsing it yourself. Then each error has a
-`place`, which is the line and column of the value that failed. Syntax
-errors are reported too. The rest of the text is still validated, so you
-see every problem at once.
+`input: "json"` instead of parsing it yourself. Each error then has a
+`place`, the line and column of the value that failed. Syntax errors are
+reported too, but the rest of the text is still validated, so you see every
+problem at once.
 
 To print errors the way unified tools do, add them to a
 [`VFile`](https://github.com/vfile/vfile) and use
-[`vfile-reporter`](https://github.com/vfile/vfile-reporter).
-Install them with `npm install vfile vfile-reporter`. A failed constraint
-is an error. A syntax error the parser recovered from is a warning.
+[`vfile-reporter`](https://github.com/vfile/vfile-reporter), which you can
+install with `npm install vfile vfile-reporter`. A failed constraint
+becomes an error, and a syntax error the parser recovered from becomes a
+warning.
 
 ```typescript
 import { VFile } from "vfile";
@@ -213,10 +216,10 @@ into messages.
 
 ## Load schemas from files
 
-Real schemas usually live in files and reference each other. Compile a
-schema by its `file:` URL, and its references are resolved relative to it.
-A file is a schema if its `$schema` is a dialect or its name ends with
-`.schema.json`.
+Real schemas usually live in files and reference each other. When you
+compile a schema by its `file:` URL, its references resolve relative to
+it. A file counts as a schema if its `$schema` is a dialect or its name
+ends with `.schema.json`.
 
 ```json
 {
@@ -237,17 +240,17 @@ const uri = pathToFileURL("./schemas/person.schema.json").href;
 const isPerson = await validator(config, uri);
 ```
 
-By default, only files in the working directory can be retrieved. A schema
-can't reference a file elsewhere on the machine or a URL on your network.
-[Loading schemas](guides/loading-schemas.md) covers registries, files, and
-HTTP. [Controlling retrieval](guides/retrieval.md) covers what can be
-retrieved.
+By default, only files in the working directory can be retrieved, so a
+schema can't reference a file elsewhere on the machine or a URL on your
+network. [Loading schemas](guides/loading-schemas.md) covers registries,
+files, and HTTP. [Controlling retrieval](guides/retrieval.md) covers what
+can be retrieved.
 
 ## Lint the schema
 
 A schema can be valid and still not do what its author meant. Lint rules
-find those mistakes. `lint` runs the recommended rules on a schema document.
-It returns what they find as `SchemaMessage`s.
+find those mistakes. `lint` runs the recommended rules on a schema
+document and returns what they find as `SchemaMessage`s.
 
 ```typescript
 import { lint } from "@hyperjump/json-schema";

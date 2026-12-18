@@ -1,10 +1,10 @@
 # Annotations
 
-Some keywords don't validate anything. Instead, they describe the value.
-Examples are `title`, `description`, `default`, `examples`, `deprecated`,
-and `readOnly`. Their values are annotations. A form generator can use them
-for labels and default values. An editor can show a `description` on
-hover.
+Some keywords, like `title`, `description`, `default`, `examples`,
+`deprecated`, and `readOnly`, don't validate anything. Instead, they
+describe the value, and their values are annotations. A form generator can
+use them for labels and default values. An editor can show a `description`
+on hover.
 
 An annotation belongs to part of a value. In this schema, `"Name"` is the
 `title` of the `name` property, not of the whole object.
@@ -23,8 +23,8 @@ An annotation belongs to part of a value. In this schema, `"Name"` is the
 
 ## Getting annotations
 
-`annotate` validates a value and returns it as a JSON AST. That's a tree of
-nodes with each node's annotations attached to it.
+`annotate` validates a value and returns it as a JSON AST, which is a tree
+of nodes with each node's annotations attached to it.
 
 ```typescript
 const annotatePerson = await annotator(config, "https://example.com/person");
@@ -40,8 +40,8 @@ Each part of the value has its own node, with its own annotations. See
 
 With `input: "json"`, it does the same for JSON text, and the nodes have
 positions. With `input: "node"`, it annotates a node you already have, and
-`node` is the one you passed in, or the root of a document you passed in. Like `validator`, it takes an
-[`output`](output.md) option.
+`node` is the one you passed in, or the root of a document you passed in.
+Like `validator`, it takes an [`output`](output.md) option.
 
 ## Reading an annotation
 
@@ -56,15 +56,15 @@ import { annotation } from "@hyperjump/json-schema";
 annotation(config, node, "title"); // ["Person"]
 ```
 
-It always returns a list. A node can have more than one value for a
-keyword, one from each schema that applied to it. For example, two schemas
-in an `allOf` might each have a `title`. A node without the annotation gets
-an empty list.
+It always returns a list, because a node can have more than one value for
+a keyword, one from each schema that applied to it. Two schemas in an
+`allOf` might each have a `title`, for example. A node without the
+annotation gets an empty list.
 
 Most annotation keywords, like `title` and `description`, are the same
 keyword in every dialect, so one dialect's names find them in a schema of
-any dialect. A few names mean a different keyword in another dialect.
-`format` in draft-04 through draft-07 isn't v1's `format`, so for a
+any dialect. A few names mean a different keyword in another dialect,
+though. `format` in draft-04 through draft-07 isn't v1's `format`, so for a
 draft-07 schema, pass the dialect's URI too:
 
 ```typescript
@@ -88,10 +88,11 @@ annotation(config, node, "https://example.com/keyword/units"); // ["kg"]
 
 ## Finding a node
 
-`node` is the whole value. The `title` of the `name` property is on the
-node for `name`, so get to that node first. The tree is a JSON AST from
+`node` is the whole value, but the `title` of the `name` property is on
+the node for `name`, so you need to get to that node first. The tree is a
+JSON AST from
 [`@hyperjump/browser`](https://github.com/hyperjump-io/browser/blob/main/website/parsing.md),
-so its functions read it. `jsonPointerGet` takes a JSON Pointer, and
+so you can read it with that package's functions. `jsonPointerGet` takes a JSON Pointer, and
 `jsonStep` takes one property name or array index:
 
 ```typescript
@@ -104,12 +105,12 @@ annotation(config, jsonStep("name", node), "title"); // ["Name"]
 `jsonObjectEntries` and `jsonArrayIter` go through an object's properties
 and an array's items.
 
-To check every node, walk the tree. It's a
-[unist](https://github.com/syntax-tree/unist) tree, so unist utilities like
+To check every node, walk the tree. Because it's a
+[unist](https://github.com/syntax-tree/unist) tree, unist utilities like
 [`unist-util-visit`](https://github.com/syntax-tree/unist-util-visit) work
-on it. Its nodes have the type `"json"`. With `input: "json"`, each node has
-its position in the text, so you can say where something is. This finds the
-values a schema says are deprecated:
+on it. Its nodes have the type `"json"`. With `input: "json"`, each node
+has its position in the text, so you can say where something is. This
+example finds the values a schema says are deprecated:
 
 ```typescript
 import { visit } from "unist-util-visit";
@@ -126,16 +127,17 @@ visit(node, "json", (valueNode) => {
 
 ## Which annotations are kept
 
-Annotations follow the spec. Only schemas that a value passes can annotate
-it. An `anyOf` schema that fails doesn't contribute anything. Neither does
-the `else` of an `if` that passed.
+Annotations follow the spec, so only schemas that a value passes can
+annotate it. An `anyOf` schema that fails doesn't contribute anything, and
+neither does the `else` of an `if` that passed.
 
 Some unknown keywords are annotations, like `x-` keywords in v1. They're
 stored under `https://json-schema.org/keyword/unknown#` followed by their
-name. For example, `https://json-schema.org/keyword/unknown#x-internal`.
+name, so `x-internal` is stored under
+`https://json-schema.org/keyword/unknown#x-internal`.
 
 To also see annotations from schemas that fail, use an
-[evaluation plugin](../extending/plugins.md). This is useful for showing a
+[evaluation plugin](../extending/plugins.md), which is useful for showing a
 `description` in a document that has errors.
 
 ## What a schema evaluated

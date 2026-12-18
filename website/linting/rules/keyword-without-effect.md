@@ -2,16 +2,14 @@
 
 In `recommended`, as a warning.
 
-A keyword that's the same as leaving it out, based on what it lowers to.
-Its group always passes and doesn't annotate or mark anything. The rule
-follows the schemas the keyword applies, and a schema with no effect
-counts as `true`. Examples are `properties: {}`, `required: []`,
-`minLength: 0`, `uniqueItems: false`, `propertyNames: {}`, and
-`allOf: [{}]`.
+A keyword that's the same as leaving it out, judging by what it lowers to:
+its group always passes and doesn't annotate or mark anything. The rule
+follows the schemas the keyword applies and counts a schema with no effect
+as `true`, so it reports `properties: {}`, `required: []`, `minLength: 0`,
+`uniqueItems: false`, `propertyNames: {}`, and `allOf: [{}]`.
 
 It also reports a sibling that doesn't change how the keywords that read it
-lower. Examples are `minContains: 1` and draft-04's
-`exclusiveMaximum: false`.
+lower, like `minContains: 1` or draft-04's `exclusiveMaximum: false`.
 
 Some keywords only mark particular properties or items as evaluated, like
 `properties: { "a": true }`. Those are only reported if nothing in the
@@ -32,16 +30,16 @@ other keywords don't cover, like `additionalProperties: true`, marks them
 all as evaluated. So, like `properties`, it's only reported if nothing can
 read the marks, which is in a subschema. `empty-catch-all-schema` reports
 it everywhere, so a schema that relies on those marks can turn that rule
-off and still have this one report the ones without effect. Some
-other rules report a keyword that has no effect because of its siblings,
-like `contentSchema` without `contentMediaType`. Unknown keywords are left
-to `unknown-keyword` so that its `ignore` option works. An empty array
-where a spec says it can't be empty, like `allOf: []`, is left to
+off and still have this one report the ones without effect. Some other
+rules report a keyword that has no effect because of its siblings, like
+`contentSchema` without `contentMediaType`. This rule leaves unknown
+keywords to `unknown-keyword` so that its `ignore` option works. An empty
+array where a spec says it can't be empty, like `allOf: []`, is left to
 [`empty-array`](empty-array.md), which reports it as an error.
 
-References are followed, including into other documents. A `$ref` to a
-schema with no effect has no effect. A reference that can't be followed
-is treated as having an effect.
+The rule follows references, including into other documents, so a `$ref` to
+a schema with no effect has no effect either. A reference it can't follow
+counts as having an effect.
 
 ## Examples
 

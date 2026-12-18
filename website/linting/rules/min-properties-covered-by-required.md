@@ -5,7 +5,7 @@ In `recommended`, as a warning.
 `minProperties` that's no more than the number of properties the schema's
 other keywords already require. An object that passes those keywords
 already has that many properties, so `minProperties` never fails on its
-own. It's probably out of date. Or it was meant to count properties beyond
+own. It's probably out of date, or it was meant to count properties beyond
 the required ones, which it doesn't. If more properties are required than
 `maxProperties` allows, `contradictory-limits` reports it.
 

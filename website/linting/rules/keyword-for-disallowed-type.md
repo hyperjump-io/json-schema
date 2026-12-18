@@ -15,9 +15,8 @@ apply to any type, so they aren't reported. That includes a format the
 dialect doesn't support, one whose definition isn't in the config, and one
 whose definition doesn't say.
 
-It only looks at `type` in the same schema. It doesn't look at other
-schemas that apply to the same value, like one in an `allOf`. It has no
-options.
+It only looks at `type` in the same schema, not at other schemas that
+apply to the same value, like one in an `allOf`. It has no options.
 
 ## Examples
 
