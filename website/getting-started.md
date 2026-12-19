@@ -64,8 +64,10 @@ const registry = new SchemaRegistry<Draft202012Schema>().with({
 });
 ```
 
-`$schema` says which dialect the schema is written in. Every schema needs
-one.
+`$schema` says which dialect the schema is written in. A schema without
+one needs its dialect from somewhere else, like the registry's
+`dialectUri` option. See
+[Schemas without `$schema`](guides/dialects.md#schemas-without-schema).
 
 Because the registry's type is `Draft202012Schema`, it only accepts
 2020-12 schemas, which means TypeScript checks the schema as you write it.
@@ -102,9 +104,9 @@ isPerson({ name: "Jason", age: 42 }); // true
 isPerson({ age: -1 }); // false
 ```
 
-Compiling is the slow part: it finds the schema and everything it
-references, checks that they're valid schemas, and prepares them for
-validation. After that, validating is fast.
+Compiling finds the schema and everything it references, checks that
+they're valid schemas, and prepares them for validation. It only happens
+once, so each call to the function just validates.
 
 For a one-off check, `validate` compiles and validates in one call. You
 can pass it the schema as a value instead of a URI. Because it compiles
