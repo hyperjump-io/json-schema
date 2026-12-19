@@ -5,11 +5,9 @@ document. Use it to publish a schema that works without its files, or to
 give a schema to a tool that can't follow references between documents.
 
 ```typescript
-import { pathToFileURL } from "node:url";
 import { bundle } from "@hyperjump/json-schema";
 
-const uri = pathToFileURL("./schemas/person.schema.json").href;
-const bundled = await bundle(config, uri, {
+const bundled = await bundle(config, "./schemas/person.schema.json", {
   id: "https://example.com/schemas/person.schema.json"
 });
 ```

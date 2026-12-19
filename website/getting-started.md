@@ -182,9 +182,9 @@ To report errors the way unified tools do, with their positions, see
 
 ## Load schemas from files
 
-Real schemas usually live in files and reference each other. When you
-compile a schema by its `file:` URL, its references resolve relative to
-it. A file counts as a schema if its `$schema` is a dialect or its name
+Real schemas usually live in files and reference each other. To compile
+one, give its URL relative to the working directory, and its references
+resolve relative to it. A file counts as a schema if its `$schema` is a dialect or its name
 ends with `.schema.json`.
 
 ```json
@@ -200,10 +200,7 @@ ends with `.schema.json`.
 ```
 
 ```typescript
-import { pathToFileURL } from "node:url";
-
-const uri = pathToFileURL("./schemas/person.schema.json").href;
-const isPerson = await validator(config, uri);
+const isPerson = await validator(config, "./schemas/person.schema.json");
 ```
 
 By default, only files in the working directory can be retrieved, so a

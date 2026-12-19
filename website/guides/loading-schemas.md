@@ -153,18 +153,16 @@ const fromFiles = new SchemaRegistry([...registry].filter((entry) => entry.origi
 
 ## Files
 
-Compile a schema in a file by its `file:` URL. References in it are
-resolved relative to the file, so a `$ref` of `./address.schema.json` finds
-the file next to it. A reference, an `$id`, or a `$schema` can't be a
+Compile a schema in a file by its `file:` URL. A relative URL is
+resolved against the working directory. References in the schema are
+resolved relative to its file, so a `$ref` of `./address.schema.json`
+finds the file next to it. A reference, an `$id`, or a `$schema` can't be a
 `file:` URL, because it would only work on your machine. A custom
 meta-schema in a file needs an `$id`, and it's found by that `$id` from a
 [registry](#registries).
 
 ```typescript
-import { pathToFileURL } from "node:url";
-
-const uri = pathToFileURL("./schemas/person.schema.json").href;
-const isPerson = await validator(config, uri);
+const isPerson = await validator(config, "./schemas/person.schema.json");
 ```
 
 A `.json` file is a schema if its `$schema` is a dialect, like
