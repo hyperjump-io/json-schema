@@ -19,7 +19,12 @@ written. Custom keywords are part of the type.
   because the resolver picks one by JSON type. Without it, `itemPattern`'s
   recursive type expanded forever.
 - **`SchemaOf<K, Uri, U>`** maps keyword names to their types. `$schema`
-  is `Uri`, with or without an empty fragment. When unknown keywords are
+  is only the form the dialect's meta-schema identifies itself with:
+  `Uri#` for draft-04 through draft-07, `Uri` otherwise, the same list as
+  `canonicalDialectUri` in `lint/utilities.js`. Rejected: accepting both
+  forms. The conversion is in `SchemaOf`, not in
+  each dialect's type, because a type from a config (`DialectSchema`) only
+  has the URI without a fragment. When unknown keywords are
   errors, only `x-` names can be added. Otherwise any name can, as those
   dialects allow, but known keywords are still checked.
 - **Built-in dialects declare their types,** a pair each (`V1Keywords`,

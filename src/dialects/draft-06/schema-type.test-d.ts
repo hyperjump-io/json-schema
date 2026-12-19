@@ -105,6 +105,9 @@ import uniqueItemsKeyword from "../../keywords/uniqueItems.js";
 // @ts-expect-error Another dialect
 ({ $schema: "http://json-schema.org/draft-04/schema#" }) satisfies Draft06Schema;
 
+// @ts-expect-error `$schema` without the empty fragment draft-06's meta-schema uses
+({ $schema: "http://json-schema.org/draft-06/schema" }) satisfies Draft06Schema;
+
 // A custom keyword's subschemas are Draft06 schemas with the custom keyword
 type MySchema = Draft06Schema<{ myKeyword: Keyword<Expression[], { array: "schema" }> }>;
 

@@ -99,8 +99,10 @@ const person = {
 Type 'string' is not assignable to type 'number'.
 ```
 
-`$schema` can end with `#`, which draft-04 through draft-07 schemas
-usually do.
+`$schema` has to be the dialect's URI the way its meta-schema writes it.
+For draft-04 through draft-07, that's with a `#` at the end, like
+`http://json-schema.org/draft-07/schema#`. For 2019-09, 2020-12, and v1,
+it's without one.
 
 ## In a registry
 

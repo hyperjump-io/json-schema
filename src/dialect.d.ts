@@ -146,15 +146,29 @@ export type DialectExtension<E extends DialectKeywords = DialectKeywords> = {
 export type UnknownKeywords = "error" | "annotation" | "ignore";
 
 /**
+ * The `$schema` of a dialect's schemas: the dialect's URI as its
+ * meta-schema identifies itself. That's with an empty fragment for draft-04
+ * through draft-07, like `http://json-schema.org/draft-07/schema#`, and the
+ * URI itself for every other dialect. The same list is
+ * `canonicalDialectUri` in `lint/utilities.js`.
+ */
+type SchemaKeywordUri<Uri extends string> = Uri extends
+  | "http://json-schema.org/draft-04/schema"
+  | "http://json-schema.org/draft-06/schema"
+  | "http://json-schema.org/draft-07/schema"
+  ? `${Uri}#`
+  : Uri;
+
+/**
  * The type of a schema in a dialect, for checking schemas written in
  * TypeScript. `K` maps the dialect's keyword names to their definitions'
  * types, `Uri` is the dialect's URI, and `U` is what an unknown keyword
  * means. If it's an error, only keywords starting with `x-` are allowed.
  * Otherwise, any keyword is, but the values of the dialect's keywords are
- * still checked. `$schema` can have an empty fragment, as draft-04 through
- * draft-07 schemas usually do. The
- * type of each keyword's value is its {@link KeywordValue}. The built-in dialects
- * export their schema types, such as `V1Schema`.
+ * still checked. `$schema` is the dialect's URI as its meta-schema
+ * identifies itself ({@link SchemaKeywordUri}). The type of each keyword's
+ * value is its {@link KeywordValue}. The built-in dialects export their
+ * schema types, such as `V1Schema`.
  *
  * ```ts
  * type MySchema = SchemaOf<V1Keywords & { myKeyword: typeof myKeyword }, typeof v1DialectUri, "error">;
@@ -166,7 +180,7 @@ export type UnknownKeywords = "error" | "annotation" | "ignore";
  * the type.
  */
 export type SchemaOf<K extends Record<string, Keyword<any, any, any>>, Uri extends string, U extends UnknownKeywords> = boolean | (
-  { $schema?: Uri | `${Uri}#` }
+  { $schema?: SchemaKeywordUri<Uri> }
   & { [Name in keyof K]?: KeywordValue<K[Name], SchemaOf<K, Uri, U>> }
   & (U extends "error" ? { [name: `x-${string}`]: unknown } : { [name: string]: unknown })
 );

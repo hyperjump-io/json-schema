@@ -151,6 +151,9 @@ import formatKeyword from "../../keywords/format.js";
 // @ts-expect-error Another dialect
 ({ $schema: "https://json-schema.org/draft/2020-12/schema" }) satisfies Draft201909Schema;
 
+// @ts-expect-error `$schema` with an empty fragment, which 2019-09's meta-schema doesn't use
+({ $schema: "https://json-schema.org/draft/2019-09/schema#" }) satisfies Draft201909Schema;
+
 // A custom keyword's subschemas are Draft201909 schemas with the custom keyword
 type MySchema = Draft201909Schema<{ myKeyword: Keyword<Expression[], { array: "schema" }> }>;
 

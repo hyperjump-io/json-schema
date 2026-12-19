@@ -147,9 +147,6 @@ import requireAllExceptKeyword from "../../keywords/requireAllExcept.js";
 
 true satisfies V1Schema;
 
-// `$schema` can have an empty fragment
-({ $schema: "https://json-schema.org/v1#" }) satisfies V1Schema;
-
 // A schema can be readonly
 const readonlySchema = {
   properties: { name: { type: "string" } },
@@ -178,6 +175,9 @@ readonlySchema satisfies V1Schema;
 
 // @ts-expect-error Another dialect
 ({ $schema: "https://json-schema.org/draft/2020-12/schema" }) satisfies V1Schema;
+
+// @ts-expect-error `$schema` with an empty fragment, which v1's meta-schema doesn't use
+({ $schema: "https://json-schema.org/v1#" }) satisfies V1Schema;
 
 // A custom keyword's subschemas are v1 schemas with the custom keyword
 type MyKeyword = Keyword<[string, Expression | number[]][], { map: ["schema", { array: "data" }] }>;

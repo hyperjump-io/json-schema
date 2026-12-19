@@ -122,6 +122,9 @@ import writeOnlyKeyword from "../../keywords/writeOnly.js";
 // @ts-expect-error Another dialect
 ({ $schema: "https://json-schema.org/draft/2020-12/schema" }) satisfies Draft07Schema;
 
+// @ts-expect-error `$schema` without the empty fragment draft-07's meta-schema uses
+({ $schema: "http://json-schema.org/draft-07/schema" }) satisfies Draft07Schema;
+
 // A custom keyword's subschemas are Draft07 schemas with the custom keyword
 type MySchema = Draft07Schema<{ myKeyword: Keyword<Expression[], { array: "schema" }> }>;
 
