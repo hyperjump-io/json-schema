@@ -34,14 +34,26 @@ export const startOf = (state) => typeof state === "number" ? state : state.star
  */
 export const isCondition = (schemaHandle, parent) => typeof parent === "object" && parent.conditions.has(schemaHandle);
 
-/** @type (ruleId: string, absoluteKeywordLocation: string, at: EvaluationLocation) => ValidationError */
-export const validationError = (ruleId, absoluteKeywordLocation, at) => ({
-  source: "json-schema",
-  ruleId: ruleId,
-  absoluteKeywordLocation: absoluteKeywordLocation,
-  instanceLocation: at.instanceLocation,
-  place: at.node?.position
-});
+/**
+ * An instance that isn't JSON text has no position, so its errors have no
+ * `place`, rather than an undefined one
+ *
+ * @type (ruleId: string, absoluteKeywordLocation: string, at: EvaluationLocation) => ValidationError
+ */
+export const validationError = (ruleId, absoluteKeywordLocation, at) => {
+  /** @type ValidationError */
+  const error = {
+    source: "json-schema",
+    ruleId: ruleId,
+    absoluteKeywordLocation: absoluteKeywordLocation,
+    instanceLocation: at.instanceLocation
+  };
+  const place = at.node?.position;
+  if (place !== undefined) {
+    error.place = place;
+  }
+  return error;
+};
 
 /**
  * Says each error's location, and its subschemas' errors' locations, with

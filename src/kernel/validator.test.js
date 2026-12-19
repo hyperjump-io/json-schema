@@ -736,9 +736,10 @@ describe("Validator", () => {
         source: "json-schema",
         ruleId: typeKeyword.uri,
         absoluteKeywordLocation: "https://example.com/basic#/$defs/number/type",
-        instanceLocation: "/foo",
-        place: undefined
+        instanceLocation: "/foo"
       });
+      // A value that isn't JSON text has no position, so there's no `place` at all
+      expect(Object.hasOwn(result.errors[0], "place")).to.equal(false);
     });
 
     // A file's location would reveal where the schemas are on the machine
@@ -764,16 +765,15 @@ describe("Validator", () => {
         ruleId: "https://example.com/keyword/properties",
         absoluteKeywordLocation: `${mainPath}#/properties`,
         instanceLocation: "",
-        place: undefined,
         errors: [{
           source: "json-schema",
           ruleId: "https://example.com/keyword/ref",
           absoluteKeywordLocation: `${mainPath}#/properties/bar/$ref`,
           instanceLocation: "/bar",
-          place: undefined,
-          errors: [{ source: "json-schema", ruleId: typeKeyword.uri, absoluteKeywordLocation: `${otherPath}#/type`, instanceLocation: "/bar", place: undefined }]
+          errors: [{ source: "json-schema", ruleId: typeKeyword.uri, absoluteKeywordLocation: `${otherPath}#/type`, instanceLocation: "/bar" }]
         }]
       }]);
+      expect(Object.hasOwn(detailed.errors[0], "place")).to.equal(false);
     });
 
     test("a location that isn't in a file stays absolute", async () => {
