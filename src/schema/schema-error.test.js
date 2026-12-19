@@ -1,5 +1,6 @@
 import { describe, test, expect } from "vitest";
-import { jsonSchemaConfig, SchemaError, toVFileMessage } from "../json-schema.js";
+import { jsonSchemaConfig, SchemaError } from "../json-schema.js";
+import { toVFileMessage } from "../output/validation-error.js";
 import { SchemaRegistry } from "../registry/schema-registry.js";
 import { v1Dialect, v1DialectUri } from "../dialects/v1/index.js";
 import { compile } from "../operations/compile.js";

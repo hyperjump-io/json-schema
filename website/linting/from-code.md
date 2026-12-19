@@ -95,9 +95,8 @@ Each result is a `SchemaMessage`, which is a plain object:
 | `location` | The URI of the value it's about: a schema's canonical URI, or the instance document's URI and a JSON Pointer |
 | `source` | `"json-schema-lint"` for lint rules, `"json-schema"` for schema problems and validation errors, `"json"` for syntax errors and the parser's warnings |
 
-`toVFileMessage` turns one into a
-[`VFileMessage`](https://github.com/vfile/vfile-message), which prints
-with its position.
+To report them with their positions, see
+[Reporting errors](../unified/reporting-errors.md).
 
 When the text of a schema or an instance has the same property name more
 than once, the parser warns about each one (`duplicate-property-name`).

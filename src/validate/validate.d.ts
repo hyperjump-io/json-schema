@@ -25,8 +25,8 @@ export type JsonSchemaValidateOptions = {
  * Validates a JSON document against a schema. This runs after `rejsonParse`.
  *
  * Validation errors are added to the file as errors (`fatal: true`), with
- * their positions in the document and generic messages (see
- * `outputErrorMessage`). The rule ID is the URI of the keyword that failed,
+ * their positions in the document and generic messages, like
+ * `Fails the constraint at '…'`. The rule ID is the URI of the keyword that failed,
  * and the source is `json-schema`. The failing value is the message's
  * ancestor (`ancestors`), so a reporter can say where it is by its
  * `location`. The tree isn't changed, unless the

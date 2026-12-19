@@ -32,9 +32,13 @@ The operations are functions that take a config (see
   and syntax errors have no messages. Plain objects made BASIC about 40% and DETAILED about 55%
   faster on the test suite's invalid instances than `VFileMessage`s. An
   `Error` costs about 0.25µs even without a stack trace, and messages
-  took time to build. `toVFileMessage` makes them `VFileMessage`s where
-  they're reported, which unified needs anyway: `file.message` makes a
-  message that belongs to the file.
+  took time to build. They become `VFileMessage`s where they're reported,
+  which unified needs anyway: `file.message` makes a message that belongs
+  to the file.
+- Nothing public makes message text for an output error. The text is the
+  caller's, or another output format's. `outputErrorMessage` and
+  `toVFileMessage` are internal: the `jsonSchemaValidate` plugin's
+  messages and the causes of thrown errors use them.
 - Schema problems are collected and thrown in one `SchemaError`, each with
   a message, because only the resolver or keyword that found it can say
   what's wrong.

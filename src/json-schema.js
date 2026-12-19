@@ -1,7 +1,6 @@
 import { compose, defaultStack, httpCache as httpCacheLayer } from "@hyperjump/browser";
 import { jsonSchemaMediaTypes } from "./media-types.js";
 
-export { outputErrorMessage, toVFileMessage } from "./output/validation-error.js";
 export { SchemaError } from "./schema/schema-error.js";
 export { extendDialect } from "./dialects/extend-dialect.js";
 

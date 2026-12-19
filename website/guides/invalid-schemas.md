@@ -6,7 +6,7 @@ compiled. Instead, `compile` throws a `SchemaError` that lists every
 problem in the document.
 
 ```typescript
-import { SchemaError, toVFileMessage } from "@hyperjump/json-schema";
+import { SchemaError } from "@hyperjump/json-schema";
 
 const registry = new SchemaRegistry().with(`{
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -23,14 +23,14 @@ try {
   }
 
   for (const message of error.messages) {
-    console.log(String(toVFileMessage(message)));
+    console.log(message.message);
   }
 }
 ```
 
 ```text
-4:16-4:18: Expected a non-negative integer
-5:11-5:19: Expected one of 'null', 'boolean', 'object', 'array', 'number', 'string', 'integer', or an array of them
+Expected a non-negative integer
+Expected one of 'null', 'boolean', 'object', 'array', 'number', 'string', 'integer', or an array of them
 ```
 
 The error's own `message` summarizes them:
@@ -50,9 +50,8 @@ The schema at 'https://example.com/bad' is invalid: Expected a non-negative inte
 | `source` | `"json-schema"`, or `"json"` for a syntax error |
 | `severity` | `"error"` |
 
-`toVFileMessage` turns one into a
-[`VFileMessage`](https://github.com/vfile/vfile-message), which prints
-with its position, as shown above.
+To report them with their positions, see
+[Reporting errors](../unified/reporting-errors.md).
 
 If a schema references another document that has problems, the error is
 about the first document found to have problems.

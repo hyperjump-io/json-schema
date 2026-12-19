@@ -37,6 +37,6 @@ Rejected:
   the URI has it on a property.
 - Relativizing in the CLI's reporter. Messages reach more than the CLI:
   the language server, `lint(uri)`, and code that logs
-  `outputErrorMessage`.
+  messages.
 - Rewriting every `file:` URI in message text. Which part is a URI isn't
   known. The places that make messages know.

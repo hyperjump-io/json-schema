@@ -1,6 +1,6 @@
 import type { JsonSyntaxError, relativeFileUrl } from "@hyperjump/browser";
 import type { EvaluationPlugin } from "../kernel/evaluation-plugin.d.ts";
-import type { DetailedValidationError, toVFileMessage, ValidationError } from "./validation-error.d.ts";
+import type { DetailedValidationError, ValidationError } from "./validation-error.d.ts";
 
 /**
  * An output format, passed to an evaluation as `output`. `R` is its result.
@@ -16,8 +16,7 @@ import type { DetailedValidationError, toVFileMessage, ValidationError } from ".
  *
  * The built-in formats are `FLAG`, `BASIC`, and `DETAILED`. Their errors are plain data without
  * messages. Messages that explain errors are left to other output formats,
- * such as `@hyperjump/json-schema-errors`. {@link toVFileMessage} gives an
- * error a generic message to report it with unified tooling.
+ * such as `@hyperjump/json-schema-errors`.
  */
 export type OutputFormat<R = unknown> = () => {
   plugin?: EvaluationPlugin;

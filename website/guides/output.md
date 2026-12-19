@@ -140,32 +140,14 @@ for (const error of result.errors) {
 Errors don't come with messages. A good message depends on who's reading
 it, so that's left to you or to another output format.
 
-`outputErrorMessage` turns an error into a generic message, which is fine
-for logs and for developers:
-
-```typescript
-import { outputErrorMessage } from "@hyperjump/json-schema";
-
-for (const error of result.errors) {
-  console.log(outputErrorMessage(error));
-}
-```
-
-```text
-'/age' fails the constraint at 'https://example.com/person#/properties/age/minimum'
-The instance fails the constraint at 'https://example.com/person#/required'
-```
-
 To write your own messages, switch on the keyword's name, which is the
 last segment of `absoluteKeywordLocation`, and use `instanceLocation`. If
 you need to tell apart keywords that mean different things in different
 dialects, switch on `ruleId` instead. To get the keyword's value, look it
 up at `absoluteKeywordLocation` in your schema.
 
-To report errors with their line and column, such as in an editor or on the
-command line, use `toVFileMessage`, which turns an error into a
-[`VFileMessage`](https://github.com/vfile/vfile-message). See
-[Reporting errors](../unified/reporting-errors.md).
+To report errors with their line and column, such as in an editor or on
+the command line, see [Reporting errors](../unified/reporting-errors.md).
 
 To add an output format of your own, see
 [Custom output formats](../extending/output-formats.md).

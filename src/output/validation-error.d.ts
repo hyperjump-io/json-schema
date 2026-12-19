@@ -5,8 +5,8 @@ import type { SchemaMessage } from "../schema/schema-error.d.ts";
 
 /**
  * An instance location failed a keyword. It's plain data, without a message.
- * Use {@link toVFileMessage} to report it with unified tooling, or
- * {@link outputErrorMessage} to describe it.
+ * To report it with unified tooling, give `file.message` your own text and
+ * the error's `place`, `ruleId`, and `source`.
  */
 export type ValidationError = {
   source: "json-schema";
@@ -30,9 +30,11 @@ export type DetailedValidationError = ValidationError & {
 };
 
 /**
- * A description of an output error for people. A validation error says which
- * keyword failed, by its absolute keyword location. It also says where in the
- * instance, unless the error has a position to report that.
+ * A description of an output error for people, which {@link toVFileMessage}
+ * and the `jsonSchemaValidate` plugin use. It isn't public.
+ * A validation error says which keyword failed, by its absolute keyword
+ * location. It also says where in the instance, unless the error has a
+ * position to report that.
  *
  * ```
  * '/age' fails the constraint at 'https://example.com/person#/properties/age/minimum'
@@ -41,10 +43,9 @@ export type DetailedValidationError = ValidationError & {
 export const outputErrorMessage: (error: OutputError) => string;
 
 /**
- * An output error as a `VFileMessage`, described by
+ * An output error as a `VFileMessage` described by
  * {@link outputErrorMessage}, or a {@link SchemaMessage} with its own
  * message, its document's URI as the `file`, and `fatal` if it's an error.
- * To add one to a `VFile`, use `file.message` with the message and its
- * `place`, `ruleId`, and `source` instead.
+ * It's for errors thrown with a cause. It isn't public.
  */
 export const toVFileMessage: (error: OutputError | SchemaMessage) => VFileMessage;

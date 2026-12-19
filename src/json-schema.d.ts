@@ -6,7 +6,6 @@ import type { SchemaRegistry } from "./registry/schema-registry.d.ts";
 import type { schemaMediaType } from "./schema/media-type-plugin.d.ts";
 import type { jsonOrSchemaMediaType } from "./schema/json-media-type-plugin.d.ts";
 
-export { outputErrorMessage, toVFileMessage } from "./output/validation-error.js";
 export { SchemaError } from "./schema/schema-error.js";
 export type { ValidationError, DetailedValidationError } from "./output/validation-error.js";
 export type { SchemaMessage } from "./schema/schema-error.js";

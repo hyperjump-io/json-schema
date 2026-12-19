@@ -1,11 +1,10 @@
 import type { Iri } from "@hyperjump/uri";
 import type { Point, Position } from "unist";
-import type { toVFileMessage } from "../output/validation-error.d.ts";
 
 /**
  * A problem with a schema document. It's plain data, like a validation
- * error, so it can be collected and passed around. Use
- * {@link toVFileMessage} to report it with unified tooling.
+ * error, so it can be collected and passed around. Its `message` says
+ * what's wrong.
  */
 export type SchemaMessage = {
   /**

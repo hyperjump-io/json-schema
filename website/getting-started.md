@@ -148,24 +148,9 @@ failed. `instanceLocation` is a JSON Pointer to the value, and
 `/age` is less than the `minimum`. The object as a whole is missing a
 `required` property.
 
-Errors are data, not sentences. To turn one into a generic message, use
-`outputErrorMessage`:
-
-```typescript
-import { outputErrorMessage } from "@hyperjump/json-schema";
-
-for (const error of result.errors) {
-  console.log(outputErrorMessage(error));
-}
-```
-
-```text
-'/age' fails the constraint at 'https://example.com/person#/properties/age/minimum'
-The instance fails the constraint at 'https://example.com/person#/required'
-```
-
-[Output and errors](guides/output.md) covers the other output format and
-everything an error contains.
+Errors are data, not sentences, so what a message says is up to you.
+[Output and errors](guides/output.md) covers the other output format,
+everything an error contains, and how to write messages.
 
 ## Validate JSON text
 
@@ -175,46 +160,25 @@ When the data is JSON text, like a file or a request body, pass
 reported too, but the rest of the text is still validated, so you see every
 problem at once.
 
-To print errors the way unified tools do, add them to a
-[`VFile`](https://github.com/vfile/vfile) and use
-[`vfile-reporter`](https://github.com/vfile/vfile-reporter), which you can
-install with `npm install vfile vfile-reporter`. A failed constraint
-becomes an error, and a syntax error the parser recovered from becomes a
-warning.
+A syntax error's `ruleId` names the problem, like `trailing-comma`, and a
+validation error's is the URI of the keyword that failed:
 
 ```typescript
-import { VFile } from "vfile";
-import { reporter } from "vfile-reporter";
-
-const file = new VFile({
-  path: "person.json",
-  value: `{ "name": "Jason", "age": -1, }`
-});
 const checkText = await validator(config, "https://example.com/person", { registry, input: "json", output: BASIC });
-const result = checkText(String(file));
+const result = checkText(`{ "name": "Jason", "age": -1, }`);
 
-for (const error of result.errors) {
-  const message = file.message(outputErrorMessage(error), {
-    place: error.place,
-    ruleId: error.ruleId,
-    source: error.source
-  });
-  message.fatal = error.source === "json-schema";
+for (const { place, ruleId } of result.errors) {
+  console.log(`${place?.start.line}:${place?.start.column} ${ruleId}`);
 }
-
-console.log(reporter(file));
 ```
 
 ```text
-person.json
-1:27-1:29 error   Fails the constraint at 'https://example.com/person#/properties/age/minimum' https://json-schema.org/keyword/minimum json-schema
-1:29-1:30 warning Trailing commas are not allowed                                              trailing-comma                          json
-
-2 messages (✖ 1 error, ⚠ 1 warning)
+1:27 https://json-schema.org/keyword/minimum
+1:29 trailing-comma
 ```
 
-[Reporting errors](unified/reporting-errors.md) has more on turning errors
-into messages.
+To report errors the way unified tools do, with their positions, see
+[Reporting errors](unified/reporting-errors.md).
 
 ## Load schemas from files
 
