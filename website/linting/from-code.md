@@ -29,7 +29,7 @@ its results have a `location` but no `place`. If the value doesn't have an
 
 ```typescript
 const results = await lint(config, {
-  $schema: "https://json-schema.org/v1",
+  $schema: "https://json-schema.org/draft/2020-12/schema",
   type: "object",
   required: ["name"]
 });

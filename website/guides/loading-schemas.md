@@ -22,11 +22,11 @@ is checked as you write it.
 
 ```typescript
 import { SchemaRegistry } from "@hyperjump/json-schema";
-import type { V1Schema } from "@hyperjump/json-schema/v1";
+import type { Draft202012Schema } from "@hyperjump/json-schema/draft-2020-12";
 
-const registry = new SchemaRegistry<V1Schema>()
+const registry = new SchemaRegistry<Draft202012Schema>()
   .with({
-    $schema: "https://json-schema.org/v1",
+    $schema: "https://json-schema.org/draft/2020-12/schema",
     $id: "https://example.com/person",
     type: "object",
     properties: {
@@ -34,7 +34,7 @@ const registry = new SchemaRegistry<V1Schema>()
     }
   })
   .with({
-    $schema: "https://json-schema.org/v1",
+    $schema: "https://json-schema.org/draft/2020-12/schema",
     $id: "https://example.com/address",
     type: "object"
   });
@@ -76,9 +76,9 @@ without `$schema` its dialect, use `dialectUri`. Neither option can be a
 `file:` URL, because a schema in a file is loaded from the file.
 
 ```typescript
-const registry = new SchemaRegistry<V1Schema>().with({ type: "string" }, {
+const registry = new SchemaRegistry<Draft202012Schema>().with({ type: "string" }, {
   retrievalUri: "https://example.com/name",
-  dialectUri: "https://json-schema.org/v1"
+  dialectUri: "https://json-schema.org/draft/2020-12/schema"
 });
 ```
 
@@ -168,7 +168,7 @@ const isPerson = await validator(config, uri);
 ```
 
 A `.json` file is a schema if its `$schema` is a dialect, like
-`https://json-schema.org/v1`, no matter what it's named. A file without
+`https://json-schema.org/draft/2020-12/schema`, no matter what it's named. A file without
 `$schema` is only a schema if its name ends with `.schema.json`. Other
 files are plain JSON, and referencing one is an error.
 
@@ -191,7 +191,7 @@ Make the config once, so every call shares its cache.
 import { MemoryCacheStore } from "@hyperjump/browser";
 
 const config = jsonSchemaConfig({
-  dialects: [v1Dialect],
+  dialects: [draft202012Dialect],
   allowRetrieval: ["./", "https://schemas.example.com/"],
   httpCache: new MemoryCacheStore()
 });

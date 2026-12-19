@@ -30,14 +30,14 @@ and how schemas are retrieved. A dialect is a version of JSON Schema. Most
 applications create one config and use it everywhere.
 
 You make one with `jsonSchemaConfig`. It starts without any dialects, so
-give it the ones your schemas use. This tutorial uses JSON Schema v1.
-[Dialects](guides/dialects.md) lists the others.
+give it the ones your schemas use. This tutorial uses JSON Schema
+2020-12. [Dialects](guides/dialects.md) lists the others.
 
 ```typescript
 import { jsonSchemaConfig } from "@hyperjump/json-schema";
-import { v1Dialect } from "@hyperjump/json-schema/v1";
+import { draft202012Dialect } from "@hyperjump/json-schema/draft-2020-12";
 
-const config = jsonSchemaConfig({ dialects: [v1Dialect] });
+const config = jsonSchemaConfig({ dialects: [draft202012Dialect] });
 ```
 
 ## Add a schema
@@ -49,10 +49,10 @@ the registry to each call that needs its schemas.
 
 ```typescript
 import { SchemaRegistry } from "@hyperjump/json-schema";
-import type { V1Schema } from "@hyperjump/json-schema/v1";
+import type { Draft202012Schema } from "@hyperjump/json-schema/draft-2020-12";
 
-const registry = new SchemaRegistry<V1Schema>().with({
-  $schema: "https://json-schema.org/v1",
+const registry = new SchemaRegistry<Draft202012Schema>().with({
+  $schema: "https://json-schema.org/draft/2020-12/schema",
   $id: "https://example.com/person",
   title: "Person",
   type: "object",
@@ -67,21 +67,21 @@ const registry = new SchemaRegistry<V1Schema>().with({
 `$schema` says which dialect the schema is written in. Every schema needs
 one.
 
-Because the registry's type is `V1Schema`, it only accepts v1 schemas,
-which means TypeScript checks the schema as you write it. A misspelled
-keyword is a type error:
+Because the registry's type is `Draft202012Schema`, it only accepts
+2020-12 schemas, which means TypeScript checks the schema as you write it.
+A keyword with the wrong type of value is a type error:
 
 ```typescript
-new SchemaRegistry<V1Schema>().with({
-  $schema: "https://json-schema.org/v1",
+new SchemaRegistry<Draft202012Schema>().with({
+  $schema: "https://json-schema.org/draft/2020-12/schema",
   $id: "https://example.com/person",
   type: "object",
-  properties: { name: { type: "string", minLenght: 1 } }
+  properties: { name: { type: "string", minLength: "1" } }
 });
 ```
 
 ```text
-Object literal may only specify known properties, but 'minLenght' does not exist in type ... Did you mean to write 'minLength'?
+Type 'string' is not assignable to type 'number'.
 ```
 
 [Schema types](guides/schema-types.md) lists each dialect's type and shows
@@ -113,7 +113,7 @@ every time, use `validator` for anything you validate more than once.
 ```typescript
 import { validate } from "@hyperjump/json-schema";
 
-await validate(config, { $schema: "https://json-schema.org/v1", type: "string" }, 42); // false
+await validate(config, { $schema: "https://json-schema.org/draft/2020-12/schema", type: "string" }, 42); // false
 ```
 
 ## Find out what's wrong
@@ -223,7 +223,7 @@ ends with `.schema.json`.
 
 ```json
 {
-  "$schema": "https://json-schema.org/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
     "name": { "type": "string" },
@@ -256,7 +256,7 @@ document and returns what they find as `SchemaMessage`s.
 import { lint } from "@hyperjump/json-schema";
 
 const users = new SchemaRegistry().with(`{
-  "$schema": "https://json-schema.org/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://example.com/user",
   "type": "object",
   "properties": { "name": { "type": "string" } },
@@ -281,8 +281,8 @@ to fix it.
 
 ## Next steps
 
-- [Dialects](guides/dialects.md) if your schemas use draft-07, 2020-12, or
-  another version
+- [Dialects](guides/dialects.md) if your schemas use draft-07 or another
+  version
 - [Validating](guides/validating.md) for the other ways to validate,
   including how to get annotations
 - [Invalid schemas](guides/invalid-schemas.md) for handling a schema with

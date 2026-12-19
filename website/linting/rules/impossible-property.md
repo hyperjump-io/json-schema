@@ -25,7 +25,7 @@ it. It has no options.
 
 ```json
 {
-  "$schema": "https://json-schema.org/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "dependentRequired": { "a": ["b", "c"] },
   "maxProperties": 2
 }
@@ -79,7 +79,7 @@ it. It has no options.
 
 ```json
 {
-  "$schema": "https://json-schema.org/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "dependentRequired": { "a": ["b"] },
   "maxProperties": 2
 }
@@ -89,7 +89,7 @@ it. It has no options.
 
 ```json
 {
-  "$schema": "https://json-schema.org/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "required": ["a"],
   "dependentRequired": { "a": ["b"] },
   "maxProperties": 2

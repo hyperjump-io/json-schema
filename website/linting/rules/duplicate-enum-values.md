@@ -18,7 +18,10 @@ them as an error. It has no options.
 #### A duplicate string
 
 ```json
-{ "$schema": "https://json-schema.org/v1", "enum": ["a", "b", "a"] }
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "enum": ["a", "b", "a"]
+}
 ```
 
 > This value is already in 'enum'
@@ -26,7 +29,10 @@ them as an error. It has no options.
 #### Every duplicate is reported
 
 ```json
-{ "$schema": "https://json-schema.org/v1", "enum": [1, 1, 1] }
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "enum": [1, 1, 1]
+}
 ```
 
 > This value is already in 'enum'
@@ -39,7 +45,7 @@ them as an error. It has no options.
 
 ```json
 {
-  "$schema": "https://json-schema.org/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "enum": [
             1,
             "1",

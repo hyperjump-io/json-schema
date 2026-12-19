@@ -1,24 +1,27 @@
 # Schema types
 
 Each dialect has a type, so a schema in your code is checked as you write
-it. A misspelled keyword or a value of the wrong type is a type error
-anywhere in the schema. The types only check what you write, and nothing
+it. A value of the wrong type is a type error anywhere in the schema, and
+so is a misspelled keyword in a dialect that doesn't allow unknown
+keywords, like v1. The types only check what you write, and nothing
 changes at runtime.
 
 ```typescript
-import type { V1Schema } from "@hyperjump/json-schema/v1";
+import type {
+  Draft202012Schema
+} from "@hyperjump/json-schema/draft-2020-12";
 
 const person = {
-  $schema: "https://json-schema.org/v1",
+  $schema: "https://json-schema.org/draft/2020-12/schema",
   type: "object",
   properties: {
-    name: { type: "string", minLenght: 1 }
+    name: { type: "string", minLength: "1" }
   }
-} satisfies V1Schema;
+} satisfies Draft202012Schema;
 ```
 
 ```text
-Object literal may only specify known properties, but 'minLenght' does not exist in type ... Did you mean to write 'minLength'?
+Type 'string' is not assignable to type 'number'.
 ```
 
 Use `satisfies` rather than a type annotation so that `person` keeps its
@@ -29,24 +32,24 @@ own type. A schema declared `as const` fits too.
 A config knows the schema type of the dialects its JSON Schema media types
 were made with, so when you pass a schema as a value to `validate`,
 `validator`, `compile`, or `bundle`, it's checked without you naming a
-type. A config from `jsonSchemaConfig({ dialects: [v1Dialect] })` checks
-schemas against `V1Schema`, for example. A URI isn't checked.
+type. A config from `jsonSchemaConfig({ dialects: [draft202012Dialect] })`
+checks schemas against `Draft202012Schema`, for example. A URI isn't checked.
 
 ```typescript
 import { jsonSchemaConfig, validate } from "@hyperjump/json-schema";
-import { v1Dialect } from "@hyperjump/json-schema/v1";
+import { draft202012Dialect } from "@hyperjump/json-schema/draft-2020-12";
 
-const config = jsonSchemaConfig({ dialects: [v1Dialect] });
+const config = jsonSchemaConfig({ dialects: [draft202012Dialect] });
 
 await validate(config, {
-  $schema: "https://json-schema.org/v1",
+  $schema: "https://json-schema.org/draft/2020-12/schema",
   type: "string",
-  minLenght: 1
+  minLength: "1"
 }, "Jason");
 ```
 
 ```text
-Object literal may only specify known properties, but 'minLenght' does not exist in type ...
+Type 'string' is not assignable to type 'number'.
 ```
 
 With more than one dialect, the type is the union of their types. A
@@ -105,16 +108,16 @@ A registry's type parameter is the type of schema it takes. Give it the
 type of your dialects, and a schema you add to it is checked:
 
 ```typescript
-new SchemaRegistry<V1Schema>().with({
-  $schema: "https://json-schema.org/v1",
+new SchemaRegistry<Draft202012Schema>().with({
+  $schema: "https://json-schema.org/draft/2020-12/schema",
   $id: "https://example.com/person",
   type: "object",
-  properties: { name: { type: "string", minLenght: 1 } }
+  properties: { name: { type: "string", minLength: "1" } }
 });
 ```
 
 ```text
-Object literal may only specify known properties, but 'minLenght' does not exist in type ...
+Type 'string' is not assignable to type 'number'.
 ```
 
 Every schema added to it is checked, whether you pass it to the
@@ -151,13 +154,13 @@ declared `as const` to `validate` and `annotate`.
 
 ```typescript
 const person = {
-  $schema: "https://json-schema.org/v1",
+  $schema: "https://json-schema.org/draft/2020-12/schema",
   $id: "https://example.com/person",
   type: "object",
   properties: { name: { type: "string" } }
-} as const satisfies V1Schema;
+} as const satisfies Draft202012Schema;
 
-const registry = new SchemaRegistry<V1Schema>().with(person);
+const registry = new SchemaRegistry<Draft202012Schema>().with(person);
 
 const jason = { name: "Jason" } as const;
 await validate(config, "https://example.com/person", jason, { registry }); // true
@@ -172,7 +175,9 @@ too.
 
 ```typescript
 const config = jsonSchemaConfig({
-  dialects: [extendDialect(v1Dialect, { keywords: { even: evenKeyword } })]
+  dialects: [
+    extendDialect(draft202012Dialect, { keywords: { even: evenKeyword } })
+  ]
 });
 
 await validate(config, { type: "integer", even: 2 }, 4);
@@ -186,7 +191,7 @@ To name the type, pass your keywords to the dialect's type, using the
 names they have in the dialect:
 
 ```typescript
-type MySchema = V1Schema<{ even: typeof evenKeyword }>;
+type MySchema = Draft202012Schema<{ even: typeof evenKeyword }>;
 
 const count = {
   type: "integer",

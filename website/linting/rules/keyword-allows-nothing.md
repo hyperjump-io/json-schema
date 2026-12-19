@@ -32,7 +32,10 @@ has no options.
 #### An empty enum
 
 ```json
-{ "$schema": "https://json-schema.org/v1", "enum": [] }
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "enum": []
+}
 ```
 
 > 'enum' is empty, so nothing is valid against it
@@ -40,7 +43,10 @@ has no options.
 #### An empty type
 
 ```json
-{ "$schema": "https://json-schema.org/draft/2020-12/schema", "type": [] }
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": []
+}
 ```
 
 > 'type' is empty, so nothing is valid against it
@@ -61,7 +67,10 @@ has no options.
 #### An enum with values
 
 ```json
-{ "$schema": "https://json-schema.org/v1", "enum": [null] }
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "enum": [null]
+}
 ```
 
 #### An empty enum in draft-04, which empty-array reports

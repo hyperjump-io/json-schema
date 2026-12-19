@@ -15,7 +15,10 @@ It finds the keywords by URI, so it works in every dialect that has
 #### `minContains` without `contains`
 
 ```json
-{ "$schema": "https://json-schema.org/v1", "minContains": 1 }
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "minContains": 1
+}
 ```
 
 > 'minContains' has no effect without 'contains'
@@ -23,7 +26,10 @@ It finds the keywords by URI, so it works in every dialect that has
 #### `maxContains` without `contains`
 
 ```json
-{ "$schema": "https://json-schema.org/v1", "maxContains": 1 }
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "maxContains": 1
+}
 ```
 
 > 'maxContains' has no effect without 'contains'
@@ -34,7 +40,7 @@ It finds the keywords by URI, so it works in every dialect that has
 
 ```json
 {
-  "$schema": "https://json-schema.org/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "contains": true,
   "minContains": 1,
   "maxContains": 2

@@ -44,7 +44,11 @@ no options.
 #### Minimum greater than maximum
 
 ```json
-{ "$schema": "https://json-schema.org/v1", "minimum": 10, "maximum": 5 }
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "minimum": 10,
+  "maximum": 5
+}
 ```
 
 > 'minimum' is greater than 'maximum', so no number is valid
@@ -53,7 +57,7 @@ no options.
 
 ```json
 {
-  "$schema": "https://json-schema.org/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "exclusiveMinimum": 5,
   "maximum": 5
 }
@@ -65,7 +69,7 @@ no options.
 
 ```json
 {
-  "$schema": "https://json-schema.org/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "exclusiveMinimum": 100,
   "exclusiveMaximum": 50
 }
@@ -77,7 +81,7 @@ no options.
 
 ```json
 {
-  "$schema": "https://json-schema.org/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "minimum": 5,
   "$ref": "#/$defs/small",
   "$defs": {
@@ -93,14 +97,18 @@ no options.
 #### Equal inclusive limits allow one number
 
 ```json
-{ "$schema": "https://json-schema.org/v1", "minimum": 5, "maximum": 5 }
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "minimum": 5,
+  "maximum": 5
+}
 ```
 
 #### The tightest limits are compared
 
 ```json
 {
-  "$schema": "https://json-schema.org/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "minimum": 1,
   "exclusiveMinimum": 0,
   "maximum": 6
@@ -111,7 +119,7 @@ no options.
 
 ```json
 {
-  "$schema": "https://json-schema.org/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "minimum": 5,
   "anyOf": [{ "maximum": 3 }, { "type": "string" }]
 }

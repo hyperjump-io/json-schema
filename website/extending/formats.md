@@ -7,7 +7,7 @@ dialect with `extendDialect`, then give the dialect that returns to
 ```typescript
 import { extendDialect, jsonSchemaConfig } from "@hyperjump/json-schema";
 import type { Format } from "@hyperjump/json-schema";
-import { v1Dialect } from "@hyperjump/json-schema/v1";
+import { draft202012Dialect } from "@hyperjump/json-schema/draft-2020-12";
 
 const hexFormat = {
   uri: "https://example.com/format/hex",
@@ -17,13 +17,13 @@ const hexFormat = {
 } satisfies Format;
 
 const config = jsonSchemaConfig({
-  dialects: [extendDialect(v1Dialect, { formats: { hex: hexFormat } })]
+  dialects: [extendDialect(draft202012Dialect, { formats: { hex: hexFormat } })]
 });
 ```
 
 ```json
 {
-  "$schema": "https://json-schema.org/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "string",
   "format": "hex"
 }

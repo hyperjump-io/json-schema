@@ -18,7 +18,10 @@ whatever the keywords are named. It has no options.
 #### If without then or else
 
 ```json
-{ "$schema": "https://json-schema.org/v1", "if": { "minLength": 1 } }
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "if": { "minLength": 1 }
+}
 ```
 
 > 'if' without 'then' or 'else' only collects annotations
@@ -28,11 +31,19 @@ whatever the keywords are named. It has no options.
 #### If with then
 
 ```json
-{ "$schema": "https://json-schema.org/v1", "if": true, "then": true }
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "if": true,
+  "then": true
+}
 ```
 
 #### If with else
 
 ```json
-{ "$schema": "https://json-schema.org/v1", "if": true, "else": true }
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "if": true,
+  "else": true
+}
 ```

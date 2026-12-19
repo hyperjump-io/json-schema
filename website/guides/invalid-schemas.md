@@ -1,7 +1,7 @@
 # Invalid schemas
 
 Schemas are validated before they're used, so a schema with a mistake,
-like a `minLength` of `-1` or a misspelled keyword in v1, can't be
+like a `minLength` of `-1` or a misspelled type name, can't be
 compiled. Instead, `compile` throws a `SchemaError` that lists every
 problem in the document.
 
@@ -9,10 +9,10 @@ problem in the document.
 import { SchemaError, toVFileMessage } from "@hyperjump/json-schema";
 
 const registry = new SchemaRegistry().with(`{
-  "$schema": "https://json-schema.org/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://example.com/bad",
   "minLength": -1,
-  "tpye": "string"
+  "type": "strnig"
 }`);
 
 try {
@@ -29,14 +29,14 @@ try {
 ```
 
 ```text
-5:3-5:19: 'tpye' isn't a keyword in the 'https://json-schema.org/v1' dialect. Did you mean 'type'?
 4:16-4:18: Expected a non-negative integer
+5:11-5:19: Expected one of 'null', 'boolean', 'object', 'array', 'number', 'string', 'integer', or an array of them
 ```
 
 The error's own `message` summarizes them:
 
 ```text
-The schema at 'https://example.com/bad' is invalid: 'tpye' isn't a keyword in the 'https://json-schema.org/v1' dialect. Did you mean 'type'? (and 1 more problem)
+The schema at 'https://example.com/bad' is invalid: Expected a non-negative integer (and 1 more problem)
 ```
 
 `messages` are `SchemaMessage`s, which are plain objects:

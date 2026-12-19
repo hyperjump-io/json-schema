@@ -15,7 +15,10 @@ whatever the keywords are named. It has no options.
 #### Then without if
 
 ```json
-{ "$schema": "https://json-schema.org/v1", "then": { "minLength": 1 } }
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "then": { "minLength": 1 }
+}
 ```
 
 > 'then' has no effect without 'if'
@@ -23,7 +26,10 @@ whatever the keywords are named. It has no options.
 #### Else without if
 
 ```json
-{ "$schema": "https://json-schema.org/v1", "else": true }
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "else": true
+}
 ```
 
 > 'else' has no effect without 'if'
@@ -34,7 +40,7 @@ whatever the keywords are named. It has no options.
 
 ```json
 {
-  "$schema": "https://json-schema.org/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "if": true,
   "then": true,
   "else": true
@@ -45,7 +51,7 @@ whatever the keywords are named. It has no options.
 
 ```json
 {
-  "$schema": "https://json-schema.org/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "properties": { "then": true }
 }
 ```

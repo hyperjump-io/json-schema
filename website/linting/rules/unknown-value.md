@@ -40,7 +40,7 @@ reports nothing until its errors are fixed. It has no options.
 
 ```json schema
 {
-  "$schema": "https://json-schema.org/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": { "name": { "type": "string" } }
 }
@@ -56,7 +56,7 @@ reports nothing until its errors are fixed. It has no options.
 
 ```json schema
 {
-  "$schema": "https://json-schema.org/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "properties": { "metadata": { "type": "object" } }
 }
 ```
@@ -71,7 +71,7 @@ reports nothing until its errors are fixed. It has no options.
 
 ```json schema
 {
-  "$schema": "https://json-schema.org/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "prefixItems": [{ "type": "number" }, { "type": "number" }]
 }
 ```
@@ -88,7 +88,7 @@ reports nothing until its errors are fixed. It has no options.
 
 ```json schema
 {
-  "$schema": "https://json-schema.org/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "properties": { "name": { "type": "string" } }
 }
 ```
@@ -101,7 +101,7 @@ reports nothing until its errors are fixed. It has no options.
 
 ```json schema
 {
-  "$schema": "https://json-schema.org/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "properties": {
     "metadata": { "type": "object", "additionalProperties": true }
   }
@@ -116,7 +116,7 @@ reports nothing until its errors are fixed. It has no options.
 
 ```json schema
 {
-  "$schema": "https://json-schema.org/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "properties": {
     "tags": { "type": "array", "items": true }
   }

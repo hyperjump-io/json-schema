@@ -25,7 +25,7 @@ that's `["./"]`, the files in the working directory, and in a browser it's
 
 ```typescript
 const config = jsonSchemaConfig({
-  dialects: [v1Dialect],
+  dialects: [draft202012Dialect],
   allowRetrieval: ["./", "https://schemas.example.com/"]
 });
 ```
@@ -83,7 +83,7 @@ only the URLs you list get them:
 
 ```typescript
 const config = jsonSchemaConfig({
-  dialects: [v1Dialect],
+  dialects: [draft202012Dialect],
   allowRetrieval: ["./", "https://schemas.example.com/"],
   headers: {
     "https://schemas.example.com/": { Authorization: `Bearer ${process.env.SCHEMAS_TOKEN}` }
@@ -112,7 +112,7 @@ responses:
 import { MemoryCacheStore } from "@hyperjump/browser";
 
 const config = jsonSchemaConfig({
-  dialects: [v1Dialect],
+  dialects: [draft202012Dialect],
   allowRetrieval: ["./", "https://schemas.example.com/"],
   httpCache: new MemoryCacheStore()
 });

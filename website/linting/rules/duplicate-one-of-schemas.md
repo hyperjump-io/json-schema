@@ -27,7 +27,7 @@ place. It has no options.
 
 ```json
 {
-  "$schema": "https://json-schema.org/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "oneOf": [
              { "type": "string" },
              { "type": "number" },
@@ -42,7 +42,7 @@ place. It has no options.
 
 ```json
 {
-  "$schema": "https://json-schema.org/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "oneOf": [{ "type": "string" }, { "type": ["string"] }]
 }
 ```
@@ -55,7 +55,7 @@ place. It has no options.
 
 ```json
 {
-  "$schema": "https://json-schema.org/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "oneOf": [true, false, { "type": "string" }, { "type": ["string", "null"] }]
 }
 ```
@@ -64,7 +64,7 @@ place. It has no options.
 
 ```json
 {
-  "$schema": "https://json-schema.org/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "properties": { "oneOf": {} }
 }
 ```

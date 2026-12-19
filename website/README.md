@@ -24,12 +24,12 @@ and browsers.
 
 ```typescript
 import { jsonSchemaConfig, validator } from "@hyperjump/json-schema";
-import { v1Dialect } from "@hyperjump/json-schema/v1";
+import { draft202012Dialect } from "@hyperjump/json-schema/draft-2020-12";
 
-const config = jsonSchemaConfig({ dialects: [v1Dialect] });
+const config = jsonSchemaConfig({ dialects: [draft202012Dialect] });
 
 const isPerson = await validator(config, {
-  $schema: "https://json-schema.org/v1",
+  $schema: "https://json-schema.org/draft/2020-12/schema",
   type: "object",
   properties: { name: { type: "string" } },
   required: ["name"]

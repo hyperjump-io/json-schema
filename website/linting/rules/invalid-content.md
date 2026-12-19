@@ -33,7 +33,7 @@ options.
 
 ```json schema
 {
-  "$schema": "https://json-schema.org/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "properties": {
     "avatar": { "type": "string", "contentEncoding": "base64" }
   }
@@ -50,7 +50,7 @@ options.
 
 ```json schema
 {
-  "$schema": "https://json-schema.org/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "properties": {
     "settings": { "type": "string", "contentMediaType": "application/json" }
   }
@@ -69,7 +69,7 @@ options.
 
 ```json schema
 {
-  "$schema": "https://json-schema.org/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "properties": {
     "settings": {
       "type": "string",
@@ -88,7 +88,7 @@ options.
 
 ```json schema
 {
-  "$schema": "https://json-schema.org/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "properties": {
     "report": { "type": "string", "contentMediaType": "text/csv" }
   }

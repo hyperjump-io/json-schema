@@ -19,7 +19,7 @@ schemas apply depends on the instance. It has no options.
 
 ```json
 {
-  "$schema": "https://json-schema.org/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "readOnly": true,
   "writeOnly": true
 }
@@ -33,7 +33,7 @@ schemas apply depends on the instance. It has no options.
 
 ```json
 {
-  "$schema": "https://json-schema.org/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "readOnly": true,
   "writeOnly": false
 }
@@ -43,7 +43,7 @@ schemas apply depends on the instance. It has no options.
 
 ```json
 {
-  "$schema": "https://json-schema.org/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "readOnly": true,
   "properties": { "foo": { "writeOnly": true } }
 }

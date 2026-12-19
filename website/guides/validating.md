@@ -29,7 +29,7 @@ You can name a schema by its URI, like `"https://example.com/person"` or a
 
 ```typescript
 await validate(config, {
-  $schema: "https://json-schema.org/v1",
+  $schema: "https://json-schema.org/draft/2020-12/schema",
   type: "string"
 }, "Jason"); // true
 ```

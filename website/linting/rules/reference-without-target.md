@@ -23,7 +23,7 @@ Otherwise it does nothing. It has no options.
 
 ```json
 {
-  "$schema": "https://json-schema.org/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$ref": "#/$defs/bar",
   "$defs": { "foo": true }
 }
@@ -34,7 +34,10 @@ Otherwise it does nothing. It has no options.
 #### An anchor that isn't in the document
 
 ```json
-{ "$schema": "https://json-schema.org/v1", "$ref": "#foo" }
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$ref": "#foo"
+}
 ```
 
 > The reference doesn't find a schema. There's no 'foo' anchor in 'https://example.com/schema.json'
@@ -56,7 +59,7 @@ Otherwise it does nothing. It has no options.
 
 ```json
 {
-  "$schema": "https://json-schema.org/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$ref": "#/$defs/foo",
   "$defs": { "foo": true }
 }

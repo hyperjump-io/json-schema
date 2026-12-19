@@ -7,7 +7,7 @@ add each one.
 ## Everything has a URI
 
 Keywords, formats, and dialects are identified by URI, not by name. The
-names come from a dialect, which maps each one to a URI: in v1, for
+names come from a dialect, which maps each one to a URI: in 2020-12, for
 example, `minimum` is `https://json-schema.org/keyword/minimum`. So the
 same keyword can have different names in different dialects, and two
 dialects can use the same name for different keywords.
@@ -21,7 +21,7 @@ a new dialect with `extendDialect` and put it in the `dialects` option of
 const evenKeyword = { uri: "https://example.com/keyword/even", ... };
 
 const config = jsonSchemaConfig({
-  dialects: [extendDialect(v1Dialect, { keywords: { even: evenKeyword } })]
+  dialects: [extendDialect(draft202012Dialect, { keywords: { even: evenKeyword } })]
 });
 ```
 

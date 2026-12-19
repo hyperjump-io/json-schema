@@ -14,9 +14,9 @@ it in the `dialects` option of `jsonSchemaConfig`.
 
 ```typescript
 import type { DialectConfig } from "@hyperjump/json-schema";
-import { v1Dialect } from "@hyperjump/json-schema/v1";
+import { draft202012Dialect } from "@hyperjump/json-schema/draft-2020-12";
 
-const { $id, $ref, $defs, type, properties } = v1Dialect.keywords;
+const { $id, $ref, $defs, type, properties } = draft202012Dialect.keywords;
 
 const myDialect = {
   uri: "https://example.com/dialect" as const,
@@ -49,7 +49,7 @@ const config = jsonSchemaConfig({ dialects: [myDialect] });
 | `vocabularies` | Vocabularies that `$vocabulary` can use. For a dialect whose meta-schemas define dialects. |
 
 A built-in keyword's definition is in the dialect it comes from, like
-`v1Dialect.keywords.type`. You can also give a keyword or format as a URI,
+`draft202012Dialect.keywords.type`. You can also give a keyword or format as a URI,
 and then its definition comes from the `keywords` or `formats` option of
 `jsonSchemaConfig`. If nothing defines a keyword's URI,
 `jsonSchemaConfig` throws. A format that nothing defines isn't supported.
@@ -98,14 +98,14 @@ are allowed. With `"annotation"` or `"ignore"`, any property is allowed.
 `SchemaOf` makes the same type for a dialect you don't have as a value,
 like one a meta-schema defines. It takes the keyword types by name, a URI,
 and what unknown keywords mean. The built-in dialects export their keyword
-types, like `V1Keywords`.
+types, like `Draft202012Keywords`.
 
 ```typescript
 import type { SchemaOf } from "@hyperjump/json-schema";
-import type { V1Keywords } from "@hyperjump/json-schema/v1";
+import type { Draft202012Keywords } from "@hyperjump/json-schema/draft-2020-12";
 
 type MySchema = SchemaOf<
-  Pick<V1Keywords, "$id" | "$ref" | "$defs" | "type" | "properties">
+  Pick<Draft202012Keywords, "$id" | "$ref" | "$defs" | "type" | "properties">
     & { even: typeof evenKeyword },
   "https://example.com/dialect",
   "error"

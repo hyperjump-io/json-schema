@@ -44,8 +44,9 @@ In v1, `date-time` allows the time zone and tag suffixes of RFC 9557, like
 import { fullFormats } from "@hyperjump/json-schema/formats/full";
 
 const config = jsonSchemaConfig({
-  dialects: [v1Dialect],
-  formats: fullFormats
+  dialects: [draft202012Dialect],
+  formats: fullFormats,
+  validateFormats: true
 });
 ```
 

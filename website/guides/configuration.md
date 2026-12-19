@@ -4,13 +4,13 @@
 
 ```typescript
 import { jsonSchemaConfig } from "@hyperjump/json-schema";
-import { v1Dialect } from "@hyperjump/json-schema/v1";
+import { draft202012Dialect } from "@hyperjump/json-schema/draft-2020-12";
 import { fullFormats } from "@hyperjump/json-schema/formats/full";
 
 const config = jsonSchemaConfig({
-  dialects: [v1Dialect],
+  dialects: [draft202012Dialect],
   formats: fullFormats,
-  defaultDialects: { "./schemas/": "https://json-schema.org/v1" },
+  defaultDialects: { "./schemas/": "https://json-schema.org/draft/2020-12/schema" },
   validateFormats: true,
   allowRetrieval: ["./", "https://schemas.example.com/"]
 });

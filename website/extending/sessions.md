@@ -78,7 +78,7 @@ import { browse, isSchemaNode } from "@hyperjump/json-schema";
 
 const { node } = await browse(session, "https://example.com/person");
 if (isSchemaNode(node)) {
-  node.dialectUri; // "https://json-schema.org/v1"
+  node.dialectUri; // "https://json-schema.org/draft/2020-12/schema"
 }
 ```
 

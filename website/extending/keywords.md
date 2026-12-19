@@ -7,7 +7,7 @@ dialect to `jsonSchemaConfig` in place of the original.
 ```typescript
 import { extendDialect, jsonSchemaConfig } from "@hyperjump/json-schema";
 import type { Keyword } from "@hyperjump/json-schema";
-import { v1Dialect } from "@hyperjump/json-schema/v1";
+import { draft202012Dialect } from "@hyperjump/json-schema/draft-2020-12";
 
 const evenKeyword = {
   uri: "https://example.com/keyword/even",
@@ -21,13 +21,13 @@ const evenKeyword = {
 } satisfies Keyword<boolean>;
 
 const config = jsonSchemaConfig({
-  dialects: [extendDialect(v1Dialect, { keywords: { even: evenKeyword } })]
+  dialects: [extendDialect(draft202012Dialect, { keywords: { even: evenKeyword } })]
 });
 ```
 
 ```json
 {
-  "$schema": "https://json-schema.org/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "integer",
   "even": true
 }
@@ -44,7 +44,7 @@ that has the keyword.
 
 ```typescript
 const config = jsonSchemaConfig({
-  dialects: [v1Dialect],
+  dialects: [draft202012Dialect],
   keywords: [myTypeKeyword]
 });
 ```
@@ -245,9 +245,9 @@ type, pass your keywords to the dialect's type, using the names they have
 in the dialect:
 
 ```typescript
-import type { V1Schema } from "@hyperjump/json-schema/v1";
+import type { Draft202012Schema } from "@hyperjump/json-schema/draft-2020-12";
 
-type MySchema = V1Schema<{ even: typeof evenKeyword }>;
+type MySchema = Draft202012Schema<{ even: typeof evenKeyword }>;
 
 const schema = { type: "integer", even: 2 } satisfies MySchema;
 ```

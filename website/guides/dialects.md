@@ -55,10 +55,10 @@ it gets its dialect from somewhere else:
 
 ```typescript
 const config = jsonSchemaConfig({
-  dialects: [v1Dialect],
+  dialects: [draft202012Dialect],
   defaultDialects: {
-    "./schemas/": "https://json-schema.org/v1",
-    "./legacy/person.json": "https://json-schema.org/v1"
+    "./schemas/": "https://json-schema.org/draft/2020-12/schema",
+    "./legacy/person.json": "https://json-schema.org/draft/2020-12/schema"
   }
 });
 ```
