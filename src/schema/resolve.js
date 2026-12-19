@@ -676,7 +676,11 @@ class Resolver {
    */
   #message(reason, node, ruleId, cause) {
     /** @type SchemaMessage */
-    const message = { source: "json-schema", ruleId, severity: "error", uri: this.#documentUri, place: node.position, message: reason };
+    const message = { source: "json-schema", ruleId, severity: "error", uri: this.#documentUri, message: reason };
+    // A schema that isn't JSON text has no position
+    if (node.position !== undefined) {
+      message.place = node.position;
+    }
     const location = locationOf(node);
     if (location !== undefined) {
       message.location = location;

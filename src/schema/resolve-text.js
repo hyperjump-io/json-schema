@@ -109,9 +109,12 @@ export const toSchemaMessage = (message, uri, severity, origin) => {
     ruleId: message.ruleId ?? "",
     severity: severity,
     uri: uri,
-    place: message.place,
     message: message.reason
   };
+  // A schema or instance that isn't JSON text has no position
+  if (message.place !== undefined) {
+    schemaMessage.place = message.place;
+  }
   // The innermost node that has one: a property name has none, so a rule
   // that reports one gives its property before it
   const location = message.ancestors?.reduceRight((/** @type string | undefined */ found, node) => found ?? locationOf(node), undefined);

@@ -64,13 +64,16 @@ describe("lint", () => {
   test("a schema given as a value says where by location", async () => {
     const results = await lint(jsonSchemaWith(a), { $schema: v1DialectUri, properties: { a: { then: true } } }, { plugins: [thenElseWithoutIf] });
 
-    expect(results.map(({ place, location }) => ({ place, location }))).to.eql([{ place: undefined, location: `${results[0].uri}#/properties/a/then` }]);
+    expect(results.map(({ location }) => location)).to.eql([`${results[0].uri}#/properties/a/then`]);
+    // It isn't JSON text, so there's no position, and no `place` at all
+    expect(Object.hasOwn(results[0], "place")).to.equal(false);
   });
 
   test("a schema problem says where by location", async () => {
     const results = await lint(jsonSchemaWith(a), { $schema: v1DialectUri, properties: { a: { type: "nope" } } });
 
     expect(results.map(({ location }) => location)).to.eql([`${results[0].uri}#/properties/a/type`]);
+    expect(Object.hasOwn(results[0], "place")).to.equal(false);
   });
 
   test("the recommended preset by default", async () => {
@@ -189,10 +192,10 @@ describe("lint", () => {
         source: "json-schema-lint",
         ruleId: "unknown-value",
         severity: "warn",
-        place: undefined,
         location: `${results[0].uri}#/nmae`,
         message: "The schema doesn't describe 'nmae'"
       }]);
+      expect(Object.hasOwn(results[0], "place")).to.equal(false);
     });
 
     test("a value whose $schema isn't a dialect", async () => {

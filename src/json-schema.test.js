@@ -646,6 +646,9 @@ describe("jsonSchemaMediaTypes", () => {
           message: "'https://example.com/other' has a different schema resource identified as 'https://example.com/common'"
         }]
       });
+      // The schemas aren't JSON text, so there's no position, and no `place` at all
+      const error = await compile(jsonSchema, "https://example.com/other", options).catch((error) => error);
+      expect(Object.hasOwn(error.messages[0], "place")).to.equal(false);
     });
 
     /** @type (allOf: Json[]) => SchemaRegistry */
