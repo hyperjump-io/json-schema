@@ -37,11 +37,11 @@ export class BasicOutputPlugin {
   }
 
   /** @type NonNullable<EvaluationPlugin<number, KeywordStart>["afterKeyword"]> */
-  afterKeyword(keyword, at, valid, state) {
+  afterKeyword(keyword, at, valid, state, _schema, explained) {
     const start = startOf(state);
     if (valid) {
       this.#dropFrom(start);
-    } else if (!keyword.explainsFailure) {
+    } else if (!explained) {
       // A failing keyword's error comes before its subschemas' errors
       const error = validationError(keyword.keywordUri, keyword.absoluteKeywordLocation, at);
       if (start === this.errors.length) {

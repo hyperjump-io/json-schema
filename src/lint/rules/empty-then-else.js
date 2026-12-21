@@ -41,9 +41,9 @@ const emptyThenElse = lintRule({ origin: "json-schema-lint:empty-then-else", url
 
         const branchKeyword = keywordApplying(keyword, branch);
         if (branchKeyword !== undefined) {
-          file.message(`'${branchKeyword.children[0].value}' has no effect, because every value is valid against it`, { place: branchKeyword.position });
+          file.message(`'${branchKeyword.children[0].value}' has no effect, because every value is valid against it`, { ancestors: [branchKeyword] });
         } else {
-          file.message(`This schema has no effect, because every value is valid against it`, { place: schemaNodes.get(branch.schema)?.position });
+          file.message(`This schema has no effect, because every value is valid against it`, { ancestors: [schemaNodes.get(branch.schema)].filter((node) => node !== undefined) });
         }
       }
     }

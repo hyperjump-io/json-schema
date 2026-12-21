@@ -29,7 +29,7 @@ const unsafeIntegerLimit = lintRule({ origin: "json-schema-lint:unsafe-integer-l
     const { number } = boundsOf(keywords);
     for (const bound of [...number.max, ...number.min]) {
       if (Math.abs(bound.value) > Number.MAX_SAFE_INTEGER) {
-        file.message(`${namesOf(bound.limitNodes)} is beyond the integers a double can represent exactly, so implementations that use doubles may compare it inexactly`, { place: bound.keywordNode.position });
+        file.message(`${namesOf(bound.limitNodes)} is beyond the integers a double can represent exactly, so implementations that use doubles may compare it inexactly`, { ancestors: [bound.keywordNode] });
       }
     }
   }

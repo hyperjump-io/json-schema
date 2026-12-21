@@ -16,7 +16,7 @@ const exclusiveLimitWithoutLimit = lintRule({ origin: "json-schema-lint:exclusiv
   for (const [exclusiveUri, limitUri, limitName] of limits) {
     visitKeywords(tree, exclusiveUri, (keywordNode, schemaNode) => {
       if (siblingKeyword(schemaNode, limitUri) === undefined) {
-        file.message(`'${keywordNode.children[0].value}' has no effect without '${limitName}'`, { place: keywordNode.position });
+        file.message(`'${keywordNode.children[0].value}' has no effect without '${limitName}'`, { ancestors: [keywordNode] });
       }
     });
   }

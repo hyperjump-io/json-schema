@@ -36,7 +36,7 @@ const redundantNumericLimit = lintRule({ origin: "json-schema-lint:redundant-num
         } else {
           reason = `${limit.label} is the same`;
         }
-        file.message(`${bound.label} has no effect, because ${reason}`, { place: bound.keywordNode.position });
+        file.message(`${bound.label} has no effect, because ${reason}`, { ancestors: [bound.keywordNode] });
       }
     }
   }

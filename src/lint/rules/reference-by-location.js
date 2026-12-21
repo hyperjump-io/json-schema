@@ -38,7 +38,7 @@ const referenceByLocation = lintRule({ origin: "json-schema-lint:reference-by-lo
       return;
     }
 
-    file.message(`The reference finds the schema by where it is, not by its identifier, '${identifier}'`, { place: node.position });
+    file.message(`The reference finds the schema by where it is, not by its identifier, '${identifier}'`, { ancestors: [node] });
   });
 });
 

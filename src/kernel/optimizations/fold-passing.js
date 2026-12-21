@@ -11,8 +11,8 @@ import { isInert } from "../inert.js";
  * A schema that passes every instance and has no effect anything can see,
  * like `true`, `{}`, or one with only annotations when nothing sees them,
  * is `pass` wherever it's applied (see `isInert`). An operation that
- * applies `pass` to children is `pass` too, unless something reads marks,
- * because it marks what it evaluates. `eachPropertyName` doesn't mark
+ * applies `pass` to children is `pass` too, unless something reads or
+ * sees marks, because it marks what it evaluates. `eachPropertyName` doesn't mark
  * anything, so it always is.
  *
  * It's `alwaysPasses` from before the kernel, as an expression rewrite.
@@ -23,7 +23,7 @@ import { isInert } from "../inert.js";
  */
 export default {
   optimize(kernel, mode) {
-    const marksAreRead = kernel.reads.evaluated.length > 0;
+    const marksAreRead = mode.marks || kernel.reads.evaluated.length > 0;
 
     // A table of every schema is faster in an object than in a `Map`
     /** @type Record<Handle, KernelSchema> */

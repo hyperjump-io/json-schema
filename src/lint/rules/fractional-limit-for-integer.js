@@ -40,7 +40,7 @@ const fractionalLimitForInteger = lintRule({ origin: "json-schema-lint:fractiona
         // An exclusive limit that isn't an integer allows the integer it rounds to
         const integer = round(bound.value);
         const sameAs = bound.exclusive ? `${integer} inclusive` : `${integer}`;
-        file.message(`${namesOf(bound.limitNodes)} isn't an integer, but ${typeName} only ${allow} integers, so it's the same as ${sameAs}`, { place: bound.keywordNode.position });
+        file.message(`${namesOf(bound.limitNodes)} isn't an integer, but ${typeName} only ${allow} integers, so it's the same as ${sameAs}`, { ancestors: [bound.keywordNode] });
       }
     }
   }

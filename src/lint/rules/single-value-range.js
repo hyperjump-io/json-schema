@@ -45,7 +45,7 @@ const singleValueRange = lintRule({ origin: "json-schema-lint:single-value-range
     found.push([min.label, max.label, second(min.keywordNode, max.keywordNode), min.value, schemaNode.dialectUri]);
   }
 
-  for (const [minimumLabel, maximumLabel, place, value, dialectUri] of found) {
+  for (const [minimumLabel, maximumLabel, node, value, dialectUri] of found) {
     const dialect = document.dialects.get(dialectUri);
     if (dialect === undefined) {
       continue;
@@ -59,7 +59,7 @@ const singleValueRange = lintRule({ origin: "json-schema-lint:single-value-range
       continue;
     }
 
-    file.message(`${minimumLabel} and ${maximumLabel} are both ${value}, so it's the only valid value. Use ${replacement} instead.`, { place: place.position });
+    file.message(`${minimumLabel} and ${maximumLabel} are both ${value}, so it's the only valid value. Use ${replacement} instead.`, { ancestors: [node] });
   }
 });
 

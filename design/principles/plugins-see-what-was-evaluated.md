@@ -2,7 +2,7 @@
 
 What plugins and output formats see can depend on how a schema was
 optimized. A coverage plugin that reports what was evaluated is reporting
-something true. What can't change, and what can never be wrong:
+something true. What can never change or be wrong:
 
 - Results, marks, and annotations are the same with or without
   optimizations, including for values that couldn't be parsed.
@@ -12,7 +12,7 @@ something true. What can't change, and what can never be wrong:
   can't pass the instance's type or tag isn't stopping early, because it's
   decided before anything is evaluated.
 
-So optimizations are judged with plugins by correctness, not by whether
-the hook calls match the unoptimized ones. Optimizations like dispatch run
-with plugins too (see [Optimizer](../specs/kernel/optimizer.md) and
+So optimizations run with plugins too, judged by correctness, not by
+whether hook calls match the unoptimized ones (see
+[Optimizer](../specs/kernel/optimizer.md) and
 [Plugins](../components/kernel/plugins.md)).

@@ -15,11 +15,11 @@ import { schemaReads } from "./kernel.js";
  *   evaluated, even one that has no effect.
  * - `annotations`: Something sees annotations: annotating, or a plugin with
  *   an `annotation` hook. Otherwise, `annotate` has no effect.
+ * - `marks`: Something sees every mark: annotating, which keeps what each
+ *   object and array is marked with. Otherwise, only marks that something
+ *   in the kernel reads have an effect.
  *
- * With plugins, what plugins see can depend on the optimizations, but it
- * can't be wrong: each hook call is still about what it says.
- *
- * @typedef {{ fast: boolean; plugins: boolean; annotations: boolean }} Mode
+ * @typedef {{ fast: boolean; plugins: boolean; annotations: boolean; marks: boolean }} Mode
  */
 
 /**

@@ -8,7 +8,11 @@ import type { toVFileMessage } from "../output/validation-error.d.ts";
  * {@link toVFileMessage} to report it with unified tooling.
  */
 export type SchemaMessage = {
-  /** `"json"` for a syntax error and `"json-schema"` for a schema problem */
+  /**
+   * `"json"` for a syntax error or the parser's warning, like a property
+   * name an object has more than once, and `"json-schema"` for a schema
+   * problem
+   */
   source: string;
 
   /**
@@ -19,7 +23,8 @@ export type SchemaMessage = {
 
   /**
    * A schema with an error can't be used. Every schema problem is an error.
-   * They're named like lint rules' severities.
+   * The parser's warnings are warnings. They're named like lint rules'
+   * severities.
    */
   severity: "error" | "warn";
 
@@ -34,6 +39,16 @@ export type SchemaMessage = {
 
   /** Where it is in the document's text */
   place?: Point | Position;
+
+  /**
+   * The URI of the value it's about: for a schema, the canonical URI of the
+   * value, its resource's URI and a JSON Pointer, and for an instance, the
+   * document's URI and a JSON Pointer. A document given as a value has no
+   * positions, so this is how its messages say where they are. It's the
+   * location of the innermost of the message's `ancestors` that has one. A
+   * property's is its value's, and a property name has none.
+   */
+  location?: string;
 
   /** A description of the problem for people */
   message: string;
@@ -50,7 +65,11 @@ export type SchemaMessage = {
  * every problem in that document, not only the first.
  */
 export class SchemaError extends Error {
-  /** Syntax errors first, then schema problems */
+  /**
+   * Syntax errors first, then schema problems, then the parser's warnings,
+   * which don't keep a schema from being used, but are reported with what
+   * does
+   */
   messages: SchemaMessage[];
 
   constructor(messages: SchemaMessage[]);

@@ -73,8 +73,8 @@ const requiredPropertyNotAllowed = lintRule({ origin: "json-schema-lint:required
 
         const required = `'${operation.name}' is required${inApplied(applying)}`;
         const rejectedBy = `'${rejectingEntry.keyword.keywordNode.children[0].value}'${inApplied(rejectingEntry.applying)}`;
-        const place = (applying ?? nodeFor(keywordNode, operation.name) ?? keywordNode).position;
-        file.message(`${required}, but ${rejectedBy} doesn't allow it, so no object is valid`, { place });
+        const node = applying ?? nodeFor(keywordNode, operation.name) ?? keywordNode;
+        file.message(`${required}, but ${rejectedBy} doesn't allow it, so no object is valid`, { ancestors: [node] });
       }
     }
   }

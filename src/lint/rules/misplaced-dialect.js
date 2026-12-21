@@ -50,9 +50,9 @@ const misplacedDialect = lintRule({ origin: "json-schema-lint:misplaced-dialect"
         const draft = rootOnly[enclosingDialectUri];
         if (draft !== undefined) {
           const consequence = isIgnored ? "It's ignored." : "Other implementations might ignore it.";
-          file.message(`'$schema' is only allowed at the root of the document in ${draft}. ${consequence}`, { place: property.position });
+          file.message(`'$schema' is only allowed at the root of the document in ${draft}. ${consequence}`, { ancestors: [property] });
         } else if (isIgnored) {
-          file.message("'$schema' is only allowed at the root of a schema resource. It's ignored.", { place: property.position });
+          file.message("'$schema' is only allowed at the root of a schema resource. It's ignored.", { ancestors: [property] });
         }
       }
     }

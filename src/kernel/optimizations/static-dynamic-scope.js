@@ -1,5 +1,6 @@
-import { addDynamicAnchors } from "../fast.js";
+import { addDynamicAnchors } from "../dynamic-scope.js";
 import { mapSubexpressions, subexpressions } from "../kernel.js";
+import { appliedInPlace, selfApplication } from "../self-application.js";
 
 /**
  * @import { KernelSchema, Expression, Handle, Kernel } from "../kernel.d.ts"
@@ -25,6 +26,11 @@ import { mapSubexpressions, subexpressions } from "../kernel.js";
  * copies (`copyOf`), which is what plugins see. Evaluation makes the same
  * hook calls, in the same order, as it would tracking the dynamic scope,
  * so it's for every mode.
+ *
+ * Compiling refuses a schema that always applies itself to the same
+ * value, but what a `dynamicApply` applies isn't known then. If what it
+ * resolves does, it gives up too, so the evaluators track the dynamic
+ * scope and say why when the stack runs out (`../too-deep.js`).
  *
  * @type Optimization
  */
@@ -105,6 +111,18 @@ export default {
       const schema = /** @type Exclude<KernelSchema, boolean> */ (kernel.schemas[handle]);
       const keywords = schema.keywords.map((group) => ({ ...group, expression: resolve(group.expression, anchors, applied) }));
       replaced.set(copy, copy === handle ? { ...schema, keywords } : { ...schema, keywords, copyOf: handle });
+    }
+
+    // Compiling refused schemas that lead back to themselves without what
+    // it replaced, so only those need to be followed from
+    const alwaysAppliesItself = selfApplication(replaced.keys(), (handle) => {
+      const schema = replaced.get(handle) ?? kernel.schemas[handle];
+      return typeof schema === "boolean" || schema === undefined
+        ? []
+        : schema.keywords.flatMap(({ expression }) => appliedInPlace(expression, false));
+    });
+    if (alwaysAppliesItself !== undefined) {
+      return new Map();
     }
 
     // Nothing applies a schema that reads the dynamic scope and wasn't

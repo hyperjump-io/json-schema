@@ -6,8 +6,8 @@ import { mapSubexpressions } from "./kernel.js";
 
 /**
  * Rewrite every keyword group's expression to its normal form
- * (`design/specs/kernel/normal-form.md`), so everything after only sees one form of each meaning.
- * Nothing can observe these rewrites, plugins included, so they always
+ * (`design/specs/kernel/normal-form.md`), so everything after only sees one
+ * form of each meaning. Nothing can observe these rewrites, plugins included, so they always
  * apply. A group's expression can become `pass`, but the group stays,
  * because plugins see it.
  *
@@ -27,16 +27,8 @@ export const normalize = (kernel) => {
 };
 
 /**
- * - `all` and `any` in themselves are flattened, `pass` in `all` and `fail`
- *   in `any` are dropped, and `all` or `any` of one is the one
- * - `oneOfValues` of one value is `equals`
- * - `typeIs` with no types is `fail`
- * - limits that always pass are dropped (a count's `min: 0`, and `false`
- *   for `exclusiveMin` or `exclusiveMax`), and `range` or a count without
- *   limits is `pass`
- *
- * A rule has to keep what an expression applies to, so `range` with equal
- * limits stays a `range`. `equals` doesn't pass every string.
+ * An expression in normal form, by the rules in
+ * `design/specs/kernel/normal-form.md`
  *
  * @type (expression: Expression) => Expression
  */

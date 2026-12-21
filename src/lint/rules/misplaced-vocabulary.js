@@ -17,7 +17,7 @@ const vocabularyUri = "https://json-schema.org/keyword/vocabulary";
 const misplacedVocabulary = lintRule({ origin: "json-schema-lint:misplaced-vocabulary", url: "https://hyperjump.io/json-schema/linting/rules/misplaced-vocabulary/" }, (tree, file) => {
   visitKeywords(tree, vocabularyUri, (keywordNode, schemaNode) => {
     if (schemaNode !== tree.children[0]) {
-      file.message(`'${keywordNode.children[0].value}' is only allowed at the root of the document. It's ignored.`, { place: keywordNode.position });
+      file.message(`'${keywordNode.children[0].value}' is only allowed at the root of the document. It's ignored.`, { ancestors: [keywordNode] });
     }
   });
 });

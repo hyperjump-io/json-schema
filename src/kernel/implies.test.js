@@ -3,7 +3,7 @@ import { comparable, excludes, implies, overlapping } from "./implies.js";
 
 /**
  * @import { Json } from "@hyperjump/browser"
- * @import { Expression } from "./kernel.d.ts"
+ * @import { Expression, Selector } from "./kernel.d.ts"
  */
 
 /** @type (schema: string) => Expression */
@@ -87,6 +87,9 @@ describe("implies", () => {
     expect(none({ op: "equals", value: 3 }, { op: "range", max: 4 })).to.equal(true);
     expect(none({ op: "equals", value: 5 }, { op: "range", max: 4 })).to.equal(false);
     expect(none({ op: "equals", value: "a" }, { op: "range", max: 4 })).to.equal(true);
+    expect(none({ op: "oneOfValues", values: [0.3, 0.6] }, { op: "multipleOf", divisor: 0.1 })).to.equal(true);
+    expect(none({ op: "equals", value: 2 }, { op: "multipleOf", divisor: 2 })).to.equal(true);
+    expect(none({ op: "equals", value: 3 }, { op: "multipleOf", divisor: 2 })).to.equal(false);
     expect(none({ op: "equals", value: "😀" }, { op: "stringLength", max: 1 })).to.equal(true);
     expect(none({ op: "equals", value: [1, 2] }, { op: "itemCount", max: 1 })).to.equal(false);
     expect(none({ op: "equals", value: { a: 1 } }, { op: "hasProperty", name: "a" })).to.equal(true);
@@ -96,10 +99,16 @@ describe("implies", () => {
     expect(none({ op: "equals", value: "a" }, { op: "not", of: isString })).to.equal(false);
   });
 
-  test("a value isn't known to pass what can't be checked without a schema", () => {
-    expect(none({ op: "equals", value: "a" }, { op: "matches", pattern: "a" })).to.equal(false);
-    expect(none({ op: "equals", value: 2 }, { op: "multipleOf", divisor: 2 })).to.equal(false);
+  test("values against a pattern", () => {
+    expect(none({ op: "equals", value: "abc" }, { op: "matches", pattern: "^a" })).to.equal(true);
+    expect(none({ op: "oneOfValues", values: ["abc", "bcd"] }, { op: "matches", pattern: "^a" })).to.equal(false);
     expect(none({ op: "equals", value: 2 }, { op: "matches", pattern: "a" })).to.equal(true);
+    expect(none({ op: "equals", value: "\u{1F600}" }, { op: "matches", pattern: "^.$" })).to.equal(true);
+    expect(none({ op: "equals", value: "a" }, { op: "matches", pattern: "(" })).to.equal(false);
+  });
+
+  test("a value isn't known to pass what can't be checked without a schema", () => {
+    expect(none({ op: "equals", value: { a: 1 } }, { op: "property", name: "a", of: isNumber })).to.equal(false);
   });
 
   test("all and any", () => {
@@ -270,7 +279,9 @@ describe("excludes", () => {
     expectExcludes({ op: "equals", value: "abc" }, { op: "stringLength", max: 2 }, true);
     expectExcludes({ op: "oneOfValues", values: ["abc", 5] }, { op: "stringLength", max: 2 }, false);
     expectExcludes({ op: "equals", value: { a: 1 } }, { op: "hasProperty", name: "b" }, true);
-    expectExcludes({ op: "equals", value: "a" }, { op: "matches", pattern: "b" }, false);
+    expectExcludes({ op: "equals", value: "a" }, { op: "matches", pattern: "b" }, true);
+    expectExcludes({ op: "oneOfValues", values: ["a", "b"] }, { op: "matches", pattern: "b" }, false);
+    expectExcludes({ op: "oneOfValues", values: ["a", 1] }, all(isString, { op: "matches", pattern: "b" }), true);
   });
 
   test("limits that don't overlap exclude only with the type", () => {
@@ -284,6 +295,31 @@ describe("excludes", () => {
     expectExcludes(all({ op: "typeIs", types: ["array"] }, { op: "itemCount", max: 1 }), { op: "itemCount", min: 2 }, true);
     expectExcludes(all({ op: "typeIs", types: ["object"] }, { op: "propertyCount", max: 1 }), { op: "propertyCount", min: 2 }, true);
     expectExcludes(all(isString, { op: "stringLength", max: 3 }), { op: "itemCount", min: 4 }, false);
+  });
+
+  test("an integer that limits don't allow", () => {
+    expectExcludes(all(isInteger, { op: "range", min: 1.2 }), { op: "range", max: 1.8 }, true);
+    expectExcludes(all(isInteger, { op: "range", min: 1.2 }), { op: "range", max: 2 }, false);
+    expectExcludes(all(isInteger, { op: "range", min: 1, exclusiveMin: true }), { op: "range", max: 2, exclusiveMax: true }, true);
+    expectExcludes(isInteger, { op: "range", min: 1.2, max: 1.8 }, true);
+    expectExcludes(all(isInteger, { op: "range", min: 1.2, max: 1.8 }), { op: "pass" }, true);
+    expectExcludes(all(isNumber, { op: "range", min: 1.2 }), { op: "range", max: 1.8 }, false);
+    expectExcludes(all({ op: "typeIs", types: ["integer", "string"] }, { op: "range", min: 1.2, max: 1.8 }), isString, false);
+    expectExcludes(all({ op: "typeIs", types: ["integer", "number"] }, { op: "range", min: 1.2, max: 1.8 }), { op: "pass" }, false);
+  });
+
+  test("multipleOf", () => {
+    const multipleOf = (/** @type number */ divisor) => /** @type Expression */ ({ op: "multipleOf", divisor });
+    expectExcludes({ op: "equals", value: 3 }, multipleOf(2), true);
+    expectExcludes({ op: "oneOfValues", values: [3, "a"] }, all(isNumber, multipleOf(2)), true);
+    expectExcludes({ op: "equals", value: 0.3 }, multipleOf(0.1), false);
+    expectExcludes(all(isNumber, multipleOf(5), { op: "range", min: 1 }), { op: "range", max: 4 }, true);
+    expectExcludes(all(isNumber, multipleOf(5), { op: "range", min: 1 }), { op: "range", max: 5 }, false);
+    expectExcludes(all(multipleOf(5), { op: "range", min: 1 }), { op: "range", max: 4 }, false);
+    expectExcludes(all(isNumber, multipleOf(2)), multipleOf(3), false);
+    expectExcludes(all(isNumber, multipleOf(2), { op: "range", min: 1, max: 5 }), multipleOf(3), true);
+    expectExcludes(all(isInteger, { op: "range", min: 1, max: 2.9 }), multipleOf(1.5), true);
+    expectExcludes(all(isInteger, { op: "range", min: 1, max: 3 }), multipleOf(1.5), false);
   });
 
   test("limits of one side that don't overlap", () => {
@@ -329,6 +365,34 @@ describe("excludes", () => {
       true
     );
     expectExcludes({ op: "propertyEquals", name: "type", value: "a" }, { op: "propertyEquals", name: "type", value: "b" }, false);
+  });
+
+  test("a required property that a selector's expression rejects", () => {
+    const isObject = /** @type Expression */ ({ op: "typeIs", types: ["object"] });
+    const requiresA = all(isObject, { op: "hasProperty", name: "a" });
+    /** @type (select: Selector, of?: Expression) => Expression */
+    const each = (select, of = { op: "fail" }) => ({ op: "eachProperty", select, of });
+    const noOthers = each({ except: { names: ["b"], patterns: [] } });
+
+    expectExcludes(requiresA, noOthers, true);
+    expectExcludes(all(isObject, { op: "hasProperty", name: "b" }), noOthers, false);
+    expectExcludes(all(isObject, noOthers), { op: "hasProperty", name: "a" }, true);
+    expectExcludes(all(requiresA, noOthers), { op: "pass" }, true);
+    expectExcludes(requiresA, each({ except: { names: [], patterns: ["^a"] } }), false);
+    expectExcludes(requiresA, each({ pattern: "^a" }), true);
+    expectExcludes(requiresA, each({ pattern: "^b" }), false);
+    expectExcludes(requiresA, each({ unevaluated: true }), false);
+    expectExcludes(requiresA, each({ pattern: "(" }), false);
+    expectExcludes(all(requiresA, { op: "property", name: "a", of: isString }), each({ pattern: "^a" }, isNumber), true);
+    expectExcludes(all(requiresA, { op: "property", name: "a", of: isString }), each({ pattern: "^a" }, isString), false);
+    expectExcludes(isObject, noOthers, false);
+  });
+
+  test("a required property whose name the names' expression rejects", () => {
+    const requiresAbc = all({ op: "typeIs", types: ["object"] }, { op: "hasProperty", name: "abc" });
+    expectExcludes(requiresAbc, { op: "eachPropertyName", of: { op: "stringLength", max: 2 } }, true);
+    expectExcludes(requiresAbc, { op: "eachPropertyName", of: { op: "stringLength", max: 3 } }, false);
+    expectExcludes(requiresAbc, { op: "eachPropertyName", of: { op: "matches", pattern: "^x" } }, true);
   });
 
   test("schemas", () => {

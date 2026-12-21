@@ -1,9 +1,14 @@
-import { relativeFileUrl } from "@hyperjump/browser";
-import { isIriReference } from "@hyperjump/uri";
 import { jsInstance } from "./instance.js";
 import { codePointLengthIsWithin, patternRegExp } from "../keywords/utilities.js";
 import { keywordEvaluate } from "./definitions.js";
 import { readsMarks } from "./kernel.js";
+import { typeIndexes } from "./type-indexes.js";
+import { handleName } from "./kernel-uris.js";
+import { tooDeep } from "./too-deep.js";
+import { multipleOf } from "./multiple-of.js";
+import { addDynamicAnchors, dynamicAnchorIn } from "./dynamic-scope.js";
+import { selector } from "./selector.js";
+import { addReachable, itemSequenceStates } from "./item-sequence.js";
 
 /**
  * @import { Json } from "@hyperjump/browser"
@@ -1248,112 +1253,6 @@ export const fast = (definitions, kernel) => {
 };
 
 /**
- * What to throw for what an evaluation threw. When the call stack runs
- * out, it's an error that says why that happens: a schema that's compiled
- * can still apply itself to the same value, where only some values lead to
- * it or through a dynamic reference, and a value can be nested deeper than
- * the stack. Anything else is thrown as it is.
- *
- * It's used where an evaluation is in a `try` already. `fast`'s evaluator
- * without a dynamic scope isn't, and a `try` there made FLAG take
- * 1.01–1.02 times as long on the benchmark corpora, so it throws the
- * `RangeError` as it is.
- *
- * @type (error: unknown) => unknown
- */
-export const tooDeep = (error) => {
-  if (!(error instanceof RangeError)) {
-    return error;
-  }
-
-  return Error("Evaluating ran out of call stack. Either a schema applies itself to the same value without end, or the value is nested too deeply.", {
-    cause: Object.assign(error, { code: "ERR_EVALUATION_TOO_DEEP" })
-  });
-};
-
-/** @type JsonTypeName[] */
-export const typeIndexes = ["null", "boolean", "number", "string", "array", "object"];
-
-/**
- * A test of whether a value is a multiple of `divisor`, as the decimals
- * they're written as. Floating point can't represent most decimals, so
- * dividing them is inexact. Instead, both are scaled by a power of ten to
- * integers, with as many decimal places as `divisor` has, and the integers
- * are divided. A multiple can't have more decimal places than `divisor`.
- * Scaling multiplies by a power of ten, which is exact up to 1e22, and
- * rounds. Below 2^50, the multiplication is off by much less than 0.5, so
- * rounding gives the right integer. Otherwise, the shortest decimals are
- * compared as `BigInt`s. The divisor's scale is found once, so evaluators
- * make the test when they're compiled.
- *
- * @type (divisor: number) => (value: number) => boolean
- */
-export const multipleOf = (divisor) => {
-  let scale = 1;
-  while (Math.round(divisor * scale) / scale !== divisor) {
-    if (scale === 1e22) {
-      return (value) => decimalIsMultipleOf(value, divisor);
-    }
-    scale *= 10;
-  }
-
-  const scaledDivisor = Math.round(divisor * scale);
-  if (scaledDivisor >= 2 ** 50) {
-    return (value) => decimalIsMultipleOf(value, divisor);
-  }
-
-  return (value) => {
-    const scaledValue = Math.round(value * scale);
-    if (Math.abs(scaledValue) >= 2 ** 50) {
-      return decimalIsMultipleOf(value, divisor);
-    }
-    return scaledValue / scale === value && scaledValue % scaledDivisor === 0;
-  };
-};
-
-/** @type (value: number, divisor: number) => boolean */
-const decimalIsMultipleOf = (value, divisor) => {
-  const [valueDigits, valueExponent] = decimal(value);
-  const [divisorDigits, divisorExponent] = decimal(divisor);
-  const exponent = Math.min(valueExponent, divisorExponent);
-  return valueDigits * 10n ** BigInt(valueExponent - exponent)
-    % (divisorDigits * 10n ** BigInt(divisorExponent - exponent)) === 0n;
-};
-
-/**
- * The digits and exponent of a number's shortest decimal, without its sign.
- * `1.25e-7` is `[125n, -9]`.
- *
- * @type (number: number) => [bigint, number]
- */
-const decimal = (number) => {
-  const [mantissa, exponent = "0"] = String(Math.abs(number)).split("e");
-  const [whole, fraction = ""] = mantissa.split(".");
-  return [BigInt(whole + fraction), Number(exponent) - fraction.length];
-};
-
-/**
- * Add a resource's dynamic anchors to the dynamic scope. The outermost
- * schema with an anchor wins, so anchors that are already in scope aren't
- * replaced. The outer scope is reused if the resource doesn't add anything.
- *
- * @type (resourceAnchors: Record<string, Handle>, dynamicAnchors: Record<string, Handle> | undefined) => Record<string, Handle>
- */
-export const addDynamicAnchors = (resourceAnchors, dynamicAnchors) => {
-  if (dynamicAnchors === undefined) {
-    return resourceAnchors;
-  }
-
-  for (const name in resourceAnchors) {
-    if (!Object.hasOwn(dynamicAnchors, name)) {
-      return { ...resourceAnchors, ...dynamicAnchors };
-    }
-  }
-
-  return dynamicAnchors;
-};
-
-/**
  * The marks a subexpression that's kept only if it passes is evaluated
  * with, where one of them reads marks: a copy of what's marked so far for
  * one that reads them, and an empty set for the rest
@@ -1361,118 +1260,6 @@ export const addDynamicAnchors = (resourceAnchors, dynamicAnchors) => {
  * @type (reads: boolean, marks: Set<string | number> | undefined) => Set<string | number>
  */
 const startMarks = (reads, marks) => reads ? new Set(marks) : new Set();
-
-/**
- * The schema a dynamic anchor in the dynamic scope names. A name can be one
- * every object inherits, like `toString`, so only the scope's own count.
- *
- * @type (dynamicAnchors: Record<string, Handle> | undefined, name: string) => Handle | undefined
- */
-export const dynamicAnchorIn = (dynamicAnchors, name) => {
-  return dynamicAnchors !== undefined && Object.hasOwn(dynamicAnchors, name) ? dynamicAnchors[name] : undefined;
-};
-
-/** @type (select: Selector) => (name: string) => boolean */
-export const selector = (select) => {
-  if ("pattern" in select) {
-    const regExp = patternRegExp(select.pattern);
-    return (name) => regExp.test(name);
-  } else if ("except" in select) {
-    const names = new Set(select.except.names);
-    const regExps = select.except.patterns.map(patternRegExp);
-    return (name) => !names.has(name) && !regExps.some((regExp) => regExp.test(name));
-  }
-
-  return () => true;
-};
-
-/**
- * A state of the NFA an item pattern is evaluated with. A state either moves
- * to `next` for an item that passes `evaluate`, or moves to its `epsilon`
- * states without consuming an item.
- *
- * @template E
- * @typedef {{ epsilon: number[]; evaluate?: E; next?: number }} State
- */
-
-/**
- * The NFA for an item pattern, with an evaluator for each item expression
- *
- * @type <E>(pattern: ItemPattern, evaluator: (of: Expression) => E) => { states: State<E>[]; start: number; end: number }
- */
-export const itemSequenceStates = (pattern, evaluator) => {
-  /** @typedef {ReturnType<typeof evaluator>} E */
-
-  /** @type State<E>[] */
-  const states = [];
-  const addState = () => states.push({ epsilon: [] }) - 1;
-
-  /** @type (pattern: ItemPattern) => { start: number; end: number } */
-  const fragment = (pattern) => {
-    if ("item" in pattern) {
-      const start = addState();
-      const end = addState();
-      states[start].evaluate = evaluator(pattern.item);
-      states[start].next = end;
-      return { start, end };
-    } else if ("sequence" in pattern) {
-      // An empty sequence matches no items
-      if (pattern.sequence.length === 0) {
-        const start = addState();
-        const end = addState();
-        states[start].epsilon.push(end);
-        return { start, end };
-      }
-
-      const parts = pattern.sequence.map(fragment);
-      for (let index = 1; index < parts.length; index++) {
-        states[parts[index - 1].end].epsilon.push(parts[index].start);
-      }
-      return { start: parts[0].start, end: /** @type {{ end: number }} */ (parts.at(-1)).end };
-    } else if ("either" in pattern) {
-      const parts = pattern.either.map(fragment);
-      const start = addState();
-      const end = addState();
-      for (const part of parts) {
-        states[start].epsilon.push(part.start);
-        states[part.end].epsilon.push(end);
-      }
-      return { start, end };
-    }
-
-    const inner = fragment(pattern.repeat);
-    const start = addState();
-    const end = addState();
-    states[start].epsilon.push(inner.start);
-    states[inner.end].epsilon.push(end);
-    if (pattern.min === 0) {
-      states[start].epsilon.push(end);
-    }
-    if (pattern.max === null) {
-      states[inner.end].epsilon.push(inner.start);
-    }
-    return { start, end };
-  };
-
-  const { start, end } = fragment(pattern);
-  return { states, start, end };
-};
-
-/**
- * Add a state and the states its epsilons reach
- *
- * @type (states: State<unknown>[], state: number, reached: Set<number>) => void
- */
-export const addReachable = (states, state, reached) => {
-  if (reached.has(state)) {
-    return;
-  }
-
-  reached.add(state);
-  for (const next of states[state].epsilon) {
-    addReachable(states, next, reached);
-  }
-};
 
 /**
  * @param {Json} instance
@@ -1674,11 +1461,3 @@ const every = (of) => {
     return true;
   };
 };
-
-/**
- * A handle as a message says it. A kernel is data, so its handles aren't
- * checked, and one that isn't an IRI-reference is said as it is.
- *
- * @type (handle: Handle) => string
- */
-export const handleName = (handle) => isIriReference(handle) ? relativeFileUrl(handle) : handle;

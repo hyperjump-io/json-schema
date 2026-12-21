@@ -25,7 +25,7 @@ const embeddedDialectChange = lintRule({ origin: "json-schema-lint:embedded-dial
       const keywordNodes = /** @type JsonSchemaKeywordNode[] */ (schemaNode.children);
       const dialectNode = keywordNodes.find((keywordNode) => keywordNode.keywordUri === schemaUri);
       if (dialectNode !== undefined) {
-        file.message("'$schema' names a different dialect from the schema it's in. 2019-09 says a document's schema resources should have the same dialect.", { place: dialectNode.position });
+        file.message("'$schema' names a different dialect from the schema it's in. 2019-09 says a document's schema resources should have the same dialect.", { ancestors: [dialectNode] });
       }
     }
 

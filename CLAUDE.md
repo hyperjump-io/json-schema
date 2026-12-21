@@ -9,8 +9,9 @@ A rewrite of `@hyperjump/json-schema` on `@hyperjump/browser` v2 and unified.
   are the rules decisions are made by, `style/` is how code is laid out,
   `specs/` are contracts (the kernel, keywords, the schema AST),
   `components/` say how each part works and what was decided, with its
-  open questions and known limitations, and `benchmarks/` are dated
-  measurements.
+  open questions and known limitations, and `benchmarks/` says how
+  performance is measured. A measurement a decision rests on goes with
+  the decision, in one clause.
 - `website/` is the user documentation. Each lint rule has a page in
   `website/linting/rules/` and a row in its `README.md`. It's built into
   the site at hyperjump.io by https://github.com/hyperjump-io/hyperjump.io.

@@ -38,7 +38,7 @@ const keywordAllowsNothing = lintRule({ origin: "json-schema-lint:keyword-allows
       const name = keywordNode.children[0].value;
       const valueNode = keywordNode.children[1];
       const reason = valueNode.jsonType === "array" && valueNode.children.length === 0 ? "is empty" : "allows nothing";
-      file.message(`'${name}' ${reason}, so nothing is valid against it`, { place: keywordNode.position });
+      file.message(`'${name}' ${reason}, so nothing is valid against it`, { ancestors: [keywordNode] });
     }
   }
 });

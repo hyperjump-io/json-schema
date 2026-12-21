@@ -13,7 +13,7 @@ const minMaxContainsWithoutContains = lintRule({ origin: "json-schema-lint:min-m
     visitKeywords(tree, keywordUri, (keywordNode, schemaNode) => {
       if (containsUris.every((containsUri) => siblingKeyword(schemaNode, containsUri) === undefined)) {
         const name = keywordNode.children[0].value;
-        file.message(`'${name}' has no effect without 'contains'`, { place: keywordNode.position });
+        file.message(`'${name}' has no effect without 'contains'`, { ancestors: [keywordNode] });
       }
     });
   }

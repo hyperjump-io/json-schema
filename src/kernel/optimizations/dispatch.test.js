@@ -21,7 +21,7 @@ import { definitionsOf } from "../../definition-of.js";
 
 const jsonSchema = jsonSchemaConfig({ dialects: [v1Dialect] });
 
-const fast = { fast: true, plugins: false, annotations: false };
+const fast = { fast: true, plugins: false, annotations: false, marks: false };
 
 let count = 0;
 
@@ -47,7 +47,7 @@ describe("dispatch", () => {
     });
 
     test("of schemas with different types is kept with plugins", async () => {
-      const expression = await optimized({ anyOf: [{ type: "boolean" }, { type: "string", maxLength: 3 }] }, "anyOf", { fast: false, plugins: true, annotations: false });
+      const expression = await optimized({ anyOf: [{ type: "boolean" }, { type: "string", maxLength: 3 }] }, "anyOf", { fast: false, plugins: true, annotations: false, marks: false });
       expect(expression).to.include({ op: "any" });
     });
 
@@ -82,12 +82,12 @@ describe("dispatch", () => {
       const expression = await optimized({
         $defs: { level: { oneOf: [{ type: "string" }, { type: "object", required: ["level"] }] } },
         anyOf: [{ $ref: "#/$defs/level" }, { type: "null" }]
-      }, "anyOf", { fast: false, plugins: true, annotations: false });
+      }, "anyOf", { fast: false, plugins: true, annotations: false, marks: false });
       expect(expression).to.include({ op: "any" });
     });
 
     test("of constants is kept with plugins", async () => {
-      const expression = await optimized({ anyOf: [{ const: "a" }, { const: "b" }] }, "anyOf", { fast: false, plugins: true, annotations: false });
+      const expression = await optimized({ anyOf: [{ const: "a" }, { const: "b" }] }, "anyOf", { fast: false, plugins: true, annotations: false, marks: false });
       expect(expression).to.include({ op: "any" });
     });
 
@@ -99,7 +99,7 @@ describe("dispatch", () => {
     test("is kept if a schema annotates and annotations can be seen", async () => {
       /** @type Record<string, Json> */
       const schema = { anyOf: [{ type: "boolean", title: "Yes or no" }, { type: "null" }] };
-      expect(await optimized(schema, "anyOf", { fast: false, plugins: false, annotations: true })).to.include({ op: "any" });
+      expect(await optimized(schema, "anyOf", { fast: false, plugins: false, annotations: true, marks: false })).to.include({ op: "any" });
       expect(await optimized(schema, "anyOf")).to.eql({ op: "typeIs", types: ["boolean", "null"] });
     });
   });
@@ -183,7 +183,7 @@ describe("dispatch", () => {
 
   test("dispatches for plugins too, which see only what's evaluated", async () => {
     const schema = { oneOf: [{ type: "string" }, { type: "object" }] };
-    expect(await optimized(schema, "oneOf", { fast: false, plugins: true, annotations: false })).to.eql(await optimized(schema, "oneOf"));
+    expect(await optimized(schema, "oneOf", { fast: false, plugins: true, annotations: false, marks: false })).to.eql(await optimized(schema, "oneOf"));
   });
 
   describe("by tag", () => {
@@ -250,8 +250,14 @@ describe("dispatch", () => {
       expect(expression.cases.object.absent).to.eql(all);
     });
 
-    test("a schema that can pass other types than objects is what's left", async () => {
+    test("a schema that can pass other types than objects is what's left, for its types", async () => {
       const expression = /** @type any */ (await optimized({ oneOf: [tagged("a"), tagged("b"), { type: "string" }] }, "oneOf"));
+      expect(expression.cases.string).to.eql({ op: "apply", schema: "/oneOf/2" });
+      expect(expression.otherwise).to.eql({ op: "fail" });
+    });
+
+    test("a schema that can pass any type is what's left for every type", async () => {
+      const expression = /** @type any */ (await optimized({ oneOf: [tagged("a"), tagged("b"), { minLength: 1 }] }, "oneOf"));
       expect(expression.otherwise).to.eql({ op: "apply", schema: "/oneOf/2" });
     });
 
@@ -326,7 +332,7 @@ describe("dispatch", () => {
       const replaced = /** @type Map<Handle, KernelSchema> */ (dispatch.optimize(kernel, fast));
       expect(replaced.size).to.be.greaterThan(0);
       const after = { ...kernel, schemas: { ...kernel.schemas, ...Object.fromEntries(replaced) } };
-      const options = { instance: astInstance, isAst: true, annotating: false, instrumented: false };
+      const options = { instance: astInstance, isAst: true, annotating: false, evaluated: false, instrumented: false };
       const node = fromJson(json, noUrl).document.children[0];
       const definitions = kernelDefinitions(definitionsOf(jsonSchema), kernel);
       return [instrumented(definitions, kernel, options)(node), instrumented(definitions, after, options)(node)];
@@ -391,7 +397,7 @@ describe("dispatch", () => {
           parsed.map((json) => validatorFor(restore(jsonSchema, withRoot(expression)))(JSON.parse(json)))
         ];
         for (const [instance, isAst] of /** @type const */ ([[astInstance, true], [jsInstance, false]])) {
-          const evaluate = instrumented(kernelDefinitions(definitionsOf(jsonSchema), withRoot(expression)), withRoot(expression), /** @type any */ ({ instance, isAst, annotating: false, instrumented: false }));
+          const evaluate = instrumented(kernelDefinitions(definitionsOf(jsonSchema), withRoot(expression)), withRoot(expression), /** @type any */ ({ instance, isAst, annotating: false, evaluated: false, instrumented: false }));
           evaluations.push((isAst ? jsons : parsed).map((json) => evaluate(isAst ? fromJson(json, noUrl).document.children[0] : JSON.parse(json))));
         }
         return evaluations;
@@ -437,10 +443,53 @@ describe("dispatch", () => {
       expect(instances.map((instance) => validatorFor(compiled)(instance))).to.eql([true, false]);
     });
 
-    test("BASIC has the errors of the schema for the tag", async () => {
+    test("BASIC has only the errors of the schema for the tag", async () => {
       const compiled = await compile(tags);
       const result = validatorFor(compiled, { output: BASIC })({ kind: "b", b: "x" });
-      expect(result.errors.map((error) => /** @type any */ (error).absoluteKeywordLocation.replace(/.*#/, ""))).to.eql(["/oneOf", "/oneOf/1/properties/b/type"]);
+      expect(locations(result.errors)).to.eql(["/oneOf/1/properties/b/type"]);
+    });
+
+    test("BASIC has the oneOf's error where no schema is for the tag", async () => {
+      const compiled = await compile(tags);
+      /** @type Json[] */
+      const instances = [{ kind: "c" }, { b: 1 }, 1];
+      expect(instances.map((instance) => locations(validatorFor(compiled, { output: BASIC })(instance).errors))).to.eql([["/oneOf"], ["/oneOf"], ["/oneOf"]]);
+    });
+
+    test("BASIC has the oneOf's error where the tag couldn't be parsed", async () => {
+      const compiled = await compile(tags);
+      const result = validatorFor(compiled, { output: BASIC, input: "json" })(`{ "kind": }`);
+      expect(locations(result.errors)).to.contain("/oneOf");
+    });
+
+    test("BASIC has only the errors of the schema for the type and tag", async () => {
+      const compiled = await compile({
+        oneOf: [
+          { type: "object", required: ["kind"], properties: { kind: { const: "a" }, a: { type: "number" } } },
+          { type: "object", required: ["kind"], properties: { kind: { enum: ["b", "c"] } }, not: { required: ["a"] } }
+        ]
+      });
+      const validate = validatorFor(compiled, { output: BASIC });
+      expect(locations(validate({ kind: "c", a: 1 }).errors)).to.eql(["/oneOf/1/not"]);
+      expect(locations(validate("a").errors)).to.eql(["/oneOf"]);
+    });
+
+    test("BASIC doesn't take a failing condition's branch for the group's", async () => {
+      const kernel = /** @type Kernel */ (serialize(await compile({ type: "object", properties: { pass: true, string: { type: "string" } } })));
+      const root = /** @type Exclude<Kernel["schemas"][string], boolean> */ (kernel.schemas[kernel.uri]);
+      const pass = /** @type Expression */ ({ op: "apply", schema: `${kernel.uri}/properties/pass` });
+      /** @type Expression */
+      const mixed = { op: "propertySwitch", name: "x", cases: [[1, pass]], other: { op: "fail" }, absent: { op: "fail" }, unparsed: { op: "fail" } };
+      /** @type Expression */
+      const expression = {
+        op: "all",
+        of: [
+          { op: "propertySwitch", name: "kind", cases: [["a", { op: "cases", cases: [[mixed, pass]], otherwise: null }]], other: { op: "fail" }, absent: { op: "fail" }, unparsed: { op: "fail" } },
+          { op: "apply", schema: `${kernel.uri}/properties/string` }
+        ]
+      };
+      const restored = restore(jsonSchema, { ...kernel, schemas: { ...kernel.schemas, [kernel.uri]: { ...root, keywords: [{ ...root.keywords[0], expression }] } } });
+      expect(locations(validatorFor(restored, { output: BASIC })({ kind: "a" }).errors)).to.eql(["/properties/string/type"]);
     });
 
     test("each type gets its own schema's result", async () => {
@@ -458,6 +507,12 @@ describe("dispatch", () => {
       expect(instances.map((instance) => validatorFor(compiled)(instance))).to.eql([true, false, true]);
     });
   });
+});
+
+/** @type (errors: unknown[]) => string[] */
+const locations = (errors) => errors.flatMap((error) => {
+  const { absoluteKeywordLocation } = /** @type any */ (error);
+  return absoluteKeywordLocation === undefined ? [] : [absoluteKeywordLocation.replace(/.*#/, "")];
 });
 
 /** @type (schema: Record<string, Json>) => Promise<import("../../operations/compile.d.ts").CompiledSchema> */

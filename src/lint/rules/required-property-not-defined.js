@@ -72,8 +72,8 @@ const requiredPropertyNotDefined = lintRule({ origin: "json-schema-lint:required
       return operations === undefined || operations.length > 0 || readsUnevaluated(keywords);
     });
     if (!defined) {
-      const place = (nameNode(keywordNode, name) ?? keywordNode).position;
-      file.message(`'${name}' isn't defined by 'properties' or 'patternProperties', so it can have any value`, { place });
+      const node = nameNode(keywordNode, name) ?? keywordNode;
+      file.message(`'${name}' isn't defined by 'properties' or 'patternProperties', so it can have any value`, { ancestors: [node] });
     }
   }
 });

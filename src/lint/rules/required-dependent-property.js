@@ -50,8 +50,8 @@ const requiredDependentProperty = lintRule({ origin: "json-schema-lint:required-
         for (const operation of operationsOf(then)) {
           if (operation.op === "hasProperty" && required.has(operation.name)) {
             const itemNode = entryNode?.type === "json-property" ? nodeFor(/** @type any */ (entryNode), operation.name) : undefined;
-            const place = (itemNode ?? entryNode ?? keywordNode).position;
-            file.message(`'${operation.name}' is already required, so requiring it here has no effect`, { place });
+            const node = itemNode ?? entryNode ?? keywordNode;
+            file.message(`'${operation.name}' is already required, so requiring it here has no effect`, { ancestors: [node] });
           }
         }
       }

@@ -49,7 +49,7 @@ const invalidDefaultOrExample = lintRule({ origin: "json-schema-lint:invalid-def
     /** @type (valueNode: JsonSchemaTolerantNode, label: string) => void */
     const check = (valueNode, label) => {
       if (evaluator.schema(schemaNode, valueNode).valid === false) {
-        file.message(`${label} isn't valid against the schema it's in`, { place: valueNode.position });
+        file.message(`${label} isn't valid against the schema it's in`, { ancestors: [valueNode] });
         return;
       }
 
@@ -60,7 +60,7 @@ const invalidDefaultOrExample = lintRule({ origin: "json-schema-lint:invalid-def
         const where = outer.length === 1
           ? `the schema that applies it with '${linkName(outer[0][1])}'`
           : "any of the schemas that apply it";
-        file.message(`${label} is valid against the schema it's in, but not against ${where}`, { place: valueNode.position });
+        file.message(`${label} is valid against the schema it's in, but not against ${where}`, { ancestors: [valueNode] });
       }
     };
 

@@ -42,8 +42,8 @@ const contradictoryLimits = lintRule({ origin: "json-schema-lint:contradictory-l
           const maxNodes = cameFrom(operation, "max");
           const maxNode = /** @type JsonSchemaKeywordNode */ (maxNodes.at(-1));
           if (!minNodes.includes(keywordNode) && !maxNodes.includes(keywordNode)) {
-            const place = second(/** @type JsonSchemaKeywordNode */ (minNodes.at(-1)), maxNode);
-            containsMessages.push([`${namesOf(minNodes)} is greater than ${namesOf(maxNodes)}, so no array is valid`, place]);
+            const node = second(/** @type JsonSchemaKeywordNode */ (minNodes.at(-1)), maxNode);
+            containsMessages.push([`${namesOf(minNodes)} is greater than ${namesOf(maxNodes)}, so no array is valid`, node]);
           } else if (!maxNodes.includes(keywordNode)) {
             const items = operation.min === 1 ? "item" : "items";
             const requires = `${namesOf(minNodes)} requires at least ${operation.min} matching ${items}`;
@@ -56,11 +56,11 @@ const contradictoryLimits = lintRule({ origin: "json-schema-lint:contradictory-l
     const min = tightestMin(bounds.number.min);
     const max = tightestMax(bounds.number.max);
     if (min && max && !fromSameApplied(min, max)) {
-      const place = second(min.keywordNode, max.keywordNode).position;
+      const node = second(min.keywordNode, max.keywordNode);
       if (min.value > max.value) {
-        file.message(`${min.label} is greater than ${max.label}, so no number is valid`, { place });
+        file.message(`${min.label} is greater than ${max.label}, so no number is valid`, { ancestors: [node] });
       } else if (min.value === max.value && (min.exclusive || max.exclusive)) {
-        file.message(`${min.label} is equal to ${max.label}, so no number is valid`, { place });
+        file.message(`${min.label} is equal to ${max.label}, so no number is valid`, { ancestors: [node] });
       }
     }
 
@@ -68,13 +68,13 @@ const contradictoryLimits = lintRule({ origin: "json-schema-lint:contradictory-l
       const countMin = tightestMin(bounds[type].min);
       const countMax = tightestMax(bounds[type].max);
       if (countMin && countMax && !fromSameApplied(countMin, countMax) && countMin.value > countMax.value) {
-        const place = second(countMin.keywordNode, countMax.keywordNode).position;
-        file.message(`${countMin.label} is greater than ${countMax.label}, so no ${type} is valid`, { place });
+        const node = second(countMin.keywordNode, countMax.keywordNode);
+        file.message(`${countMin.label} is greater than ${countMax.label}, so no ${type} is valid`, { ancestors: [node] });
       }
     }
 
     for (const [reason, node] of containsMessages) {
-      file.message(reason, { place: node.position });
+      file.message(reason, { ancestors: [node] });
     }
 
     // Every way to pass the schema requires more properties than are
@@ -91,7 +91,7 @@ const contradictoryLimits = lintRule({ origin: "json-schema-lint:contradictory-l
       const count = propertiesText(fewest);
       const are = fewest.count === 1 ? "is" : "are";
       const allowed = `but ${maxProperties.label} allows at most ${maxProperties.value}, so no object is valid`;
-      file.message(`${count} ${are} required, ${allowed}`, { place: maxProperties.keywordNode.position });
+      file.message(`${count} ${are} required, ${allowed}`, { ancestors: [maxProperties.keywordNode] });
 
       const requiring = new Set(alternatives.flatMap(({ keywordNodes }) => [...keywordNodes]));
       const children = /** @type JsonSchemaKeywordNode[] */ (schemaNode.jsonType === "object" ? schemaNode.children : []);
@@ -99,7 +99,7 @@ const contradictoryLimits = lintRule({ origin: "json-schema-lint:contradictory-l
       for (const keywordNode of keywordNodes) {
         const others = keywordNodes.filter((other) => other !== keywordNode);
         const requires = others.length === 0 ? "requires" : "require";
-        file.message(`${list([keywordNode, ...others].map(nameOf))} ${requires} ${count}, ${allowed}`, { place: keywordNode.position });
+        file.message(`${list([keywordNode, ...others].map(nameOf))} ${requires} ${count}, ${allowed}`, { ancestors: [keywordNode] });
       }
     }
   }

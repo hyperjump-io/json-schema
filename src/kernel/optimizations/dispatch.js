@@ -52,9 +52,12 @@ import { isInert } from "../inert.js";
  * What isn't evaluated would fail, so the result, the marks, and the
  * annotations that are kept are the same. Plugins see only what's evaluated,
  * so a `oneOf` gets errors from the schema for its tag, not from every
- * schema. A value that couldn't be parsed equals every value and passes
- * every schema, so where a tag couldn't be parsed, the expression is
- * evaluated as it was: it's the switch's `unparsed`.
+ * schema, and a type or tag none of them can pass gets the `oneOf`'s own
+ * error, from a `fail` branch. That's why one expression that can pass
+ * some types other than objects is only for its types. A value that
+ * couldn't be parsed equals every value and passes every schema, so where
+ * a tag couldn't be parsed, the expression is evaluated as it was: it's the
+ * switch's `unparsed`.
  *
  * @type Optimization
  */
@@ -570,10 +573,25 @@ export default {
       const others = of.filter((subexpression) => !onlyObjects(subexpression));
       /** @type Extract<Expression, { op: "all" | "any" | "one" }> */
       const otherwise = { op, of: others };
-      const forOthers = others.length < 2 ? unionOf(op, others) : byType(otherwise) ?? otherwise;
+      const forOthers = others.length === 1 ? forTypes(others[0]) : others.length < 2 ? unionOf(op, others) : byType(otherwise) ?? otherwise;
       return forOthers.op === "typeSwitch"
         ? { op: "typeSwitch", cases: { ...forOthers.cases, object: forObjects }, otherwise: forOthers.otherwise }
         : { op: "typeSwitch", cases: { object: forObjects }, otherwise: forOthers };
+    };
+
+    /**
+     * The types an expression can pass get it, and others fail, so a type
+     * none of a union's expressions can pass gets its error, as a tag none
+     * of them has does. If its types aren't known, it's every type's.
+     *
+     * @type (expression: Expression) => Expression
+     */
+    const forTypes = (expression) => {
+      const types = possibleTypes(expression);
+      if (types === null) {
+        return expression;
+      }
+      return { op: "typeSwitch", cases: Object.fromEntries([...types].map((type) => [type, expression])), otherwise: { op: "fail" } };
     };
 
     /**

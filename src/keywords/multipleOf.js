@@ -6,7 +6,7 @@ import { positiveNumber } from "./checks.js";
 
 /**
  * `multipleOf`. Numbers are compared as the decimals they're written as,
- * which floating point division can't do exactly (see `multipleOf` in `src/kernel/fast.js`).
+ * which floating point division can't do exactly (see `src/kernel/multiple-of.js`).
  *
  * @type Keyword<number, "data">
  */

@@ -20,11 +20,11 @@ const nonCanonicalDialectUri = lintRule({ origin: "json-schema-lint:non-canonica
     const fragment = getFragment(normalized);
     const expected = canonicalDialectUri(absolute) ?? (fragment ? absolute : normalized);
     if (fragment) {
-      file.message(`The fragment '#${fragment}' isn't part of the dialect. Use '${expected}'.`, { place: valueNode.position });
+      file.message(`The fragment '#${fragment}' isn't part of the dialect. Use '${expected}'.`, { ancestors: [valueNode] });
     } else if (normalized !== valueNode.value) {
-      file.message(`'${valueNode.value}' isn't normalized, so implementations that compare dialect URIs as strings won't recognize it. Use '${expected}'.`, { place: valueNode.position });
+      file.message(`'${valueNode.value}' isn't normalized, so implementations that compare dialect URIs as strings won't recognize it. Use '${expected}'.`, { ancestors: [valueNode] });
     } else if (expected !== valueNode.value) {
-      file.message(`'${valueNode.value}' should be '${expected}', the URI its meta-schema identifies itself with. Implementations that compare dialect URIs as strings won't recognize it.`, { place: valueNode.position });
+      file.message(`'${valueNode.value}' should be '${expected}', the URI its meta-schema identifies itself with. Implementations that compare dialect URIs as strings won't recognize it.`, { ancestors: [valueNode] });
     }
   });
 });

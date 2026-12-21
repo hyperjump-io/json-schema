@@ -50,12 +50,12 @@ const dependencyOnRequiredProperty = lintRule({ origin: "json-schema-lint:depend
         }
 
         if (dependency !== undefined) {
-          const place = (nodeFor(keywordNode, dependency) ?? keywordNode).position;
-          file.message(`'${dependency}' is required, so this dependency always applies`, { place });
+          const node = nodeFor(keywordNode, dependency) ?? keywordNode;
+          file.message(`'${dependency}' is required, so this dependency always applies`, { ancestors: [node] });
         } else {
           const are = names.length === 1 ? "is" : "are";
           const name = keywordNode.children[0].value;
-          file.message(`${list(names.map((name) => `'${name}'`))} ${are} required, so the '${name}' schema always passes`, { place: keywordNode.position });
+          file.message(`${list(names.map((name) => `'${name}'`))} ${are} required, so the '${name}' schema always passes`, { ancestors: [keywordNode] });
         }
       }
     }

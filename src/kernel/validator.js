@@ -11,7 +11,7 @@ import { noUrl } from "../identifiers.js";
  * @import { Json } from "@hyperjump/browser"
  * @import * as API from "./validator.d.ts"
  * @import { KernelDefinitions } from "./kernel.d.ts"
- * @import { EvaluationOptions } from "../operations/validate.d.ts"
+ * @import { AnnotationEvaluationOptions, EvaluationOptions } from "../operations/validate.d.ts"
  * @import { JsonSyntaxError, OutputFormat } from "../output/output-format.d.ts"
  * @import { EvaluationPlugin } from "./evaluation-plugin.d.ts"
  * @import { InstanceOps } from "../keyword.d.ts"
@@ -24,6 +24,18 @@ import { noUrl } from "../identifiers.js";
  * @template I
  * @typedef {(instance: I, plugins?: EvaluationPlugin[]) => boolean} Evaluate
  */
+
+/**
+ * What an evaluation annotates, as bits: `0` for nothing, `ANNOTATES` for
+ * annotations, and with them `EVALUATED` for what's evaluated and `FORMATS`
+ * for formats that don't assert (`evaluated` and `formats` in
+ * `AnnotationEvaluationOptions`)
+ *
+ * @typedef {number} Annotating
+ */
+const ANNOTATES = 1;
+const EVALUATED = 2;
+const FORMATS = 4;
 
 // Shared by every evaluation of an instance that wasn't parsed from JSON text
 /** @type JsonSyntaxError[] */
@@ -74,7 +86,7 @@ export class Validator {
 
   /** @type API.Validator["flagEvaluator"] */
   flagEvaluator() {
-    this.#jsFlag ??= fast(this.#definitions, optimize(this.#kernel, { fast: true, plugins: false, annotations: false }));
+    this.#jsFlag ??= fast(this.#definitions, optimize(this.#kernel, { fast: true, plugins: false, annotations: false, marks: false }));
     return this.#jsFlag;
   }
 
@@ -86,10 +98,10 @@ export class Validator {
       return /** @type any */ (this.flagEvaluator()(instance));
     }
 
-    return this.#evaluate(this.#jsEvaluator, instance, false, options, noSyntaxErrors, evaluator);
+    return this.#evaluate(this.#jsEvaluator, instance, 0, options, noSyntaxErrors, evaluator);
   }
 
-  /** @type (annotating: boolean, plugins: EvaluationPlugin[], evaluator: typeof instrumented | undefined) => Evaluate<Json> */
+  /** @type (annotating: Annotating, plugins: EvaluationPlugin[], evaluator: typeof instrumented | undefined) => Evaluate<Json> */
   #jsEvaluator = (annotating, plugins, evaluator) => {
     if (annotating) {
       throw Error("Annotating needs an AST");
@@ -97,20 +109,20 @@ export class Validator {
       return this.flagEvaluator();
     }
 
-    const index = modeIndex(false, plugins);
-    this.#jsEvaluators[index] ??= this.#instrumented(evaluator, jsInstance, false, false, plugins);
+    const index = modeIndex(0, plugins);
+    this.#jsEvaluators[index] ??= this.#instrumented(evaluator, jsInstance, false, 0, plugins);
     return this.#jsEvaluators[index];
   };
 
   /** @type API.Validator["validateJson"] */
   validateJson(json, options, evaluator) {
     const { document, errors } = fromJson(json, noUrl);
-    return this.#evaluateAst(document.children[0], false, options, errors, evaluator);
+    return this.#evaluateAst(document.children[0], 0, options, errors, evaluator);
   }
 
   /** @type API.Validator["validateNode"] */
   validateNode(node, options, evaluator) {
-    return this.#evaluateAst(/** @type InstanceNode */ (node), false, options, noSyntaxErrors, evaluator);
+    return this.#evaluateAst(/** @type InstanceNode */ (node), 0, options, noSyntaxErrors, evaluator);
   }
 
   /** @type API.Validator["annotate"] */
@@ -122,7 +134,7 @@ export class Validator {
       // An AST is of JSON, and a value can have what JSON doesn't
       throw TypeError("The value to annotate isn't JSON. It has something JSON can't have, like `undefined`.", { cause: error });
     }
-    const output = this.#evaluateAst(node, true, options, noSyntaxErrors, evaluator);
+    const output = this.#evaluateAst(node, annotatingFor(options), options, noSyntaxErrors, evaluator);
     return { output, status: "success", node };
   }
 
@@ -130,13 +142,13 @@ export class Validator {
   annotateJson(json, options, evaluator) {
     const { document, errors } = fromJson(json, noUrl);
     const node = document.children[0];
-    const output = this.#evaluateAst(node, true, options, errors, evaluator);
+    const output = this.#evaluateAst(node, annotatingFor(options), options, errors, evaluator);
     return { output, status: document.status, node };
   }
 
   /** @type API.Validator["annotateNode"] */
   annotateNode(node, options, evaluator) {
-    return this.#evaluateAst(/** @type InstanceNode */ (node), true, options, noSyntaxErrors, evaluator);
+    return this.#evaluateAst(/** @type InstanceNode */ (node), annotatingFor(options), options, noSyntaxErrors, evaluator);
   }
 
   /** @type API.Validator["serialize"] */
@@ -147,7 +159,7 @@ export class Validator {
   /**
    * @template R
    * @param {InstanceNode} node
-   * @param {boolean} annotating
+   * @param {Annotating} annotating
    * @param {EvaluationOptions<R> | undefined} options
    * @param {JsonSyntaxError[]} syntaxErrors
    * @param {typeof instrumented | undefined} evaluator
@@ -155,10 +167,10 @@ export class Validator {
    */
   #evaluateAst(node, annotating, options, syntaxErrors, evaluator) {
     // A name an object has more than once is the last property with it
-    return this.#evaluate(this.#astEvaluator, withLastNames(node, annotating), annotating, options, syntaxErrors, evaluator);
+    return this.#evaluate(this.#astEvaluator, withLastNames(node, annotating !== 0), annotating, options, syntaxErrors, evaluator);
   }
 
-  /** @type (annotating: boolean, plugins: EvaluationPlugin[], evaluator: typeof instrumented | undefined) => Evaluate<InstanceNode> */
+  /** @type (annotating: Annotating, plugins: EvaluationPlugin[], evaluator: typeof instrumented | undefined) => Evaluate<InstanceNode> */
   #astEvaluator = (annotating, plugins, evaluator) => {
     const index = modeIndex(annotating, plugins);
     this.#astEvaluators[index] ??= this.#instrumented(evaluator, astInstance, true, annotating, plugins);
@@ -169,20 +181,23 @@ export class Validator {
    * An evaluator for plugins, annotating, or ASTs, from the kernel optimized
    * for what the plugins can see
    *
-   * @type <I>(evaluator: typeof instrumented | undefined, ops: InstanceOps<I>, isAst: boolean, annotating: boolean, plugins: EvaluationPlugin[]) => Instrumented<I>
+   * @type <I>(evaluator: typeof instrumented | undefined, ops: InstanceOps<I>, isAst: boolean, annotating: Annotating, plugins: EvaluationPlugin[]) => Instrumented<I>
    */
   #instrumented(evaluator, ops, isAst, annotating, plugins) {
     if (evaluator === undefined) {
       throw Error("Evaluating with output, plugins, annotations, or an AST needs the instrumented evaluator");
     }
-    const annotations = annotating || plugins.some((plugin) => plugin.annotation !== undefined);
-    const kernel = optimize(this.#kernel, { fast: !annotating && plugins.length === 0, plugins: plugins.length > 0, annotations });
-    return evaluator(this.#definitions, kernel, { instance: ops, isAst, annotating, instrumented: plugins.length > 0 });
+    const evaluated = (annotating & EVALUATED) !== 0;
+    const formats = (annotating & FORMATS) !== 0;
+    const annotations = annotating !== 0 || plugins.some((plugin) => plugin.annotation !== undefined);
+    const kernel = optimize(this.#kernel, { fast: annotating === 0 && plugins.length === 0, plugins: plugins.length > 0, annotations, marks: evaluated });
+    return evaluator(this.#definitions, kernel, { instance: ops, isAst, annotating: annotating !== 0, evaluated, formats, instrumented: plugins.length > 0 });
   }
 
   /** @type API.Validator["prepare"] */
-  prepare(isAst, annotating, options, evaluator) {
+  prepare(isAst, annotate, options, evaluator) {
     const evaluatorFor = isAst ? this.#astEvaluator : this.#jsEvaluator;
+    const annotating = annotate ? annotatingFor(options) : 0;
     const format = options?.output ?? FLAG;
     const plugins = options?.plugins ?? [];
 
@@ -196,7 +211,7 @@ export class Validator {
     if (plugins.length === 0) {
       evaluatorFor(annotating, plugins, evaluator);
       if (plugin) {
-        evaluatorFor(false, [plugin], evaluator);
+        evaluatorFor(0, [plugin], evaluator);
       }
     } else {
       evaluatorFor(annotating, plugin ? [...plugins, plugin] : plugins, evaluator);
@@ -211,9 +226,9 @@ export class Validator {
    *
    * @template I
    * @template R
-   * @param {(annotating: boolean, plugins: EvaluationPlugin[], evaluator: typeof instrumented | undefined) => Evaluate<I>} evaluatorFor
+   * @param {(annotating: Annotating, plugins: EvaluationPlugin[], evaluator: typeof instrumented | undefined) => Evaluate<I>} evaluatorFor
    * @param {I} instance
-   * @param {boolean} annotating
+   * @param {Annotating} annotating
    * @param {EvaluationOptions<R> | undefined} options
    * @param {JsonSyntaxError[]} syntaxErrors
    * @param {typeof instrumented | undefined} evaluator
@@ -236,7 +251,7 @@ export class Validator {
     if (plugins.length === 0) {
       valid = evaluatorFor(annotating, plugins, evaluator)(instance);
       if (!valid && plugin) {
-        evaluatorFor(false, [plugin], evaluator)(instance, [plugin]);
+        evaluatorFor(0, [plugin], evaluator)(instance, [plugin]);
       }
     } else {
       /** @type EvaluationPlugin[] */
@@ -253,10 +268,13 @@ export class Validator {
  * `annotation` hook, not on which plugins they are. Plugins are often
  * created for each call, so a cache keyed by plugin would miss every time.
  *
- * @type (annotating: boolean, plugins: EvaluationPlugin[]) => number
+ * @type (annotating: Annotating, plugins: EvaluationPlugin[]) => number
  */
 const modeIndex = (annotating, plugins) => {
   const instrumented = plugins.length > 0;
   const annotationHook = instrumented && plugins.some((plugin) => plugin.annotation !== undefined);
-  return (annotating ? 4 : 0) + (instrumented ? 2 : 0) + (annotationHook ? 1 : 0);
+  return annotating * 4 + (instrumented ? 2 : 0) + (annotationHook ? 1 : 0);
 };
+
+/** @type (options: AnnotationEvaluationOptions<any> | undefined) => Annotating */
+const annotatingFor = (options) => ANNOTATES | (options?.evaluated ? EVALUATED : 0) | (options?.formats ? FORMATS : 0);

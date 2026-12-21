@@ -36,7 +36,14 @@ export type EvaluationPlugin<S = unknown, K = unknown> = {
    */
   beforeKeyword?(keyword: KeywordInfo, at: EvaluationLocation, schema: S): K;
 
-  afterKeyword?(keyword: KeywordInfo, at: EvaluationLocation, valid: boolean, state: K, schema: S): void;
+  /**
+   * @param explained - Whether the keyword fails only because what it
+   * applied failed, and their failures say why, so the BASIC output format
+   * reports only theirs. It's only meaningful if the keyword failed. It's
+   * known for each evaluation because it can depend on what was evaluated,
+   * like the alternative a `oneOf` was dispatched to.
+   */
+  afterKeyword?(keyword: KeywordInfo, at: EvaluationLocation, valid: boolean, state: K, schema: S, explained: boolean): void;
 
   /**
    * A keyword annotated the instance. It's called while the keyword is
@@ -84,12 +91,6 @@ export type KeywordInfo = {
 
   /** The locations of the siblings the keyword read */
   sources: string[];
-
-  /**
-   * Whether the expression fails only when what it applies fails, and their
-   * failures say why, so the BASIC output format reports only theirs
-   */
-  explainsFailure: boolean;
 
   /**
    * The schemas the keyword applies as conditions, like `if`'s, by their

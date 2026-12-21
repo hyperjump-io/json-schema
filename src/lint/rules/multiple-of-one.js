@@ -37,13 +37,13 @@ const multipleOfOne = lintRule({ origin: "json-schema-lint:multiple-of-one", url
 
       const name = keywordNode.children[0].value;
       if (type.types.has("number") && typeNodes.length > 1) {
-        file.message(`'${name}': 1 only allows integers. Remove it, and allow 'integer' instead of 'number' in ${typeName}.`, { place: keywordNode.position });
+        file.message(`'${name}': 1 only allows integers. Remove it, and allow 'integer' instead of 'number' in ${typeName}.`, { ancestors: [keywordNode] });
       } else if (type.types.has("number") && type.types.has("integer")) {
-        file.message(`'${name}': 1 only allows integers. Remove it, and 'number' from ${typeName}, which also allows 'integer'.`, { place: keywordNode.position });
+        file.message(`'${name}': 1 only allows integers. Remove it, and 'number' from ${typeName}, which also allows 'integer'.`, { ancestors: [keywordNode] });
       } else if (type.types.has("number")) {
-        file.message(`'${name}': 1 only allows integers. Remove it, and replace 'number' with 'integer' in ${typeName}.`, { place: keywordNode.position });
+        file.message(`'${name}': 1 only allows integers. Remove it, and replace 'number' with 'integer' in ${typeName}.`, { ancestors: [keywordNode] });
       } else if (type.types.has("integer")) {
-        file.message(`'${name}': 1 has no effect, because ${typeName} only ${typeNodes.length === 1 ? "allows" : "allow"} integers`, { place: keywordNode.position });
+        file.message(`'${name}': 1 has no effect, because ${typeName} only ${typeNodes.length === 1 ? "allows" : "allow"} integers`, { ancestors: [keywordNode] });
       }
     }
   }

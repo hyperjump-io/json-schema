@@ -1,6 +1,5 @@
 import type { JsonSyntaxError, relativeFileUrl } from "@hyperjump/browser";
 import type { EvaluationPlugin } from "../kernel/evaluation-plugin.d.ts";
-import type { KeywordInfo } from "../kernel/evaluation-plugin.d.ts";
 import type { DetailedValidationError, toVFileMessage, ValidationError } from "./validation-error.d.ts";
 
 /**
@@ -34,8 +33,8 @@ export type OutputFormat<R = unknown> = () => {
 
 /**
  * The result of `BASIC`: a flat list of every error. A keyword whose failure
- * is fully explained by its subschemas' failures
- * ({@link KeywordInfo.explainsFailure}) doesn't get an error of its own.
+ * is fully explained by its subschemas' failures (`explained` in
+ * {@link EvaluationPlugin.afterKeyword}) doesn't get an error of its own.
  */
 export type BasicOutput = { valid: boolean; errors: OutputError[] };
 

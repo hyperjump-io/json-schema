@@ -22,7 +22,7 @@ const singleTypeArray = lintRule({ origin: "json-schema-lint:single-type-array",
       const itemNode = valueNode.children[0];
       if (itemNode.jsonType === "string") {
         const name = keywordNode.children[0].value;
-        file.message(`'${name}' has only one type, so it can be "${itemNode.value}" instead of an array`, { place: valueNode.position });
+        file.message(`'${name}' has only one type, so it can be "${itemNode.value}" instead of an array`, { ancestors: [valueNode] });
       }
     });
   }

@@ -1,68 +1,69 @@
 # Optimizations (`src/kernel/optimizations/`)
 
-Each optimization pass is a file in `src/kernel/optimizations/`, so what
-the optimizer can do and where each pass is implemented can be seen from the
-file structure, like keywords and dialects. `optimizations/index.js` lists
-them, and `src/kernel/optimize.js` runs them.
+Each pass is a file, so what the optimizer can do can be seen from the
+file structure, like keywords and dialects. What a pass is and the order
+they run in are in `optimizations/index.js` and `src/kernel/optimize.js`.
 
-- A pass is an `Optimization`: `{ optimize(kernel, mode) }`. The mode is
-  what the evaluation can observe: `fast` (no plugins and no annotations,
-  so only the result and the marks matter), `plugins`, and `annotations`
-  (annotating, or a plugin with an `annotation` hook). A pass returns the
-  schemas it replaces, by handle (or `null` for one it removes, which
-  nothing left in the kernel applies), and doesn't change the kernel it's given,
-  because the `Validator` keeps it for its other evaluators and for
-  `serialize`. `optimize` puts what each pass replaces in one copy of the
-  kernel's schemas, made the first time a pass replaces anything, and
-  later passes get that copy. A kernel that no pass changes isn't copied.
-- The kernel's `reads` lists the schemas with a keyword group that reads
-  marks (`evaluated`) or the dynamic scope (`dynamicScope`). Lowering
-  records it, `optimize` keeps it right for the schemas passes replace,
-  and `restore` works it out again rather than trusting it. So
-  "does anything read marks?" isn't a walk over every expression, which
-  took 1.7–2 ms on `package.json` each time a pass or evaluator asked, and
-  `static-unevaluated` only looks at the schemas that read marks.
+- The kernel's `reads` is recorded when lowering, `optimize` keeps it
+  right, and `restore` works it out again rather than trusting it. A
+  walk over every expression took 1.7–2 ms on `package.json` each time a
+  pass or evaluator asked.
 - A pass that rewrites expressions handles only the operations it
   rewrites, and rebuilds the rest with `mapSubexpressions`
-  (`src/kernel/kernel.js`), which returns the same expression when none
-  of its subexpressions changed. So an operation added to the kernel only
-  needs `subexpressions` and `mapSubexpressions` to know about it, not
-  every pass, and every pass goes into every operation, including an item
-  pattern's items and an `opaque` operation's schemas.
+  (`src/kernel/kernel.js`), so a new operation only needs
+  `subexpressions` and `mapSubexpressions` to know about it.
 - Passes run when an evaluator is built, for its mode, so a serialized
   kernel isn't optimized for any one mode.
-- Passes run in the order `index.js` lists them, because one can leave work
-  for another, like `static-unevaluated` leaving a schema whose marks
-  nothing reads, which folding can then fold, or `static-dynamic-scope`
-  leaving an `apply` where `static-unevaluated` can see what's marked. Unlike keywords, they aren't
-  independent.
 - Passes only know operations, never keywords, so any keyword that lowers
-  to the kernel's operations is optimized like the built-in ones. Before
-  the kernel, a pass had rules for keyword URIs. `opaque` is a barrier:
-  nothing is folded inside it, and what it marks is unknown.
-- With plugins, what plugins see can depend on the optimizations, but it's
-  never wrong ([Optimizer](../../../specs/kernel/optimizer.md)). A schema that always passes might
-  not be evaluated as a schema of its own, and a keyword that only
-  annotates is left out for plugins without an `annotation` hook. Each hook
-  call is still about what it says.
+  to the kernel's operations is optimized like the built-in ones.
+  `opaque` is a barrier: nothing is folded inside it, and what it marks
+  is unknown.
 - Passes aren't part of the API. There's no `addOptimization`.
-- A pass over a large kernel isn't free. Copying or iterating the 4,304
-  schemas of SchemaStore's `package.json` schema takes 0.5–1.6 ms, because
-  an object with that many keys is in V8's dictionary mode, so a pass
-  only returns what it changes, and a pass has to save more than it costs (see
-  "Optimizations" and "The kernel in `src/`" in
-  [the benchmarks](../../../benchmarks/README.md)).
+- A pass over a large kernel isn't free, so it has to save more than it
+  costs.
 
 ## Passes
 
 In the order they run:
 
 - [`static-dynamic-scope.js`](static-dynamic-scope.md)
-- [`static-unevaluated.js`](static-unevaluated.md)
-- [`fold-passing.js`](fold-passing.md)
+- [`static-unevaluated.js`](#static-unevaluatedjs)
+- [`fold-passing.js`](#fold-passingjs)
 - [`combine.js`](combine.md)
 - [`dispatch.js`](dispatch.md)
-- [`drop-groups.js`](drop-groups.md)
+- [`drop-groups.js`](#drop-groupsjs)
 
 [Optimizations that were tried and aren't used](rejected.md) are kept so
 they aren't tried again without a new reason.
+
+## `static-unevaluated.js`
+
+FLAG is about 15% faster on the v1 and
+2020-12 suites, where `unevaluated*` was a third of the time. It resolves
+55 of the 2020-12 suite's 70 test cases that have them. The rest depend
+on the instance. Annotating OpenAPI 3.1 documents took 0.79–0.85 times as
+long with it.
+
+A group that reads marks only sees what the groups before it mark. A
+custom keyword next to `unevaluatedProperties` can give a schema two
+selectors of a kind, and if each counted the other, each would be
+covered by the other and both become `pass`.
+
+## `fold-passing.js`
+
+It was worth 10–20% on `package.json`.
+
+## `drop-groups.js`
+
+In FLAG, leaving out keywords that always pass (`description`,
+`default`, `title`, unknown keywords), which are most calls in real
+schemas, saves 5–15%.
+
+## Open questions
+
+- **Iterating the kernel's `schemas`** is most of what's left in
+  optimizing. It's an object with 4,304 keys on `package.json`, in V8's
+  dictionary mode: 0.74 ms for a `for … in` table, and 1.0 ms to check
+  whether any group reads marks, paid by each pass and evaluator.
+  Rejected: a `Map` for `fold-passing`'s table, which was slower
+  (4.4 ms), because the kernel needs an object again afterwards.

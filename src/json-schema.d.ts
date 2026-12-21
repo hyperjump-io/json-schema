@@ -248,5 +248,21 @@ declare module "unist" {
      * successfully.
      */
     annotations?: Map<string, Json[]>;
+
+    /**
+     * The names of the formats this value isn't in, from passing schemas
+     * whose `format` doesn't assert, like `"email"`. Only when annotating
+     * with the `formats` option, and only for formats the config defines.
+     */
+    invalidFormats?: string[];
+
+    /**
+     * The property names or item indexes of this object or array that a
+     * schema evaluated, like the ones `unevaluatedProperties` and
+     * `unevaluatedItems` skip, from every passing schema applied to it. Only
+     * when annotating with the `evaluated` option. Then every object and
+     * array a passing schema applies to has it, even if it's empty.
+     */
+    evaluated?: Set<string | number>;
   }
 }

@@ -134,7 +134,9 @@ so a keyword rarely writes one itself. The optimizer also makes `inline`,
 `keySwitch`, and `propertySwitch`. A keyword doesn't need them, but a
 plugin can see them.
 
-They're listed in the `Expression` type in
+What each one means is in the
+[kernel's operations](https://github.com/hyperjump-io/json-schema/blob/main/design/specs/kernel/operations/README.md).
+Their types are the `Expression` type in
 [`src/kernel/kernel.d.ts`](../../src/kernel/kernel.d.ts).
 The built-in keywords in
 [`src/keywords/`](../../src/keywords/)

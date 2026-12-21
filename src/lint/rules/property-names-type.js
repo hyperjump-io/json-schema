@@ -53,9 +53,9 @@ const propertyNamesType = lintRule({ origin: "json-schema-lint:property-names-ty
     for (const { keywordNode: typeNode, types } of type.keywords) {
       const name = typeNode.children[0].value;
       if (type.types.has("string")) {
-        file.message(`'${name}' has no effect in '${propertyNames}', because property names are always strings`, { place: typeNode.position });
+        file.message(`'${name}' has no effect in '${propertyNames}', because property names are always strings`, { ancestors: [typeNode] });
       } else if (!types.has("string")) {
-        file.message(`'${name}' doesn't allow strings, so no property name is valid, and only objects without properties are`, { place: typeNode.position });
+        file.message(`'${name}' doesn't allow strings, so no property name is valid, and only objects without properties are`, { ancestors: [typeNode] });
       }
     }
   }

@@ -1,5 +1,7 @@
 import { keywordEvaluate } from "../kernel/definitions.js";
-import { addReachable, itemSequenceStates, multipleOf, selector } from "../kernel/fast.js";
+import { multipleOf } from "../kernel/multiple-of.js";
+import { selector } from "../kernel/selector.js";
+import { addReachable, itemSequenceStates } from "../kernel/item-sequence.js";
 import { astInstance, jsInstance } from "../kernel/instance.js";
 import { readsMarks } from "../kernel/kernel.js";
 import { codePointLengthIsWithin, instanceEqual, patternRegExp } from "../keywords/utilities.js";
@@ -10,7 +12,7 @@ import { schemaAt } from "./document.js";
 /**
  * @import { Json, JsonType } from "@hyperjump/browser"
  * @import { Expression, ExpressionOf, Handle, ItemPattern, Selector } from "../kernel/kernel.d.ts"
- * @import { State } from "../kernel/fast.js"
+ * @import { State } from "../kernel/item-sequence.js"
  * @import { InstanceNode } from "../kernel/instance.js"
  * @import { JsonSchemaNode } from "../schema/schema-ast.d.ts"
  * @import { LintDocument } from "./document.d.ts"

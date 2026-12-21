@@ -1,10 +1,14 @@
-import { codePointLength, instanceEqual } from "../keywords/utilities.js";
+import { codePointLength, instanceEqual, patternRegExp } from "../keywords/utilities.js";
 import { jsInstance } from "./instance.js";
 import { domains, subexpressions } from "./kernel.js";
+import { hasMultiple, intersectLimits, isWithinLimits, limitsExclude, limitsImply } from "./limits.js";
+import { multipleOf } from "./multiple-of.js";
+import { selector } from "./selector.js";
 
 /**
  * @import { Json } from "@hyperjump/browser"
- * @import { Expression, ExpressionOf, Handle, JsonTypeName, Limits, TypeName } from "./kernel.d.ts"
+ * @import { Expression, ExpressionOf, Handle, JsonTypeName, Selector, TypeName } from "./kernel.d.ts"
+ * @import { RangeLimits } from "./limits.js"
  */
 
 /**
@@ -56,10 +60,14 @@ export const implies = (schemas) => relations(schemas).implies;
  * - One of them can't pass the type (`typeIs`, `equals`, `oneOfValues`,
  *   `fail`)
  * - Their limits for the type don't overlap, or one side's own don't
+ * - For numbers, their limits together allow no multiple of every
+ *   `multipleOf` divisor, and no integer if one of them requires one
  * - Every value of the type one allows fails an operation of the other
  * - One is `not` of something the other implies for the type
- * - For objects, they have expressions for the same property that exclude
- *   each other, and one of them requires the property
+ * - For objects, one of them requires a property, and what they say about
+ *   its value (`property`, or `eachProperty` with a selector that selects
+ *   it) excludes each other, or what they say about property names
+ *   (`eachPropertyName`) excludes its name
  *
  * Each side is everything that has to pass: what's in `all`, and the
  * groups of the schemas it applies. `any` and `one` exclude what every one
@@ -273,7 +281,6 @@ const relations = (schemas) => {
       case "oneOfValues":
         return a.values.every((value) => valuePasses(value, b) === true);
       case "range":
-        return b.op === "range" && rangeImplies(a, b);
       case "stringLength":
       case "itemCount":
       case "propertyCount":
@@ -466,6 +473,25 @@ const relations = (schemas) => {
       return true;
     }
 
+    // A multiple of every divisor on both sides, and an integer if one is
+    // required, which every limit for numbers on both sides together has
+    // to allow
+    if (type === "number") {
+      const divisors = both.flatMap((part) => part.op === "multipleOf" ? [part.divisor] : requiresInteger(part) ? [1] : []);
+      if (divisors.length > 0) {
+        /** @type RangeLimits */
+        let limits = {};
+        for (const part of both) {
+          if (part.op === "range") {
+            limits = intersectLimits(limits, part);
+          }
+        }
+        if (!hasMultiple(limits, divisors)) {
+          return true;
+        }
+      }
+    }
+
     for (const [side, others] of [[a, b], [b, a]]) {
       /** @type Expression */
       const ofType = { op: "all", of: [{ op: "typeIs", types: [type] }, ...others.parts] };
@@ -478,14 +504,20 @@ const relations = (schemas) => {
       }
     }
 
-    // A property both sides say something about, which an object has to have
+    // A property an object has to have: what either side says about its
+    // value, by its name or by a selector, and about its name
     if (type === "object") {
-      for (const x of a.parts) {
-        for (const y of b.parts) {
-          if (x.op === "property" && y.op === "property" && x.name === y.name
-            && both.some((part) => part.op === "hasProperty" && part.name === x.name) && expressionExcludes(x.of, y.of)) {
-            return true;
-          }
+      for (const part of both) {
+        if (part.op !== "hasProperty") {
+          continue;
+        }
+
+        const { name } = part;
+        const values = both.flatMap((x) => (x.op === "property" && x.name === name) || (x.op === "eachProperty" && selectsName(x.select, name)) ? [x.of] : []);
+        if (values.some((x, index) => values.slice(index).some((y) => expressionExcludes(x, y)))) {
+          return true;
+        } else if (both.some((x) => x.op === "eachPropertyName" && expressionExcludes({ op: "equals", value: name }, x.of))) {
+          return true;
         }
       }
     }
@@ -818,13 +850,19 @@ const operationsExclude = (type, x, y) => {
   if (x.op === "equals" || x.op === "oneOfValues") {
     const values = (x.op === "equals" ? [x.value] : x.values).filter((value) => typeOf(value) === type);
     return values.length > 0 && values.every((value) => valuePasses(value, y) === false);
-  } else if (x.op === "range" && y.op === "range" && type === "number") {
-    return x.min !== undefined && y.max !== undefined
-      && (x.min > y.max || (x.min === y.max && (x.exclusiveMin === true || y.exclusiveMax === true)));
-  } else if ((x.op === "stringLength" || x.op === "itemCount" || x.op === "propertyCount") && y.op === x.op && domains[x.op] === type) {
-    return x.min !== undefined && y.max !== undefined && x.min > y.max;
+  } else if ((x.op === "range" || x.op === "stringLength" || x.op === "itemCount" || x.op === "propertyCount") && y.op === x.op && domains[x.op] === type) {
+    return limitsExclude(x, y);
   }
   return false;
+};
+
+/**
+ * Whether a `typeIs` lets a number pass only if it's an integer
+ *
+ * @type (expression: Expression) => boolean
+ */
+const requiresInteger = (expression) => {
+  return expression.op === "typeIs" && expression.types.includes("integer") && !expression.types.includes("number");
 };
 
 /**
@@ -864,35 +902,6 @@ const withoutLimit = (expression, limit) => {
 };
 
 /**
- * Whether a `range`'s limits are at least as tight as another's
- *
- * @type (a: ExpressionOf<"range">, b: ExpressionOf<"range">) => boolean
- */
-const rangeImplies = (a, b) => {
-  /** @type (aLimit: number | undefined, aExclusive: boolean | undefined, bLimit: number | undefined, bExclusive: boolean | undefined, direction: 1 | -1) => boolean */
-  const tighter = (aLimit, aExclusive, bLimit, bExclusive, direction) => {
-    if (bLimit === undefined) {
-      return true;
-    } else if (aLimit === undefined) {
-      return false;
-    }
-    return aLimit * direction > bLimit * direction || (aLimit === bLimit && (aExclusive === true || bExclusive !== true));
-  };
-
-  return tighter(a.min, a.exclusiveMin, b.min, b.exclusiveMin, 1) && tighter(a.max, a.exclusiveMax, b.max, b.exclusiveMax, -1);
-};
-
-/**
- * Whether a count's limits are at least as tight as another's
- *
- * @type (a: Limits, b: Limits) => boolean
- */
-const limitsImply = (a, b) => {
-  return (b.min === undefined || (a.min !== undefined && a.min >= b.min))
-    && (b.max === undefined || (a.max !== undefined && a.max <= b.max));
-};
-
-/**
  * Whether a value passes an expression, for the operations that can be
  * checked without a schema. It's undefined for the others.
  *
@@ -916,18 +925,18 @@ const valuePasses = (value, expression) => {
       const result = valuePasses(value, expression.of);
       return result === undefined ? undefined : !result;
     }
-    case "range": {
-      const number = /** @type number */ (value);
-      const { min, max } = expression;
-      return (min === undefined || (expression.exclusiveMin ? number > min : number >= min))
-        && (max === undefined || (expression.exclusiveMax ? number < max : number <= max));
-    }
+    case "range":
+      return isWithinLimits(/** @type number */ (value), expression);
+    case "multipleOf":
+      return multipleOf(expression.divisor)(/** @type number */ (value));
+    case "matches":
+      return matchesPattern(/** @type string */ (value), expression.pattern);
     case "stringLength":
-      return isWithin(codePointLength(/** @type string */ (value)), expression);
+      return isWithinLimits(codePointLength(/** @type string */ (value)), expression);
     case "itemCount":
-      return isWithin(/** @type Json[] */ (value).length, expression);
+      return isWithinLimits(/** @type Json[] */ (value).length, expression);
     case "propertyCount":
-      return isWithin(Object.keys(/** @type Record<string, Json> */ (value)).length, expression);
+      return isWithinLimits(Object.keys(/** @type Record<string, Json> */ (value)).length, expression);
     case "hasProperty":
       return Object.hasOwn(/** @type Record<string, Json> */ (value), expression.name);
     case "propertyEquals": {
@@ -937,8 +946,39 @@ const valuePasses = (value, expression) => {
   }
 };
 
-/** @type (count: number, limits: Limits) => boolean */
-const isWithin = (count, { min, max }) => (min === undefined || count >= min) && (max === undefined || count <= max);
+/**
+ * Whether a selector is known to select a name. What's marked isn't known,
+ * and neither is a pattern that isn't valid.
+ *
+ * @type (select: Selector, name: string) => boolean
+ */
+const selectsName = (select, name) => {
+  if ("unevaluated" in select) {
+    return false;
+  }
+
+  try {
+    return selector(select)(name);
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Whether a string matches a pattern. A kernel's expressions aren't
+ * checked when it's restored, so a pattern that isn't valid isn't known.
+ *
+ * @type (string: string, pattern: string) => boolean | undefined
+ */
+const matchesPattern = (string, pattern) => {
+  let regExp;
+  try {
+    regExp = patternRegExp(pattern);
+  } catch {
+    return undefined;
+  }
+  return regExp.test(string);
+};
 
 /** @type (a: Json, b: Json) => boolean */
 const equal = (a, b) => instanceEqual(jsInstance, a, jsInstance, b, false);

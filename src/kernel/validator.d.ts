@@ -1,5 +1,5 @@
 import type { Json, JsonErrorNode, JsonNode, ReadonlyJson } from "@hyperjump/browser";
-import type { AnnotationResult, EvaluationOptions } from "../operations/validate.d.ts";
+import type { AnnotationEvaluationOptions, AnnotationResult, EvaluationOptions } from "../operations/validate.d.ts";
 import type { Kernel, KernelDefinitions } from "./kernel.d.ts";
 import type { instrumented } from "./instrumented.js";
 
@@ -29,13 +29,13 @@ export class Validator {
    * includes the one for its plugin, which only runs if an instance is
    * invalid. The format is called once, to see what its plugin observes.
    */
-  prepare(isAst: boolean, annotating: boolean, options: EvaluationOptions<any> | undefined, evaluator?: typeof instrumented): void;
+  prepare(isAst: boolean, annotating: boolean, options: AnnotationEvaluationOptions<any> | undefined, evaluator?: typeof instrumented): void;
 
   validate<R = boolean>(instance: ReadonlyJson, options?: EvaluationOptions<R>, evaluator?: typeof instrumented): R;
   validateJson<R = boolean>(json: string, options?: EvaluationOptions<R>, evaluator?: typeof instrumented): R;
   validateNode<R = boolean>(node: JsonNode<unknown, JsonErrorNode> | JsonErrorNode, options?: EvaluationOptions<R>, evaluator?: typeof instrumented): R;
-  annotate<R = boolean>(instance: ReadonlyJson, options?: EvaluationOptions<R>, evaluator?: typeof instrumented): AnnotationResult<R>;
-  annotateJson<R = boolean>(json: string, options?: EvaluationOptions<R>, evaluator?: typeof instrumented): AnnotationResult<R>;
-  annotateNode<R = boolean>(node: JsonNode<unknown, JsonErrorNode> | JsonErrorNode, options?: EvaluationOptions<R>, evaluator?: typeof instrumented): R;
+  annotate<R = boolean>(instance: ReadonlyJson, options?: AnnotationEvaluationOptions<R>, evaluator?: typeof instrumented): AnnotationResult<R>;
+  annotateJson<R = boolean>(json: string, options?: AnnotationEvaluationOptions<R>, evaluator?: typeof instrumented): AnnotationResult<R>;
+  annotateNode<R = boolean>(node: JsonNode<unknown, JsonErrorNode> | JsonErrorNode, options?: AnnotationEvaluationOptions<R>, evaluator?: typeof instrumented): R;
   serialize(): Json;
 }

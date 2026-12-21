@@ -9,21 +9,13 @@
 | `{ op: "eachProperty", select: Selector, of: Expression }` | object | every selected property's value passes | each name it passes |
 | `{ op: "eachPropertyName", of: Expression }` | object | every property name passes, as a string | – |
 
-`Selector` is:
-
-- `{ pattern: string }`: names the ECMA-262 pattern matches, with the `u`
-  flag as in `matches`
-- `{ except: { names: string[]; patterns: string[] } }`: names that aren't
-  listed and don't match any of the patterns
-- `{ unevaluated: true }`: names not marked yet
+A `Selector`'s patterns are ECMA-262, with the `u` flag as in `matches`.
 
 - `property`, `eachProperty`, and `eachPropertyName` explain their
-  failures if what they apply does, like a schema. The first two evaluate
-  property values, which are children. `eachPropertyName` evaluates names,
-  which are children too. With an operation that doesn't, like `typeIs`,
-  nothing else reports the failure, so the keyword does.
-- **`propertyEquals`** is separate from `property(name, equals(value))`
-  because it doesn't mark the property. `propertyDependencies` uses it as a
-  condition, and a condition that passes keeps its marks, so the other form
-  would mark the property as evaluated, which `propertyDependencies`
-  doesn't.
+  failures if what they apply does, like a schema, because property values
+  and names are children. With an operation that doesn't explain, like
+  `typeIs`, nothing else reports the failure, so the keyword does.
+- **`propertyEquals`** isn't `property(name, equals(value))` because it
+  doesn't mark the property. `propertyDependencies` uses it as a condition,
+  and a passing condition keeps its marks, so the other form would mark the
+  property as evaluated, which `propertyDependencies` doesn't.

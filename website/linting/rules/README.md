@@ -54,6 +54,10 @@ options. It also has examples of what it reports and what it doesn't.
 | [`empty-catch-all-schema`](empty-catch-all-schema.md) | A keyword that applies an allow-everything schema to every property or item other keywords don't cover, like `additionalProperties: true` or `items: {}` |
 | [`unevaluated-without-effect`](unevaluated-without-effect.md) | `unevaluatedProperties` or `unevaluatedItems` when other keywords evaluate every property or item, like `additionalProperties: false`. It has no effect. |
 | [`unknown-keyword`](unknown-keyword.md) | A property of a schema that isn't a keyword in its dialect. It's usually a misspelling, and the message suggests a keyword when one is close. The `ignore` option lists names not to report. |
+| [`unknown-value`](unknown-value.md) | For instances: a property or item that no schema the instance passes describes, like a misspelling of a property that it does |
+| [`deprecated-value`](deprecated-value.md) | For instances: a value that a schema the instance passes says is `deprecated` |
+| [`invalid-content`](invalid-content.md) | For instances: a string that isn't in its `contentEncoding`, like base64, or isn't JSON when its `contentMediaType` says it is |
+| [`invalid-format`](invalid-format.md) | For instances: a value that isn't in its `format`, where `format` only annotates, like in 2020-12 |
 | [`non-canonical-dialect-uri`](non-canonical-dialect-uri.md) | A `$schema` that other implementations might not recognize. It has a fragment that isn't empty, isn't normalized, or doesn't match its dialect's official URI, like draft-07 without `#`. |
 | [`invalid-dialect-uri`](invalid-dialect-uri.md) | A v1 `$schema` that has a fragment or isn't normalized. v1 doesn't allow either, so it's an error. |
 | [`misplaced-dialect`](misplaced-dialect.md) | `$schema` where its dialect doesn't allow it: anywhere but a schema resource's root, or the document's root in draft-04 through draft-07 |

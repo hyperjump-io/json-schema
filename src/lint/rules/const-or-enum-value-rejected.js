@@ -37,9 +37,9 @@ const constOrEnumValueRejected = lintRule({ origin: "json-schema-lint:const-or-e
     const keywords = list(names);
     const verb = names.length === 1 ? "rejects" : "reject";
     if (isConst) {
-      file.message(`${keywords} ${verb} the '${valuesName}' value, so nothing is valid`, { place: valueNode.position });
+      file.message(`${keywords} ${verb} the '${valuesName}' value, so nothing is valid`, { ancestors: [valueNode] });
     } else {
-      file.message(`${keywords} ${verb} this value, so it's never valid`, { place: valueNode.position });
+      file.message(`${keywords} ${verb} this value, so it's never valid`, { ancestors: [valueNode] });
     }
   }
 });

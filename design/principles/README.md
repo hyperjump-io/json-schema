@@ -1,7 +1,6 @@
 # Principles
 
-The rules that decisions are made by. Each one says what it is, why, and
-where it shows up.
+The rules that decisions are made by, each with its reason.
 
 - [No global state](no-global-state.md)
 - [Be tolerant of bad input](tolerant-input.md)
@@ -14,4 +13,14 @@ where it shows up.
 - [Each definition reads on its own](read-on-its-own.md)
 - [Browser stays a generic client](browser-stays-generic.md)
 - [Small components](small-components.md)
+- [Values don't change](values-dont-change.md)
+- [Pass values, not what provides them](pass-values.md)
+- [The API grows for general needs](api-grows-for-general-needs.md)
+- [One way to do each thing](one-way.md)
+- [Same input, same result](same-input-same-result.md)
+- [Mistakes aren't silent](mistakes-arent-silent.md)
+- [The simple path needs nothing extra](simple-path.md)
+- [Nothing has to happen in a particular order](any-order.md)
+- [Results are plain data](plain-data.md)
+- [Lint reports what's true](lint-reports-whats-true.md)
 - [The suite tests what keywords mean](tests-follow-the-suite.md)

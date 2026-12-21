@@ -22,7 +22,7 @@ const redundantAllOfAnyOfSchemas = lintRule({ origin: "json-schema-lint:redundan
     const name = keywordNode.children[0].value;
     const otherSchema = other === undefined ? `another schema in '${name}'` : `'${name}/${other}'`;
     const reason = op === "all" ? `it allows everything ${otherSchema} allows` : `${otherSchema} allows everything it allows`;
-    file.message(`This schema has no effect, because ${reason}`, { place: node.position });
+    file.message(`This schema has no effect, because ${reason}`, { ancestors: [node] });
   }
 });
 

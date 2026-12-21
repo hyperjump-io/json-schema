@@ -18,6 +18,11 @@ const config = jsonSchemaConfig({
 });
 ```
 
+Where formats only annotate, linting still checks them: the
+[`invalid-format`](../linting/rules/invalid-format.md) rule warns about a
+value that isn't in its format. The `formats` option of `annotate` does the
+same check (see [Annotations](annotations.md#formats-a-value-isnt-in)).
+
 A format only applies to values of its type. `"email"` only checks strings,
 so `42` is valid against `{ "format": "email" }`. Use `type` to require a
 string.

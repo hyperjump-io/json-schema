@@ -194,7 +194,7 @@ const keywordWithoutType = lintRule({ origin: "json-schema-lint:keyword-without-
 
   for (const { keywordNode, label, types } of firsts.values()) {
     const typeList = types.map((type) => plurals[type]).join(" or ");
-    file.message(`${label} applies only to ${typeList}, but there's no 'type', so values of other types are valid`, { place: keywordNode.position });
+    file.message(`${label} applies only to ${typeList}, but there's no 'type', so values of other types are valid`, { ancestors: [keywordNode] });
   }
 });
 

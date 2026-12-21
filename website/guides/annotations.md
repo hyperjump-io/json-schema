@@ -137,3 +137,44 @@ name. For example, `https://json-schema.org/keyword/unknown#x-internal`.
 To also see annotations from schemas that fail, use an
 [evaluation plugin](../extending/plugins.md). This is useful for showing a
 `description` in a document that has errors.
+
+## What a schema evaluated
+
+With the `evaluated` option, each object and array node also gets the
+property names or item indexes that a schema evaluated. These are the
+ones `unevaluatedProperties` and `unevaluatedItems` skip. A property
+that isn't in the set is one the schema doesn't describe, which in an
+open schema is often a typo.
+
+```typescript
+const annotatePerson = await annotator(config, "https://example.com/person", { evaluated: true });
+const { node } = annotatePerson({ name: "Jason", nmae: "Jason" });
+
+node.data?.evaluated; // Set { "name" }
+```
+
+Like annotations, the set comes only from schemas the value passes, and
+it's from all of them. Every object and array a schema applied to has one,
+even an empty one when nothing describes its properties.
+`additionalProperties: true` evaluates every property it covers.
+
+It's off by default, because it makes annotating slower: up to 1.4 times
+as long on real schemas.
+
+## Formats a value isn't in
+
+Where `format` doesn't validate, like in 2020-12, a value that isn't in
+its format is still valid. With the `formats` option, annotating checks
+those formats anyway, and each value that isn't in one gets the format's
+name in `data.invalidFormats`.
+
+```typescript
+const annotatePerson = await annotator(config, "https://example.com/person", { formats: true });
+const { node } = annotatePerson({ email: "jason at example.com" });
+
+node.children[0].children[1].data?.invalidFormats; // ["email"]
+```
+
+Only formats your config defines are checked (see
+[Formats](formats.md#which-formats-there-are)), and only from schemas the
+value passes. It's off by default.

@@ -1,10 +1,11 @@
-import { hasScheme, resolveIri, toAbsoluteIri, toRelativeIri } from "@hyperjump/uri";
+import { relativeFileUrl } from "@hyperjump/browser";
+import { hasScheme, isIriReference, resolveIri, toAbsoluteIri, toRelativeIri } from "@hyperjump/uri";
 import { toId } from "../identifiers.js";
 import { mapSubexpressions } from "./kernel.js";
 
 /**
  * @import { IriReference, NormalizedIri } from "@hyperjump/uri"
- * @import { Expression, Kernel } from "./kernel.d.ts"
+ * @import { Expression, Handle, Kernel } from "./kernel.d.ts"
  */
 
 /**
@@ -103,3 +104,11 @@ export const withResolvedUris = (kernel, uri) => {
     return hasScheme(reference) ? reference : resolveIri(reference, base);
   });
 };
+
+/**
+ * A handle as a message says it. A kernel is data, so its handles aren't
+ * checked, and one that isn't an IRI-reference is said as it is.
+ *
+ * @type (handle: Handle) => string
+ */
+export const handleName = (handle) => isIriReference(handle) ? relativeFileUrl(handle) : handle;

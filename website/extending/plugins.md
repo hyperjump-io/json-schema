@@ -28,13 +28,22 @@ await validate(config, uri, instance, {
 | `beforeSchema(schema, at, parent)` | Before a schema is evaluated |
 | `afterSchema(schema, at, valid, state, parent)` | After a schema is evaluated, with whether it passed |
 | `beforeKeyword(keyword, at, schema)` | Before a keyword is evaluated |
-| `afterKeyword(keyword, at, valid, state, schema)` | After a keyword is evaluated |
+| `afterKeyword(keyword, at, valid, state, schema, explained)` | After a keyword is evaluated |
 | `annotation(keyword, at, value, state)` | When a keyword annotates the value |
 
 `at` says where in the instance the evaluation is. It has the
 `instanceLocation`. When validating JSON text or annotating, it also has the
 `node`. `keyword` has the keyword's `keywordUri`, its
 `absoluteKeywordLocation`, and what it lowered to.
+
+When a keyword fails, `explained` says whether that's only because the
+schemas it applied failed, and their errors say why. The `BASIC` output
+doesn't report an error of its own for such a keyword. It can be different
+each time a keyword is evaluated. A `oneOf` whose alternatives each have a
+different `const` for a property is evaluated with only the alternative
+for the value's property. If that alternative fails, its errors explain
+the failure. If no alternative has the property's value, the `oneOf`
+reports an error of its own.
 
 Plugins don't share a context object. Instead, each `before` hook returns
 the plugin's state for that schema or keyword. That state is passed to the

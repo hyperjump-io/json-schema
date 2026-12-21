@@ -25,7 +25,7 @@ const unevaluatedWithoutEffect = lintRule({ origin: "json-schema-lint:unevaluate
         if (marksEvery(document, schemaNode, keyword, children)) {
           const name = keyword.keywordNode.children[0].value;
           const child = children === "properties" ? "property" : "item";
-          file.message(`'${name}' has no effect, because other keywords evaluate every ${child}`, { place: keyword.keywordNode.position });
+          file.message(`'${name}' has no effect, because other keywords evaluate every ${child}`, { ancestors: [keyword.keywordNode] });
         }
       }
     }

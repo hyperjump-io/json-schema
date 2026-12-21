@@ -20,13 +20,13 @@ describe("optimize", () => {
     expect(kernel.reads.evaluated).to.eql([kernel.uri]);
 
     // Without plugins, the selector doesn't read marks anymore
-    expect(optimize(kernel, { fast: true, plugins: false, annotations: false }).reads.evaluated).to.eql([]);
-    expect(optimize(kernel, { fast: false, plugins: true, annotations: false }).reads.evaluated).to.eql([kernel.uri]);
+    expect(optimize(kernel, { fast: true, plugins: false, annotations: false, marks: false }).reads.evaluated).to.eql([]);
+    expect(optimize(kernel, { fast: false, plugins: true, annotations: false, marks: false }).reads.evaluated).to.eql([kernel.uri]);
   });
 
   test("doesn't copy a kernel no pass changes", async () => {
     const kernel = await compile({ type: "string" });
-    expect(optimize(kernel, { fast: false, plugins: true, annotations: false })).to.equal(kernel);
+    expect(optimize(kernel, { fast: false, plugins: true, annotations: false, marks: false })).to.equal(kernel);
   });
 });
 

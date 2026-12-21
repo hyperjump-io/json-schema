@@ -29,7 +29,7 @@ const minContainsZeroWithoutMaxContains = lintRule({ origin: "json-schema-lint:m
         const minNode = cameFrom(operation, "min").find((node) => node !== keywordNode);
         if (minNode !== undefined) {
           const containsName = keywordNode.children[0].value;
-          file.message(`'${minNode.children[0].value}' is 0 and there's no 'maxContains', so '${containsName}' never fails`, { place: minNode.position });
+          file.message(`'${minNode.children[0].value}' is 0 and there's no 'maxContains', so '${containsName}' never fails`, { ancestors: [minNode] });
         }
       }
     }

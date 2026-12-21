@@ -3,15 +3,10 @@ import type { Format } from "../format.d.ts";
 import type { Keyword } from "../keyword.d.ts";
 
 /**
- * The kernel: the expressions every keyword lowers to (see `design/specs/kernel/`). The
- * optimizer, the output formats, and lint only work with these, so they
- * support any keyword that lowers to them, without knowing its URI.
+ * The kernel: the expressions every keyword lowers to. What they mean is in
+ * the kernel spec.
  *
- * An expression is evaluated on an instance. It has a result, the property
- * names or item indexes it marks as evaluated, and the annotations it
- * makes. Every operation has the types it applies to, and passes an
- * instance of any other type without marking or annotating anything.
- * Expressions are JSON, so a compiled schema can be serialized.
+ * @see https://github.com/hyperjump-io/json-schema/blob/main/design/specs/kernel/README.md
  */
 
 /** Identifies a compiled schema. It's the schema's canonical URI. */
@@ -50,19 +45,10 @@ export type Limits = { min?: number; max?: number };
 
 /**
  * A kernel expression. Fields that hold expressions can hold any expression,
- * nested. A schema is used through `apply`. An optimization can put the
- * keyword groups of the schema an `apply` applies in its place (`inline`),
- * so they're evaluated as groups of the schema they're in. The operations
- * are in the groups of `design/specs/kernel/operations/`, starting with
- * logic and schemas, which says what each one means.
+ * nested. A keyword that can't be said with the other operations uses an
+ * escape hatch, `predicate` or `opaque`, evaluated by its `evaluate`.
  *
- * A keyword that can't be said with the other operations uses an escape
- * hatch. `predicate` is a check of instances of `types`, which passes any
- * other type. `opaque` is an applicator: what it applies is `schemas`
- * (usually `apply` expressions), and `value` is only data. The keyword's
- * `evaluate` gets their evaluators, in the same order. It marks what it
- * says it marks, and nothing about it is known otherwise, so optimizations
- * treat it as a barrier.
+ * @see https://github.com/hyperjump-io/json-schema/blob/main/design/specs/kernel/operations/README.md
  */
 export type Expression = { op: "pass" }
   | { op: "fail" }
@@ -239,9 +225,10 @@ export const readsMarks: (expression: Expression) => boolean;
  * Whether an expression fails only when a subexpression fails, and their
  * failures say why. The BASIC output format reports only the
  * subexpressions' errors for a keyword whose expression explains its
- * failure.
+ * failure. It's undefined if that depends on which branch of a `cases` or
+ * a switch is evaluated: some explain their failures and some don't.
  */
-export const explainsFailure: (expression: Expression) => boolean;
+export const explainsFailure: (expression: Expression) => boolean | undefined;
 
 /**
  * The schemas an expression applies as conditions of its `cases`. A

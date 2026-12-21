@@ -25,7 +25,7 @@ export default lintRule({
   visitKeywords(tree, minimum, (keywordNode, schemaNode) => {
     if (siblingKeyword(schemaNode, maximum) === undefined) {
       file.message("'minimum' without 'maximum'", {
-        place: keywordNode.position
+        ancestors: [keywordNode]
       });
     }
   });
@@ -38,13 +38,20 @@ export default lintRule({
 - `url` is a page about the rule. It's added to every message the rule
   reports.
 - The function gets the schema AST, which is a `JsonSchemaDocumentNode`,
-  and the file. It reports with `file.message` and the position of the node
-  the message is about.
+  and the file. It reports with `file.message` and the node the message is
+  about, as `ancestors`. That gives the message the node's position and its
+  `location`. A schema given as a value has no positions, so `location` is
+  how its messages say where they are. A property name has no location, so
+  to report one, give its property before it, as in
+  `{ ancestors: [propertyNode, propertyNode.children[0]] }`. The message's
+  position is the name's, and its location is the property's.
 
 `lintRule` is
 [`unified-lint-rule`](https://github.com/remarkjs/remark-lint/tree/main/packages/unified-lint-rule)'s,
 so the rule takes a severity and options like any other rule. `lintRule`
-also applies configuration comments to the rule's messages.
+also applies configuration comments to the rule's messages, and it skips
+instances, so it can be in the same list as instance rules. A rule made
+with `unified-lint-rule` directly runs on instances too.
 
 Use it like a built-in rule:
 
@@ -193,6 +200,38 @@ if (evaluator.schema(schemaNode, defaultNode.children[1]).valid === false) {
   file.message("The default isn't valid", { place: defaultNode.position });
 }
 ```
+
+## Rules for instances
+
+Make a rule for instances with `instanceLintRule`. It gets the instance's
+JSON AST after it's validated and annotated, with what each schema
+evaluated (see [Annotations](../guides/annotations.md#what-a-schema-evaluated)).
+An invalid instance isn't annotated, so a rule that reads annotations finds
+none in it. Read annotations by keyword URI from
+`node.data.annotations`. This rule reports values a schema says are
+deprecated, a simpler version of the built-in
+[`deprecated-value`](../linting/rules/deprecated-value.md):
+
+```typescript
+import { instanceLintRule } from "@hyperjump/json-schema/lint";
+import { visit } from "unist-util-visit";
+
+const deprecated = "https://json-schema.org/keyword/deprecated";
+
+export default instanceLintRule({
+  origin: "my-rules:deprecated-value",
+  url: "https://example.com/rules/deprecated-value"
+}, (tree, file) => {
+  visit(tree, "json", (node) => {
+    if (node.data?.annotations?.get(deprecated)?.includes(true)) {
+      file.message("This value is deprecated", { ancestors: [node] });
+    }
+  });
+});
+```
+
+It skips schemas, and it doesn't apply configuration comments, because an
+instance's `$comment` is data.
 
 ## Publishing rules
 
