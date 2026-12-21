@@ -24,6 +24,26 @@ export const serialize = (compiled) => /** @type Validator */ (/** @type unknown
 /** @type (value: unknown) => boolean */
 const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 
+/**
+ * Copy the serialized kernel's JSON data so restored validators
+ * don't share mutable state with the caller.
+ *
+ * @type (value: unknown) => unknown
+ */
+const copyJson = (value) => {
+  if (value === null || typeof value !== "object") {
+    return value;
+  } else if (Array.isArray(value)) {
+    return value.map(copyJson);
+  }
+
+  const copy = /** @type Record<string, unknown> */ ({ ...value });
+  for (const key of Object.keys(copy)) {
+    copy[key] = copyJson(copy[key]);
+  }
+  return copy;
+};
+
 /** @type typeof API.restore */
 export const restore = (config, serialized, options = {}) => {
   const kernel = /** @type Kernel */ (serialized);
@@ -51,6 +71,6 @@ export const restore = (config, serialized, options = {}) => {
 
   // Plugins see each keyword's definition, asserting formats are
   // validated with theirs, and escape hatches by their keyword's `evaluate`
-  const restored = withResolvedUris({ ...kernel, reads }, options.uri);
+  const restored = withResolvedUris(/** @type Kernel */ (copyJson({ ...kernel, reads })), options.uri);
   return /** @type any */ (new Validator(kernelDefinitions(definitionsOf(config), restored), restored));
 };

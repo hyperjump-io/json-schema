@@ -59,6 +59,9 @@ arbitrary code) can't be traded away for speed.
      plugin's evaluator on the first invalid instance. It only helped
      one-off validations of valid instances.
 
+`restore` copies the serialized kernel so cached and newly built
+evaluators remain consistent after changes to the caller's data.
+
 `restore` rejects a kernel version other than `kernel: 1`, and what looks
 truncated or not from `serialize`. Rejected: checking the expressions, or
 a schema for the format. A serialized kernel is a build output, like
