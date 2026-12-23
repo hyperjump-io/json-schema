@@ -1,4 +1,5 @@
 import { toId } from "../identifiers.js";
+import { realpathSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
@@ -21,6 +22,8 @@ import vocabularyKeyword from "../keywords/vocabulary.js";
 import { noUrl } from "../identifiers.js";
 import { browse } from "../session.js";
 import { definitionsOf } from "../definition-of.js";
+
+const realTmpdir = realpathSync(tmpdir());
 
 /**
  * @import { JsonParseStatus } from "@hyperjump/browser"
@@ -817,7 +820,7 @@ describe("jsonSchemaResolve", () => {
     });
 
     test("a response's Content-Type can't give a file: URI as the dialect", async () => {
-      const metaUri = pathToFileURL(join(tmpdir(), "content-type-dialect.schema.json")).href;
+      const metaUri = pathToFileURL(join(realTmpdir, "content-type-dialect.schema.json")).href;
       const uri = serve("content-type-file", { type: "string" }, `application/schema+json; schema="${metaUri}"`);
       const { file } = await resolve(jsonSchema, `{ "$schema": "${dialectUri}", "$ref": "${uri}" }`);
       const session = /** @type {Hyperjump<JsonSchemaConfig>} */ (file.data.jsonSchemaSession);
@@ -1230,7 +1233,7 @@ describe("jsonSchemaResolve", () => {
     };
 
     beforeAll(async () => {
-      directory = await mkdtemp(join(tmpdir(), "json-schema-"));
+      directory = await mkdtemp(join(realTmpdir, "json-schema-"));
     });
 
     afterAll(async () => {
@@ -1450,7 +1453,7 @@ const strictDialect = {
  */
 const testJsonSchema = ({ dialects = [], keywords = [], extension, config } = {}) => {
   const jsonSchema = jsonSchemaConfig({
-    allowRetrieval: [pathToFileURL(join(tmpdir(), "/")).href, "test:/"],
+    allowRetrieval: [pathToFileURL(join(realTmpdir, "/")).href, "test:/"],
     redirectSchemes: ["test:"],
     ...config,
     dialects: [extension ? extendDialect(testDialect, extension) : testDialect, legacyDialect, strictDialect, ...dialects],

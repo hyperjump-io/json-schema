@@ -1,3 +1,4 @@
+import { realpathSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
@@ -16,6 +17,8 @@ import { compile, restore, serialize } from "../operations/compile.js";
 import { validate } from "../operations/validate.js";
 import { annotatorFor, validatorFor } from "../operations/validate-compiled.js";
 import { noUrl } from "../identifiers.js";
+
+const realTmpdir = realpathSync(tmpdir());
 
 /**
  * @import { Json } from "@hyperjump/browser"
@@ -377,7 +380,7 @@ describe("Validator", () => {
   };
 
   beforeAll(async () => {
-    directory = await mkdtemp(join(tmpdir(), "json-schema-"));
+    directory = await mkdtemp(join(realTmpdir, "json-schema-"));
   });
 
   afterAll(async () => {
@@ -388,7 +391,7 @@ describe("Validator", () => {
     jsonSchema = jsonSchemaConfig({
       dialects: [testDialect],
       keywords,
-      allowRetrieval: [pathToFileURL(join(tmpdir(), "/")).href]
+      allowRetrieval: [pathToFileURL(join(realTmpdir, "/")).href]
     });
   });
 
@@ -1096,7 +1099,7 @@ describe("Validator", () => {
         const jsonSchema = jsonSchemaConfig({
           dialects: [testDialect, { uri: strictDialectUri, keywords: {}, unknownKeywords }],
           keywords,
-          allowRetrieval: [pathToFileURL(join(tmpdir(), "/")).href]
+          allowRetrieval: [pathToFileURL(join(realTmpdir, "/")).href]
         });
         const path = join(directory, `${fileCount++}.schema.json`);
         await writeFile(path, JSON.stringify({ "$schema": strictDialectUri, "x-foo": 1 }));
@@ -1746,7 +1749,7 @@ describe("Validator", () => {
       const other = jsonSchemaConfig({
         dialects: [testDialect],
         keywords: [...keywords, { ...sortedKeyword, evaluate: undefined }],
-        allowRetrieval: [pathToFileURL(join(tmpdir(), "/")).href]
+        allowRetrieval: [pathToFileURL(join(realTmpdir, "/")).href]
       });
       await expect(compile(other, await schemaFile({ sorted: "ascending" }))).rejects.toThrow("needs 'evaluate'");
     });
