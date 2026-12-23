@@ -11,10 +11,11 @@ The built-in dialects don't use the lite list: each names its formats and
 brings definitions only for others. The validators come from
 `@hyperjump/json-schema-formats`.
 
-v1's `date-time` is RFC 9557's `date-time-ext`. draft-04–2020-12 use
-RFC 3339's (`src/formats/draft-2020-12/date-time.js`). The unprefixed
-format is the latest spec's. The suffix is only checked for syntax, not
-against the IANA time zone database.
+`date-time` is RFC 3339's in every dialect. A draft of v1 allowed RFC
+9557's suffixes, but that was reverted
+(https://github.com/json-schema-org/json-schema-spec/pull/1800). A leap
+second is valid only if it's one the IERS published. v1 requires that.
+The earlier drafts are ambiguous about it, and share the same check.
 
 v1's `hostname` is RFC 1123's, without the IDNA A-label rule that
 draft-07–2020-12 add, so `ab--cd.example` is valid. It needs no Unicode
