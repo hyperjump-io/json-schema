@@ -31,7 +31,7 @@ const falseThenElse = lintRule({ origin: "json-schema-lint:false-then-else", url
   });
 
   const lowered = document.schemas;
-  for (const keywords of lowered.values()) {
+  for (const [schemaNode, keywords] of lowered) {
     for (const keyword of keywords) {
       const { expression } = keyword.group;
       if (expression.op !== "cases" || expression.cases.length !== 1 || keywordApplying(keyword, expression.cases[0][0]) !== keyword.keywordNode) {
@@ -47,7 +47,7 @@ const falseThenElse = lintRule({ origin: "json-schema-lint:false-then-else", url
 
       if (thenNode && elseNode && isFalse(thenNode, then) && isFalse(elseNode, expression.otherwise)) {
         // On whichever comes second, the one that makes nothing valid
-        file.message(`'${thenNode.children[0].value}' and '${elseNode.children[0].value}' both allow nothing, so nothing is valid`, { ancestors: [second(thenNode, elseNode)] });
+        file.message(`'${thenNode.children[0].value}' and '${elseNode.children[0].value}' both allow nothing, so nothing is valid`, { ancestors: [second(schemaNode, thenNode, elseNode)] });
       } else if (thenNode && expression.otherwise === null && isFalse(thenNode, then)) {
         file.message(`${ifName} with a '${thenNode.children[0].value}' that allows nothing is the same as 'not' with the ${ifName} schema`, { ancestors: [thenNode] });
       } else if (elseNode && then === null && isFalse(elseNode, expression.otherwise)) {

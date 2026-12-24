@@ -42,7 +42,7 @@ const singleValueRange = lintRule({ origin: "json-schema-lint:single-value-range
       continue;
     }
 
-    found.push([min.label, max.label, second(min.keywordNode, max.keywordNode), min.value, schemaNode.dialectUri]);
+    found.push([min.label, max.label, second(schemaNode, min.keywordNode, max.keywordNode), min.value, schemaNode.dialectUri]);
   }
 
   for (const [minimumLabel, maximumLabel, node, value, dialectUri] of found) {

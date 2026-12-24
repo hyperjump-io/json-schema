@@ -2,7 +2,7 @@ import { operationsOf } from "./analysis.js";
 
 /**
  * @import { Expression } from "../kernel/kernel.d.ts"
- * @import { JsonSchemaKeywordNode } from "../schema/schema-ast.d.ts"
+ * @import { JsonSchemaKeywordNode, JsonSchemaNode } from "../schema/schema-ast.d.ts"
  * @import { LoweredKeyword } from "./lower.d.ts"
  * @import { MustPass } from "./in-place.js"
  */
@@ -154,13 +154,15 @@ export const tightestMax = (bounds) => tightest(bounds, (a, b) => a < b);
 export const namesOf = (keywordNodes) => keywordNodes.map((keywordNode) => `'${keywordNode.children[0].value}'`).join(" and ");
 
 /**
- * The second of two keywords in the document. A message about both goes on
- * it, because it's the one that contradicts the other.
+ * The second of two keywords in a schema. A message about both goes on it,
+ * because it's the one that contradicts the other. It's found from their
+ * order in the schema, because a schema given as a value has no positions.
  *
- * @type (a: JsonSchemaKeywordNode, b: JsonSchemaKeywordNode) => JsonSchemaKeywordNode
+ * @type (schemaNode: JsonSchemaNode, a: JsonSchemaKeywordNode, b: JsonSchemaKeywordNode) => JsonSchemaKeywordNode
  */
-export const second = (a, b) => {
-  return /** @type number */ (a.position?.start.offset) < /** @type number */ (b.position?.start.offset) ? b : a;
+export const second = (schemaNode, a, b) => {
+  const keywordNodes = /** @type JsonSchemaKeywordNode[] */ (schemaNode.jsonType === "object" ? schemaNode.children : []);
+  return keywordNodes.indexOf(a) < keywordNodes.indexOf(b) ? b : a;
 };
 
 /** @type () => Bounds */

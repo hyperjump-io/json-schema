@@ -19,9 +19,12 @@ const structural = new Set(["of", "cases", "otherwise", "other", "absent", "none
  * came from the sibling, and an operation that isn't there without it came
  * from both. The rest came from the keyword.
  *
- * @type (lowered: LoweredKeyword) => CameFrom
+ * `keywordNodes` are the keywords of the schema it's in, in order. Nodes are
+ * given in that order, because a schema given as a value has no positions.
+ *
+ * @type (lowered: LoweredKeyword, keywordNodes: JsonSchemaKeywordNode[]) => CameFrom
  */
-export const provenance = ({ group, keywordNode, sourceNodes, withoutSiblings = [] }) => {
+export const provenance = ({ group, keywordNode, sourceNodes, withoutSiblings = [] }, keywordNodes) => {
   /** @type Map<object, Set<JsonSchemaKeywordNode>> */
   const operations = new Map();
   /** @type Map<object, Map<string, Set<JsonSchemaKeywordNode>>> */
@@ -133,12 +136,9 @@ export const provenance = ({ group, keywordNode, sourceNodes, withoutSiblings = 
     }
   });
 
-  /** @type (nodes: Iterable<JsonSchemaKeywordNode>) => JsonSchemaKeywordNode[] */
-  const inDocumentOrder = (nodes) => [...nodes].sort((a, b) => /** @type number */ (a.position?.start.offset) - /** @type number */ (b.position?.start.offset));
-
   return (operation, field) => {
     const nodes = (field === undefined ? undefined : fields.get(operation)?.get(field)) ?? operations.get(operation);
-    return nodes === undefined ? [keywordNode] : inDocumentOrder(nodes);
+    return nodes === undefined ? [keywordNode] : keywordNodes.filter((node) => nodes.has(node));
   };
 };
 

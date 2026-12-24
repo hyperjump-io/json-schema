@@ -41,9 +41,16 @@ const keywordWithoutType = lintRule({ origin: "json-schema-lint:keyword-without-
 
   /** @type JsonSchemaNode[] */
   const schemas = [];
-  visit(tree, "json-schema", (node) => {
-    const schemaNode = /** @type JsonSchemaNode */ (node);
-    schemas.push(schemaNode);
+  // Where each node is in the document, because a schema given as a value
+  // has no positions
+  /** @type Map<unknown, number> */
+  const order = new Map();
+  visit(tree, (/** @type unknown */ visited) => {
+    const node = /** @type JsonSchemaNode */ (visited);
+    order.set(node, order.size);
+    if (node.type === "json-schema") {
+      schemas.push(node);
+    }
   });
 
   // Property names are always strings, so there are no other types to allow
@@ -186,8 +193,8 @@ const keywordWithoutType = lintRule({ origin: "json-schema-lint:keyword-without-
     }
 
     const first = firsts.get(group);
-    const offset = /** @type number */ (typedKeyword.keywordNode.position?.start.offset);
-    if ((first === undefined || offset < /** @type number */ (first.keywordNode.position?.start.offset)) && !isTyped(schemaNode, group)) {
+    const index = /** @type number */ (order.get(typedKeyword.keywordNode));
+    if ((first === undefined || index < /** @type number */ (order.get(first.keywordNode))) && !isTyped(schemaNode, group)) {
       firsts.set(group, typedKeyword);
     }
   }
