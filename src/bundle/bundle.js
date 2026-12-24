@@ -88,13 +88,13 @@ const bundleDocuments = (main, documents, dialects, options, generated) => {
     // Nothing else in it means anything, so it isn't given a dialect or an
     // identifier
     return jsonValue(mainRoot);
-  } else if (mainRoot.jsonType === "boolean") {
-    // A boolean schema has no references
-    return mainRoot.value;
   }
 
   const mainDialect = dialectOf(main);
-  const bundled = identify(/** @type Record<string, Json> */ (jsonValue(mainRoot)), mainDialect, identifier(main.uri), "always");
+  const schema = mainRoot.jsonType === "boolean"
+    ? booleanSchemaObject(mainRoot.value, mainDialect)
+    : /** @type {Record<string, Json>} */ (jsonValue(mainRoot));
+  const bundled = identify(schema, mainDialect, identifier(main.uri), "always");
   if (documents.length === 0) {
     return bundled;
   }
@@ -299,6 +299,20 @@ const addResources = (resources, document) => {
   }
 };
 
+/** @type (value: boolean, dialect: Dialect) => Record<string, Json> */
+const booleanSchemaObject = (value, dialect) => {
+  if (value) {
+    return {};
+  }
+
+  const notName = keywordName(dialect, notUri);
+  if (notName === undefined) {
+    throw Error(`A 'false' schema can't be represented as an object because its dialect, '${dialect.uri}', doesn't have 'not'`);
+  }
+
+  return { [notName]: {} };
+};
+
 /**
  * A referenced document as a schema that can be embedded. A meta-schema
  * that defines a dialect can't be, because only a document's root defines
@@ -316,18 +330,9 @@ const embeddable = (document, dialect, id, inclusion) => {
     throw Error(`'${relativeFileUrl(document.uri)}' can't be embedded, because its root is a '$ref' that replaces the whole object, so an identifier would be ignored`);
   }
 
-  /** @type Record<string, Json> */
-  let schema;
-  if (root.jsonType === "boolean") {
-    // Only an object can have an identifier
-    const notName = keywordName(dialect, notUri);
-    if (!root.value && notName === undefined) {
-      throw Error(`'${relativeFileUrl(document.uri)}' can't be embedded, because it's 'false' and its dialect, '${dialect.uri}', doesn't have 'not'`);
-    }
-    schema = root.value ? {} : { [/** @type string */ (notName)]: {} };
-  } else {
-    schema = /** @type Record<string, Json> */ (jsonValue(root));
-  }
+  const schema = root.jsonType === "boolean"
+    ? booleanSchemaObject(root.value, dialect)
+    : /** @type {Record<string, Json>} */ (jsonValue(root));
 
   return identify(schema, dialect, id, inclusion);
 };
