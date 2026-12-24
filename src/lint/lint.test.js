@@ -69,6 +69,23 @@ describe("lint", () => {
     expect(Object.hasOwn(results[0], "place")).to.equal(false);
   });
 
+  test.each([
+    ["the second limit", { type: "integer", minimum: 5, maximum: 3 }, "contradictory-limits", "/maximum"],
+    ["the second limit of one value", { type: "integer", minimum: 5, maximum: 5 }, "single-value-range", "/maximum"],
+    ["the second branch", { if: { type: "string" }, then: false, else: false }, "false-then-else", "/else"],
+    ["writeOnly after readOnly", { type: "string", readOnly: true, writeOnly: true }, "read-only-and-write-only", "/writeOnly"],
+    ["the first keyword without a type", { anyOf: [{ required: ["a"] }], properties: { a: true } }, "keyword-without-type", "/anyOf/0/required"]
+  ])("a schema given as a value is reported where its text is: %s", async (_, keywords, ruleId, location) => {
+    const schema = { $schema: v1DialectUri, $id: "https://example.com/value", ...keywords };
+    const fromText = await lint(jsonSchemaWith(JSON.stringify(schema)), schema.$id, { plugins: [recommended] });
+    const fromValue = await lint(jsonSchemaWith(a), schema, { plugins: [recommended] });
+
+    /** @type (results: typeof fromText) => (string | undefined)[] */
+    const locations = (results) => results.filter((result) => result.ruleId === ruleId).map((result) => result.location);
+    expect(locations(fromValue)).to.eql([`https://example.com/value#${location}`]);
+    expect(locations(fromValue)).to.eql(locations(fromText));
+  });
+
   test("a schema problem says where by location", async () => {
     const results = await lint(jsonSchemaWith(a), { $schema: v1DialectUri, properties: { a: { type: "nope" } } });
 

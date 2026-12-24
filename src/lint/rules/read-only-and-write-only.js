@@ -1,3 +1,4 @@
+import { second } from "../bounds.js";
 import { lintRule } from "../lint-rule.js";
 import { findKeyword, visitKeywords } from "../utilities.js";
 
@@ -19,9 +20,7 @@ const readOnlyAndWriteOnly = lintRule({ origin: "json-schema-lint:read-only-and-
     const readOnlyName = readOnlyNode.children[0].value;
     const writeOnlyName = writeOnlyNode.children[0].value;
     // On whichever comes second, the one that contradicts the other
-    const node = /** @type number */ (readOnlyNode.position?.start.offset) < /** @type number */ (writeOnlyNode.position?.start.offset)
-      ? writeOnlyNode
-      : readOnlyNode;
+    const node = second(schemaNode, readOnlyNode, writeOnlyNode);
     file.message(`'${readOnlyName}' and '${writeOnlyName}' are both true, so the value is never retrieved and can't be changed`, { ancestors: [node] });
   });
 });

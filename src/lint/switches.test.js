@@ -140,11 +140,14 @@ describe("the switches in lint", () => {
       [typeSwitch, { ...typeSwitch, cases: { string: isStringOp() } }],
       [propertySwitch, { ...propertySwitch, unparsed: isStringOp() }]
     ])) {
-      const keywordNode = /** @type JsonSchemaKeywordNode */ (/** @type unknown */ ({ position: { start: { offset: 0 } } }));
-      const sourceNode = /** @type JsonSchemaKeywordNode */ (/** @type unknown */ ({ position: { start: { offset: 10 } } }));
+      const keywordNode = /** @type JsonSchemaKeywordNode */ (/** @type unknown */ ({}));
+      const sourceNode = /** @type JsonSchemaKeywordNode */ (/** @type unknown */ ({}));
       const group = { keywordUri: "", location: "", sources: [""], expression };
-      const cameFrom = provenance(/** @type LoweredKeyword */ (/** @type unknown */ ({ group, keywordNode, sourceNodes: [sourceNode], withoutSiblings: [without] })));
-      expect(cameFrom(fromSibling)).to.eql([keywordNode, sourceNode]);
+      const cameFrom = provenance(/** @type LoweredKeyword */ (/** @type unknown */ ({ group, keywordNode, sourceNodes: [sourceNode], withoutSiblings: [without] })), [keywordNode, sourceNode]);
+      const nodes = cameFrom(fromSibling);
+      expect(nodes).to.have.length(2);
+      expect(nodes[0]).to.equal(keywordNode);
+      expect(nodes[1]).to.equal(sourceNode);
     }
   });
 });

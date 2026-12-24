@@ -42,7 +42,7 @@ const contradictoryLimits = lintRule({ origin: "json-schema-lint:contradictory-l
           const maxNodes = cameFrom(operation, "max");
           const maxNode = /** @type JsonSchemaKeywordNode */ (maxNodes.at(-1));
           if (!minNodes.includes(keywordNode) && !maxNodes.includes(keywordNode)) {
-            const node = second(/** @type JsonSchemaKeywordNode */ (minNodes.at(-1)), maxNode);
+            const node = second(schemaNode, /** @type JsonSchemaKeywordNode */ (minNodes.at(-1)), maxNode);
             containsMessages.push([`${namesOf(minNodes)} is greater than ${namesOf(maxNodes)}, so no array is valid`, node]);
           } else if (!maxNodes.includes(keywordNode)) {
             const items = operation.min === 1 ? "item" : "items";
@@ -56,7 +56,7 @@ const contradictoryLimits = lintRule({ origin: "json-schema-lint:contradictory-l
     const min = tightestMin(bounds.number.min);
     const max = tightestMax(bounds.number.max);
     if (min && max && !fromSameApplied(min, max)) {
-      const node = second(min.keywordNode, max.keywordNode);
+      const node = second(schemaNode, min.keywordNode, max.keywordNode);
       if (min.value > max.value) {
         file.message(`${min.label} is greater than ${max.label}, so no number is valid`, { ancestors: [node] });
       } else if (min.value === max.value && (min.exclusive || max.exclusive)) {
@@ -68,7 +68,7 @@ const contradictoryLimits = lintRule({ origin: "json-schema-lint:contradictory-l
       const countMin = tightestMin(bounds[type].min);
       const countMax = tightestMax(bounds[type].max);
       if (countMin && countMax && !fromSameApplied(countMin, countMax) && countMin.value > countMax.value) {
-        const node = second(countMin.keywordNode, countMax.keywordNode);
+        const node = second(schemaNode, countMin.keywordNode, countMax.keywordNode);
         file.message(`${countMin.label} is greater than ${countMax.label}, so no ${type} is valid`, { ancestors: [node] });
       }
     }
