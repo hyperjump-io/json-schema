@@ -2,10 +2,20 @@
 
 Formats work like keywords: a definition is stateless, and the JSON
 Schema media types get it from a dialect or the options' `formats`. When
-formats are validated, a format the dialect doesn't have, or whose
-definition isn't in the config, is an error when the schema is compiled.
-draft-04–07 have their own `format` keyword that ignores unknown formats,
-rather than a dialect option.
+formats are validated, a format whose definition isn't in the config is an
+error when the schema is compiled.
+
+An annotation is only the format's name, so `format`'s keyword URI has to
+tell which format the name means. Every dialect has its own `format`
+keyword, because no two define the same formats the same way. `hostname`
+is RFC 1123's in v1 and adds the A-label rule in 2020-12, `email` is RFC
+5322's in 2019-09 and RFC 5321's in 2020-12, and `uri-reference` is only a
+name in draft-04. Some of the definitions are shared anyway: `email` is
+checked by RFC 5321 in every dialect.
+
+The ones for draft-04 through 2019-09 ignore unknown formats when formats
+are validated, as those drafts say, rather than that being a dialect
+option. In v1 and 2020-12, an unknown format is an error.
 
 The built-in dialects don't use the lite list: each names its formats and
 brings definitions only for others. The validators come from

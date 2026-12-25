@@ -56,7 +56,7 @@ import writeOnlyKeyword from "../../keywords/writeOnly.js";
 import contentEncodingKeyword from "../../keywords/contentEncoding.js";
 import contentMediaTypeKeyword from "../../keywords/contentMediaType.js";
 import contentSchemaKeyword from "../../keywords/contentSchema.js";
-import formatKeyword from "../../keywords/format.js";
+import formatKeyword from "../../keywords/draft-2020-12/format.js";
 
 // The types of the keywords are the types of their definitions
 ({

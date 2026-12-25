@@ -49,7 +49,7 @@ import examplesKeyword from "../../keywords/examples.js";
 import readOnlyKeyword from "../../keywords/readOnly.js";
 import titleKeyword from "../../keywords/title.js";
 import writeOnlyKeyword from "../../keywords/writeOnly.js";
-import formatKeyword from "../../keywords/format.js";
+import formatKeyword from "../../keywords/draft-2020-12/format.js";
 import contentEncodingKeyword from "../../keywords/contentEncoding.js";
 import contentMediaTypeKeyword from "../../keywords/contentMediaType.js";
 import contentSchemaKeyword from "../../keywords/contentSchema.js";

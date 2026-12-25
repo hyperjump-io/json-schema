@@ -6,9 +6,9 @@ import { string } from "../checks.js";
  */
 
 /**
- * `format` in draft-04 through draft-07. It's the same as `format` since
- * 2019-09, except that a format the dialect doesn't support is only an
- * annotation, even when formats are validated, as these drafts say.
+ * `format` in draft-07. It's the same as `format`, except that a
+ * format the dialect doesn't support is only an annotation, even when
+ * formats are validated, as the draft says.
  *
  * @type Keyword<string, "data">
  */

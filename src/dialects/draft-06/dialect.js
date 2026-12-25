@@ -12,7 +12,7 @@ import enumKeyword from "../../keywords/enum.js";
 import examplesKeyword from "../../keywords/examples.js";
 import exclusiveMaximumKeyword from "../../keywords/exclusiveMaximum.js";
 import exclusiveMinimumKeyword from "../../keywords/exclusiveMinimum.js";
-import formatKeyword from "../../keywords/draft-07/format.js";
+import formatKeyword from "../../keywords/draft-06/format.js";
 import idKeyword from "../../keywords/draft-07/id.js";
 import itemsKeyword from "../../keywords/draft-2019-09/items.js";
 import maximumKeyword from "../../keywords/maximum.js";

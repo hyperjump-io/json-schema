@@ -373,6 +373,25 @@ describe("jsonSchemaMediaTypes", () => {
       await expect(validate(jsonSchema, schema, "example.com")).rejects.toThrow("The 'hostname' format has no definition (https://json-schema.org/format/draft-2020-12/hostname). Add one to the 'formats' option of jsonSchemaConfig, like fullFormats from '@hyperjump/json-schema/formats/full', which has the formats that need Unicode data.");
     });
 
+    test.each([
+      ["draft-04", draft04Dialect],
+      ["draft-06", draft06Dialect],
+      ["draft-07", draft07Dialect],
+      ["2019-09", draft201909Dialect]
+    ])("a format %s doesn't define is only an annotation when formats are validated", async (_name, dialect) => {
+      const config = jsonSchemaConfig({ dialects: [dialect], validateFormats: true });
+      const { output, node } = await annotate(config, /** @type any */ ({ $schema: dialect.uri, format: "uint32" }), "foo");
+
+      expect(output).to.equal(true);
+      expect(annotation(config, node, "format", dialect.uri)).to.eql(["uint32"]);
+    });
+
+    test("a format 2020-12 doesn't define is an error when formats are validated", async () => {
+      const config = jsonSchemaConfig({ dialects: [draft202012Dialect], validateFormats: true });
+
+      await expect(validate(config, { $schema: draft202012Dialect.uri, format: "uint32" }, "foo")).rejects.toThrow("The 'uint32' format isn't supported");
+    });
+
     test("another format that isn't in the config", async () => {
       const dialect = extendDialect(v1Dialect, { formats: { even: "https://example.com/format/even" } });
       const jsonSchema = jsonSchemaConfig({ dialects: [dialect] });
@@ -861,6 +880,13 @@ describe("jsonSchemaMediaTypes", () => {
 
       expect(annotation(other, node, "label", "https://example.com/dialect")).to.eql(["root"]);
       expect(annotation(other, node, "title", "https://example.com/dialect")).to.eql([]);
+    });
+
+    test("every dialect has its own format keyword", () => {
+      const dialects = [v1Dialect, draft202012Dialect, draft201909Dialect, draft07Dialect, draft06Dialect, draft04Dialect];
+      const uris = new Set(dialects.map(({ keywords }) => keywords.format.uri));
+
+      expect(uris.size).to.equal(dialects.length);
     });
 
     test("annotation by name in a dialect the media types weren't made with", async () => {

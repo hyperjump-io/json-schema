@@ -9,7 +9,7 @@ import descriptionKeyword from "../../keywords/description.js";
 import enumKeyword from "../../keywords/draft-04/enum.js";
 import exclusiveMaximumKeyword from "../../keywords/draft-04/exclusiveMaximum.js";
 import exclusiveMinimumKeyword from "../../keywords/draft-04/exclusiveMinimum.js";
-import formatKeyword from "../../keywords/draft-07/format.js";
+import formatKeyword from "../../keywords/draft-04/format.js";
 import idKeyword from "../../keywords/draft-07/id.js";
 import itemsKeyword from "../../keywords/draft-2019-09/items.js";
 import maximumKeyword from "../../keywords/draft-04/maximum.js";

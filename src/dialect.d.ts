@@ -114,7 +114,8 @@ export type Dialect = {
 
   /**
    * Format names mapped to {@link Format} URIs. A format that isn't included
-   * isn't supported. That's an error if formats are validated. Otherwise,
+   * isn't supported. If formats are validated, that's an error in v1 and
+   * 2020-12, and only an annotation in draft-04 through 2019-09. Otherwise,
    * `format` is only an annotation, so any name is allowed.
    */
   formats?: Record<string, string>;
