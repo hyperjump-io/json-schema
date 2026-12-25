@@ -249,26 +249,30 @@ export class RegistryIndex {
   }
 
   /**
-   * Why a URI a lookup missed isn't found, if an entry that can't be
-   * identified is probably identified by it: its root's `$id` or `id`,
-   * which is what identifies it in most dialects, but which one only its
-   * dialect says. It's the entry's problem, or that it's waiting for its
-   * dialect.
+   * The entry that can't be identified, with its problem, that a URI a
+   * lookup missed probably identifies: its root's `$id` or `id`, which is
+   * what identifies it in most dialects, but which one only its dialect
+   * says.
    *
-   * A problem the entry has, like a `file:` identifier, is a `SchemaError`
-   * on it.
-   *
-   * @type (uri: Id) => Error | undefined
+   * @type (uri: Id) => IndexedEntry | undefined
+   * @throws Error if the entry is waiting for its dialect
+   *   (`ERR_DIALECT_NOT_DEFINED`)
+   * @throws SchemaError if the problem is in its identifier
    */
   missed(uri) {
     for (const { waitingFor, probably } of this.#waiting.values()) {
       if (probably === uri) {
-        return Error(`'${uri}' is in the registry, but it can't be identified until the '${waitingFor}' dialect is defined`, { cause: { code: "ERR_DIALECT_NOT_DEFINED", dialect: waitingFor } });
+        throw Error(`'${uri}' is in the registry, but it can't be identified until the '${waitingFor}' dialect is defined`, { cause: { code: "ERR_DIALECT_NOT_DEFINED", dialect: waitingFor } });
       }
     }
     for (const [entry, { error, probably }] of this.#unidentified) {
       if (probably === uri) {
-        return error instanceof VFileMessage ? new SchemaError([toSchemaMessage(error, uri, "error", entry.origin)]) : error;
+        // The registry's message can say more than resolving the entry would,
+        // like that a schema in a registry can't be identified by a file
+        if (error instanceof VFileMessage) {
+          throw new SchemaError([toSchemaMessage(error, uri, "error", entry.origin)]);
+        }
+        return { entry, uri, error };
       }
     }
   }
@@ -312,7 +316,11 @@ export const identify = (definitions, entry, registryDialect) => {
   const { retrievalUri } = entry;
   const { document, errors } = fromJson(entry.schema, noUrl);
   if (!hasStatus(document, "success")) {
-    return { error: Error(`The schema${retrievalUri ? ` at '${retrievalUri}'` : ""} isn't valid JSON`, { cause: toVFileMessage(errors[0]) }) };
+    // The parser recovers what it can, which can include the identifier
+    return {
+      error: Error(`The schema${retrievalUri ? ` at '${retrievalUri}'` : ""} isn't valid JSON`, { cause: toVFileMessage(errors[0]) }),
+      probably: probableId(nodeRoot(/** @type JsonNode */ (document.children[0])), retrievalUri)
+    };
   }
 
   return identifyRoot(definitions, entry, registryDialect, nodeRoot(document.children[0]));

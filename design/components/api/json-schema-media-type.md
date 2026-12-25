@@ -75,6 +75,10 @@ dialect or can't be identified, and nothing is retrieved.
   copy the application said it has.
 - Guessing without the dialect is only wrong for a draft-04 schema with
   only `$id`, an entry that can't be used anyway.
+- An entry with a syntax error is probably identified by the `$id` the
+  parser recovered. It's resolved like one found by its retrieval URI, so
+  every problem in it is reported. If there's no `$id` to recover, the
+  miss is an ordinary one.
 
 Rejected:
 

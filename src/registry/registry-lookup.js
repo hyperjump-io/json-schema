@@ -32,12 +32,8 @@ export const registryResponse = async (registry, url, session) => {
   const definitions = definitionsOf(session.config);
   const index = registryIndex(definitions, registry);
   const id = toId(urlToIri(new URL(url)));
-  const indexed = index.lookup(id);
+  const indexed = index.lookup(id) ?? index.missed(id);
   if (!indexed) {
-    const missed = index.missed(id);
-    if (missed) {
-      throw missed;
-    }
     return;
   }
 

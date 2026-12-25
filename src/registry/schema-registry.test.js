@@ -185,6 +185,26 @@ describe("SchemaRegistry", () => {
       });
     });
 
+    // The parser recovers the $id, so the miss isn't retrieved instead
+    test.each([
+      ["a trailing comma", `{ "$schema": "${v1DialectUri}", "$id": "https://example.com/a", }`, "trailing-comma"],
+      ["a missing brace", `{ "$schema": "${v1DialectUri}", "$id": "https://example.com/a"`, "brace-not-closed"],
+      ["a missing value", `{ "$schema": "${v1DialectUri}", "$id": "https://example.com/a", "type": }`, "value-expected"]
+    ])("a syntax error is reported when the schema is looked up by its $id: %s", async (_name, schema, ruleId) => {
+      const registry = new SchemaRegistry([{ schema, origin: "/work/a.schema.json" }]);
+
+      await expect(compile(registry, "https://example.com/a")).rejects.toMatchObject({
+        name: "SchemaError",
+        messages: [{ ruleId, uri: "https://example.com/a", place: { start: { line: 1 } }, origin: "/work/a.schema.json" }]
+      });
+    });
+
+    test("a schema that isn't JSON at all doesn't have an $id to find, so a miss isn't about it", async () => {
+      const registry = new SchemaRegistry().with("nope");
+
+      await expect(compile(registry, "https://example.com/a")).rejects.toMatchObject({ cause: { code: "ERR_RETRIEVAL_NOT_ALLOWED" } });
+    });
+
     test("a schema can't have a file retrieval URI", () => {
       expect(() => new SchemaRegistry().with(v1({ type: "string" }), { retrievalUri: "file:///not/on/disk.schema.json" })).to.throw("can't have a 'file:' retrieval URI");
       expect(() => new SchemaRegistry([{ schema: v1({ type: "string" }), retrievalUri: "file:///not/on/disk.schema.json" }])).to.throw("can't have a 'file:' retrieval URI");
