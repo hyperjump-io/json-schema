@@ -79,12 +79,12 @@ and `lint` does the same.
   instance the same way. Annotations are attached only to a valid
   instance, so rules that read them find nothing in an invalid one, and
   its syntax and validation errors are the report. Each validation
-  error's ancestor is the value that failed, so it has a `location`, in a
+  error's ancestor is the value that failed, so it has a location, in a
   pipeline too. Rejected: validating with `annotatorFor` and making the
   messages in `lint-instance.js`, which was built first, and duplicated
   `jsonSchemaValidate`.
-- Messages are `SchemaMessage`s, with the instance document's `uri` and
-  `place`. A new field, `location`, is the URI of the value a message is
+- Messages are `SchemaMessage`s, with the instance document's `documentUri`
+  and `place`. `valueLocation` is the URI of the value a message is
   about, from the node's `location`, for schema messages too. A document
   given as a value has no positions, so before it, a message about one
   couldn't say where it is. It's a URI, not a JSON Pointer as planned,

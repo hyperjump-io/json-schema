@@ -21,7 +21,16 @@ How `lint` (`src/operations/lint.js`) is used is in its `.d.ts`.
 - `lint/recommended` is imported only when no plugins are given, so code
   that never lints never loads the rules.
 - A built-in rule's `url` is its page on the site, set in its own meta,
-  since `lintRule` is public and a custom rule's page is elsewhere.
+  since `lintRule` is public and a custom rule's page is elsewhere. It's
+  a message's `helpUrl`.
+- A `SchemaMessage`'s properties say what they're for: `documentUri`,
+  `valueLocation`, and `helpUrl`, where `uri`, `location`, and `url` were
+  too vague next to each other. Names that match `VFileMessage`'s and
+  validation errors' (`place`, `ruleId`, `source`) stay.
+  - Rejected: dropping `documentUri` because `valueLocation` overlaps it.
+    A syntax error has no `valueLocation`, an embedded resource's is
+    relative to its own URI, and an instance's results can be about its
+    schema's document.
 - Rules don't run in the media type plugin's `parse`. A resolved document
   from a registry is cached per set of definitions and shared by sessions
   (see [Making sessions cheap](../registries/README.md#making-sessions-cheap)), so it

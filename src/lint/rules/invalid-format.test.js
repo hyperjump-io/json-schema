@@ -40,8 +40,8 @@ describe("invalid-format", () => {
       ruleId: "invalid-format",
       severity: "warn",
       message: "'format' says this is email, but it isn't",
-      location: expect.stringMatching(/#\/email$/),
-      url: "https://hyperjump.io/json-schema/linting/rules/invalid-format/"
+      valueLocation: expect.stringMatching(/#\/email$/),
+      helpUrl: "https://hyperjump.io/json-schema/linting/rules/invalid-format/"
     }]);
   });
 

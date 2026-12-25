@@ -24,7 +24,7 @@ errors do the same (see its
 - A stack trace still says where the library is installed, so the CLI
   prints causes without them.
 - The exact URI stays on a property where code needs it, like the `url`
-  of browser's errors. `SchemaMessage.uri` and a `VFileMessage`'s `file`
+  of browser's errors. `SchemaMessage.documentUri` and a `VFileMessage`'s `file`
   stay absolute, because they identify the document for code.
 
 Rejected:

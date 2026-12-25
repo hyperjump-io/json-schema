@@ -341,7 +341,7 @@ describe("bundle", () => {
       const different = registryOf({ "": main, [`${testDomain}/a`]: embedding("string"), [`${testDomain}/b`]: embedding("number") }, v1DialectUri);
       await expect(bundle(allDialects(), mainUri, { registry: different })).rejects.toMatchObject({
         name: "SchemaError",
-        messages: [{ ruleId: "duplicate-id", uri: `${testDomain}/b`, message: `'${testDomain}/a' has a different schema resource identified as '${testDomain}/shared'` }]
+        messages: [{ ruleId: "duplicate-id", documentUri: `${testDomain}/b`, message: `'${testDomain}/a' has a different schema resource identified as '${testDomain}/shared'` }]
       });
 
       const identical = registryOf({ "": main, [`${testDomain}/a`]: embedding("string"), [`${testDomain}/b`]: embedding("string") }, v1DialectUri);

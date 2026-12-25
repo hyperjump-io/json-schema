@@ -278,7 +278,7 @@ describe("operations", () => {
     const messages = await lint(jsonSchema, v1({ type: "object", properties: { name: { type: "string" } }, required: ["nmae"] }));
 
     expect(messages.map(({ ruleId }) => ruleId)).to.eql(["required-property-not-defined"]);
-    expect(messages[0].uri).to.match(/^urn:uuid:/);
+    expect(messages[0].documentUri).to.match(/^urn:uuid:/);
     expect(messages[0].place).to.equal(undefined);
   });
 
@@ -286,6 +286,6 @@ describe("operations", () => {
     const messages = await lint(jsonSchema, v1({ type: "nope" }));
 
     expect(messages.map(({ ruleId, severity }) => [ruleId, severity])).to.eql([["https://json-schema.org/keyword/type", "error"]]);
-    expect(messages[0].uri).to.match(/^urn:uuid:/);
+    expect(messages[0].documentUri).to.match(/^urn:uuid:/);
   });
 });

@@ -45,7 +45,7 @@ describe("resolveSchema", () => {
 
     expect(document.type).to.equal("json-schema-document");
     expect(document.uri).to.equal(baseUri);
-    expect(messages.map(({ ruleId, severity, uri }) => [ruleId, severity, uri])).to.eql([[idKeyword.uri, "error", baseUri]]);
+    expect(messages.map(({ ruleId, severity, documentUri }) => [ruleId, severity, documentUri])).to.eql([[idKeyword.uri, "error", baseUri]]);
   });
 
   test("messages about keywords that turn out to be ignored are dropped", async () => {
@@ -110,7 +110,7 @@ describe("resolveSchemaAt", () => {
     const retrievalUri = "https://example.com/retrieved";
     const { messages } = await resolveSchemaAt(at("/schemas/a"), { session: new Hyperjump(testJsonSchema()), document, pointer: "/schemas/a", dialectUri, uri: retrievalUri });
 
-    expect(messages.map(({ ruleId, severity, uri }) => [ruleId, severity, uri])).to.eql([[idKeyword.uri, "error", retrievalUri]]);
+    expect(messages.map(({ ruleId, severity, documentUri }) => [ruleId, severity, documentUri])).to.eql([[idKeyword.uri, "error", retrievalUri]]);
   });
 
   test("a dialect that can't be retrieved is reported, and the node is data", async () => {
@@ -1335,7 +1335,7 @@ describe("jsonSchemaResolve", () => {
       // A schema that can't be used fails its retrieval with its problems
       await expect(browse(session, uri)).rejects.toMatchObject({
         name: "SchemaError",
-        messages: [{ ruleId: "missing-dialect", severity: "error", uri: uri }]
+        messages: [{ ruleId: "missing-dialect", severity: "error", documentUri: uri }]
       });
     });
 
@@ -1351,7 +1351,7 @@ describe("jsonSchemaResolve", () => {
 
       await expect(browse(session, uri)).rejects.toMatchObject({
         messages: [
-          { source: "json", ruleId: "trailing-comma", severity: "error", uri: uri, place: { start: { line: 4, column: 24 } } },
+          { source: "json", ruleId: "trailing-comma", severity: "error", documentUri: uri, place: { start: { line: 4, column: 24 } } },
           { source: "json", ruleId: "trailing-comma", place: { start: { line: 4, column: 27 } } },
           { source: "json-schema", ruleId: idKeyword.uri, place: { start: { line: 3, column: 10 } } },
           { source: "json-schema", ruleId: "invalid-schema", place: { start: { line: 4, column: 19 } } }

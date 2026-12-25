@@ -44,7 +44,7 @@ The schema at 'https://example.com/bad' is invalid: Expected a non-negative inte
 | Property | What it is |
 | --- | --- |
 | `message` | What's wrong, like `"Expected a non-negative integer"` |
-| `uri` | The URI of the document with the problem |
+| `documentUri` | The URI of the document with the problem |
 | `place` | Where the problem is. Only present if the schema was JSON text. To get it, add schemas as text. See [Loading schemas](loading-schemas.md#json-text-or-a-value). Files and HTTP responses are always text. |
 | `ruleId` | What was checked. For a keyword's value, it's the keyword's URI. Otherwise it's an id like `"unknown-keyword"`. |
 | `source` | `"json-schema"`, or `"json"` for a syntax error |

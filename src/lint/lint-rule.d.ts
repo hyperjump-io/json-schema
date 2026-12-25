@@ -63,6 +63,6 @@ export const lintRule: <Option = unknown>(meta: Meta | string, rule: Rule<JsonSc
  * because an instance's `$comment` is data. Its messages are put in
  * document order, like a schema rule's. Report a node with
  * `file.message(reason, { ancestors: [node] })`, so the message has its
- * position and `location`.
+ * position and, in `lint`'s results, its `valueLocation`.
  */
 export const instanceLintRule: <Option = unknown>(meta: Meta | string, rule: Rule<JsonDocumentNode, Option>) => Plugin<JsonDocumentNode, Option>;

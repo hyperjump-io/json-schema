@@ -34,8 +34,8 @@ describe("invalid-content", () => {
       ruleId: "invalid-content",
       severity: "warn",
       message: "'contentEncoding' says this is base64, but it isn't",
-      location: expect.stringMatching(/#\/data$/),
-      url: "https://hyperjump.io/json-schema/linting/rules/invalid-content/"
+      valueLocation: expect.stringMatching(/#\/data$/),
+      helpUrl: "https://hyperjump.io/json-schema/linting/rules/invalid-content/"
     }]);
   });
 

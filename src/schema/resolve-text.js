@@ -33,7 +33,7 @@ export const resolveSchemaText = async (text, session, uri, dialectUri, origin, 
     source: error.source,
     ruleId: error.ruleId,
     severity: "error",
-    uri: uri,
+    documentUri: uri,
     place: error.place,
     message: jsonSyntaxErrorMessage(error)
   }));
@@ -53,7 +53,7 @@ export const warningMessage = (warning, uri) => ({
   source: warning.source,
   ruleId: warning.ruleId,
   severity: "warn",
-  uri: uri,
+  documentUri: uri,
   place: warning.place,
   message: jsonWarningMessage(warning)
 });
@@ -129,7 +129,7 @@ export const toSchemaMessage = (message, uri, severity, origin) => {
     source: message.source ?? "json-schema",
     ruleId: message.ruleId ?? "",
     severity: severity,
-    uri: uri,
+    documentUri: uri,
     message: message.reason
   };
   // A schema or instance that isn't JSON text has no position
@@ -140,10 +140,10 @@ export const toSchemaMessage = (message, uri, severity, origin) => {
   // that reports one gives its property before it
   const location = message.ancestors?.reduceRight((/** @type string | undefined */ found, node) => found ?? locationOf(node), undefined);
   if (location !== undefined) {
-    schemaMessage.location = location;
+    schemaMessage.valueLocation = location;
   }
   if (message.url !== undefined) {
-    schemaMessage.url = message.url;
+    schemaMessage.helpUrl = message.url;
   }
   if (message.cause !== undefined) {
     schemaMessage.cause = message.cause;

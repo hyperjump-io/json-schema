@@ -192,7 +192,7 @@ const syntaxMessage = (error, uri) => ({
   source: "json",
   ruleId: error.ruleId,
   severity: "error",
-  uri: /** @type Iri */ (uri),
+  documentUri: /** @type Iri */ (uri),
   place: error.place,
   message: jsonSyntaxErrorMessage(error)
 });

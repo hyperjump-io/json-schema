@@ -37,7 +37,7 @@ export const toVFileMessage = (error) => {
       });
       message.cause = error.cause;
       message.fatal = error.severity === "error";
-      message.file = error.uri;
+      message.file = error.documentUri;
       return message;
     }
 

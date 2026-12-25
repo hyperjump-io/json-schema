@@ -13,7 +13,7 @@ export class SchemaError extends Error {
     const [first] = messages;
     const others = messages.length - 1;
     const more = others === 0 ? "" : ` (and ${others} more problem${others === 1 ? "" : "s"})`;
-    super(`The schema at '${relativeFileUrl(first.uri)}' is invalid: ${first.message}${more}`);
+    super(`The schema at '${relativeFileUrl(first.documentUri)}' is invalid: ${first.message}${more}`);
     this.name = this.constructor.name;
     this.messages = messages;
   }

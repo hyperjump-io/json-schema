@@ -13,7 +13,7 @@ const jsonSchema = jsonSchemaConfig({ dialects: [v1Dialect] });
 /** @type (schema: Record<string, Json>, instance: Json) => Promise<string[]> */
 const unknown = async (schema, instance) => {
   const messages = await lint(jsonSchema, instance, { schema: { $schema: v1DialectUri, ...schema }, plugins: [unknownValue] });
-  return messages.map(({ location }) => /** @type string */ (location).replace(/^.*#/, ""));
+  return messages.map(({ valueLocation }) => /** @type string */ (valueLocation).replace(/^.*#/, ""));
 };
 
 describe("unknown-value", () => {
@@ -29,7 +29,7 @@ describe("unknown-value", () => {
       ruleId: "unknown-value",
       severity: "warn",
       message: "The schema doesn't describe 'nmae'",
-      url: "https://hyperjump.io/json-schema/linting/rules/unknown-value/"
+      helpUrl: "https://hyperjump.io/json-schema/linting/rules/unknown-value/"
     });
   });
 

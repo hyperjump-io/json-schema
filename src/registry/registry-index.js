@@ -508,7 +508,7 @@ const duplicate = ({ entry, uri: identifiedBy }, uri) => {
     source: "json-schema",
     ruleId: "duplicate-id",
     severity: "error",
-    uri: identifiedBy,
+    documentUri: identifiedBy,
     message: `More than one schema in the registry is found by '${relativeFileUrl(uri)}'`
   };
   const place = identifiedBy === uri && !entry.stringified ? idPosition(entry) : undefined;

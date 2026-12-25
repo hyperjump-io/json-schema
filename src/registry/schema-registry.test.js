@@ -195,7 +195,7 @@ describe("SchemaRegistry", () => {
 
       await expect(compile(registry, "https://example.com/a")).rejects.toMatchObject({
         name: "SchemaError",
-        messages: [{ ruleId, uri: "https://example.com/a", place: { start: { line: 1 } }, origin: "/work/a.schema.json" }]
+        messages: [{ ruleId, documentUri: "https://example.com/a", place: { start: { line: 1 } }, origin: "/work/a.schema.json" }]
       });
     });
 
@@ -214,7 +214,7 @@ describe("SchemaRegistry", () => {
       const registry = new SchemaRegistry().with(v1({ $id: "file:///a.schema.json" }), { retrievalUri: "https://example.com/a" });
 
       await expect(compile(registry, "https://example.com/a")).rejects.toMatchObject({
-        messages: [{ ruleId: "file-uri-not-allowed", uri: "https://example.com/a" }]
+        messages: [{ ruleId: "file-uri-not-allowed", documentUri: "https://example.com/a" }]
       });
     });
 
@@ -374,8 +374,8 @@ describe("SchemaRegistry", () => {
       await expect(compile(registry, "https://example.com/a")).rejects.toMatchObject({
         name: "SchemaError",
         messages: [
-          { ruleId: "duplicate-id", uri: "https://example.com/a", origin: "/work/a.schema.json", place: { start: { line: 1, column: 51 } } },
-          { ruleId: "duplicate-id", uri: "https://example.com/a", origin: "/work/b.schema.json", place: { start: { line: 1, column: 51 } } }
+          { ruleId: "duplicate-id", documentUri: "https://example.com/a", origin: "/work/a.schema.json", place: { start: { line: 1, column: 51 } } },
+          { ruleId: "duplicate-id", documentUri: "https://example.com/a", origin: "/work/b.schema.json", place: { start: { line: 1, column: 51 } } }
         ]
       });
     });
@@ -537,7 +537,7 @@ describe("SchemaRegistry", () => {
       const registry = registryOf(v1({ $id: "https://example.com/a", type: 42 }));
 
       await expect(compile(registry, "https://example.com/a")).rejects.toMatchObject({
-        messages: [{ ruleId: "https://json-schema.org/keyword/type", severity: "error", uri: "https://example.com/a" }]
+        messages: [{ ruleId: "https://json-schema.org/keyword/type", severity: "error", documentUri: "https://example.com/a" }]
       });
     });
 
@@ -564,7 +564,7 @@ describe("SchemaRegistry", () => {
       const registry = new SchemaRegistry([{ schema: v1({ $id: "https://example.com/a", type: 42 }), origin: "schemas/a.schema.json" }]);
 
       await expect(compile(registry, "https://example.com/a")).rejects.toMatchObject({
-        messages: [{ uri: "https://example.com/a", origin: "schemas/a.schema.json" }]
+        messages: [{ documentUri: "https://example.com/a", origin: "schemas/a.schema.json" }]
       });
     });
 
@@ -581,7 +581,7 @@ describe("SchemaRegistry", () => {
 
       await expect(compile(registry, "https://example.com/a")).rejects.toMatchObject({
         messages: [
-          { source: "json", message: "Object is missing its closing brace", uri: "https://example.com/a" },
+          { source: "json", message: "Object is missing its closing brace", documentUri: "https://example.com/a" },
           { source: "json-schema", ruleId: "missing-dialect" }
         ]
       });

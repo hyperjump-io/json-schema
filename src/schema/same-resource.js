@@ -33,7 +33,7 @@ export const differentResources = (resource, document, other) => {
     source: "json-schema",
     ruleId: "duplicate-id",
     severity: "error",
-    uri: document.uri,
+    documentUri: document.uri,
     message: `'${relativeFileUrl(other.uri)}' has a different schema resource identified as '${relativeFileUrl(resource.uri)}'`
   };
   const place = resource.children[0]?.position;

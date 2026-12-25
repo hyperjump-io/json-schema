@@ -28,7 +28,7 @@ export type SchemaMessage = {
   severity: "error" | "warn";
 
   /** The URI of the document it's in */
-  uri: Iri;
+  documentUri: Iri;
 
   /**
    * Where the document came from, for a schema from a registry with an
@@ -47,13 +47,13 @@ export type SchemaMessage = {
    * location of the innermost of the message's `ancestors` that has one. A
    * property's is its value's, and a property name has none.
    */
-  location?: string;
+  valueLocation?: string;
 
   /** A description of the problem for people */
   message: string;
 
   /** A page about the problem, like a lint rule's documentation */
-  url?: string;
+  helpUrl?: string;
 
   /** What caused it, such as why a dialect couldn't be found */
   cause?: unknown;

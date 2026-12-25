@@ -20,7 +20,7 @@ const jsonSchema = jsonSchemaConfig({ dialects: [v1Dialect, draft07Dialect, draf
 /** @type (schema: Record<string, Json>, instance: Json) => Promise<[string, string][]> */
 const deprecations = async (schema, instance) => {
   const messages = await lint(jsonSchema, instance, { schema: { $schema: v1DialectUri, ...schema }, plugins: [deprecatedValue] });
-  return messages.map(({ message, location }) => [message, /** @type string */ (location).replace(/^.*#/, "")]);
+  return messages.map(({ message, valueLocation }) => [message, /** @type string */ (valueLocation).replace(/^.*#/, "")]);
 };
 
 describe("deprecated-value", () => {
@@ -35,8 +35,8 @@ describe("deprecated-value", () => {
       ruleId: "deprecated-value",
       severity: "warn",
       message: "'nickname' is deprecated",
-      location: expect.stringMatching(/#\/nickname$/),
-      url: "https://hyperjump.io/json-schema/linting/rules/deprecated-value/"
+      valueLocation: expect.stringMatching(/#\/nickname$/),
+      helpUrl: "https://hyperjump.io/json-schema/linting/rules/deprecated-value/"
     }]);
   });
 

@@ -36,12 +36,14 @@ export default lintRule({
   the name to turn the rule off in a
   [configuration comment](../linting/configuration-comments.md).
 - `url` is a page about the rule. It's added to every message the rule
-  reports.
+  reports, and it's the `helpUrl` of
+  [`lint`'s results](../linting/from-code.md#results).
 - The function gets the schema AST, which is a `JsonSchemaDocumentNode`,
   and the file. It reports with `file.message`, passing the node the
   message is about as `ancestors`, which gives the message the node's
-  position and its `location`. A schema given as a value has no positions, so `location` is
-  how its messages say where they are. A property name has no location, so
+  position and, in `lint`'s results, its `valueLocation`. A schema given as
+  a value has no positions, so `valueLocation` is how its messages say where
+  they are. A property name has no location, so
   to report one, give its property before it, as in
   `{ ancestors: [propertyNode, propertyNode.children[0]] }`. The message's
   position is the name's, and its location is the property's.

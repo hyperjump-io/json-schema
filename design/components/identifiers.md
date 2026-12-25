@@ -11,7 +11,7 @@ from decides its type:
   given to the API and config, `$id`, `$ref`, and `$schema`, and a
   restored kernel's URI.
 - A value the library hands out is branded: a resource's `uri`, a node's
-  `location` and `href`, and a `SchemaMessage`'s `uri`.
+  `location` and `href`, and a `SchemaMessage`'s `documentUri`.
 
 ## Normalized where they're keys
 

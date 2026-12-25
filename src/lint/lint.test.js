@@ -53,18 +53,18 @@ describe("lint", () => {
       source: "json-schema-lint",
       ruleId: "then-else-without-if",
       severity: "warn",
-      uri: "https://example.com/a",
+      documentUri: "https://example.com/a",
       place: { start: { line: 4, column: 3, offset: 81 }, end: { line: 4, column: 31, offset: 109 } },
-      location: "https://example.com/a#/then",
+      valueLocation: "https://example.com/a#/then",
       message: "'then' has no effect without 'if'",
-      url: "https://hyperjump.io/json-schema/linting/rules/then-else-without-if/"
+      helpUrl: "https://hyperjump.io/json-schema/linting/rules/then-else-without-if/"
     }]);
   });
 
   test("a schema given as a value says where by location", async () => {
     const results = await lint(jsonSchemaWith(a), { $schema: v1DialectUri, properties: { a: { then: true } } }, { plugins: [thenElseWithoutIf] });
 
-    expect(results.map(({ location }) => location)).to.eql([`${results[0].uri}#/properties/a/then`]);
+    expect(results.map(({ valueLocation }) => valueLocation)).to.eql([`${results[0].documentUri}#/properties/a/then`]);
     // It isn't JSON text, so there's no position, and no `place` at all
     expect(Object.hasOwn(results[0], "place")).to.equal(false);
   });
@@ -72,7 +72,7 @@ describe("lint", () => {
   test("a schema problem says where by location", async () => {
     const results = await lint(jsonSchemaWith(a), { $schema: v1DialectUri, properties: { a: { type: "nope" } } });
 
-    expect(results.map(({ location }) => location)).to.eql([`${results[0].uri}#/properties/a/type`]);
+    expect(results.map(({ valueLocation }) => valueLocation)).to.eql([`${results[0].documentUri}#/properties/a/type`]);
     expect(Object.hasOwn(results[0], "place")).to.equal(false);
   });
 
@@ -133,7 +133,7 @@ describe("lint", () => {
       "then": { "type": "string" }
     }`), "https://example.com/main", { plugins: [thenElseWithoutIf, referenceWithoutTarget] });
 
-    expect(results.map((result) => [result.uri, result.ruleId])).to.eql([
+    expect(results.map((result) => [result.documentUri, result.ruleId])).to.eql([
       ["https://example.com/main", "reference-without-target"]
     ]);
   });
@@ -160,7 +160,7 @@ describe("lint", () => {
       source: "json-schema",
       ruleId: "https://json-schema.org/keyword/minLength",
       severity: "error",
-      uri: "https://example.com/bad"
+      documentUri: "https://example.com/bad"
     }]);
   });
 
@@ -175,15 +175,15 @@ describe("lint", () => {
       const results = await lint(jsonSchema, "https://example.com/comma", { plugins: [thenElseWithoutIf] });
 
       expect(results).toMatchObject([
-        { source: "json", ruleId: "trailing-comma", severity: "error", uri: "https://example.com/comma", origin: "comma.schema.json" },
-        { source: "json-schema-lint", ruleId: "then-else-without-if", severity: "warn", uri: "https://example.com/comma", origin: "comma.schema.json", place: { start: { line: 1 } } }
+        { source: "json", ruleId: "trailing-comma", severity: "error", documentUri: "https://example.com/comma", origin: "comma.schema.json" },
+        { source: "json-schema-lint", ruleId: "then-else-without-if", severity: "warn", documentUri: "https://example.com/comma", origin: "comma.schema.json", place: { start: { line: 1 } } }
       ]);
     });
 
     test("references in it are found", async () => {
       const results = await lint(jsonSchemaWith(`{ "$schema": "${v1DialectUri}", "$id": "https://example.com/comma", "$ref": "#/$defs/a", "$defs": { "a": { "$ref": "#/$defs/b" } }, }`), "https://example.com/comma", { plugins: [referenceWithoutTarget] });
 
-      expect(results.map(({ ruleId, location }) => [ruleId, location])).to.eql([
+      expect(results.map(({ ruleId, valueLocation }) => [ruleId, valueLocation])).to.eql([
         ["trailing-comma", undefined],
         ["reference-without-target", "https://example.com/comma#/$defs/a/$ref"]
       ]);
@@ -219,7 +219,7 @@ describe("lint", () => {
     };
     const results = await lint(jsonSchemaWith(a), "https://example.com/a", { plugins: [reportName] });
 
-    expect(results.map(({ place, location }) => [place && "start" in place ? place.end.column - place.start.column : undefined, location])).to.eql([
+    expect(results.map(({ place, valueLocation }) => [place && "start" in place ? place.end.column - place.start.column : undefined, valueLocation])).to.eql([
       [`"$schema"`.length, "https://example.com/a#/$schema"]
     ]);
   });
@@ -239,7 +239,7 @@ describe("lint", () => {
         source: "json-schema-lint",
         ruleId: "unknown-value",
         severity: "warn",
-        location: `${results[0].uri}#/nmae`,
+        valueLocation: `${results[0].documentUri}#/nmae`,
         message: "The schema doesn't describe 'nmae'"
       }]);
       expect(Object.hasOwn(results[0], "place")).to.equal(false);
@@ -248,7 +248,7 @@ describe("lint", () => {
     test("a value whose $schema isn't a dialect", async () => {
       const results = await lint(jsonSchemaWith(person), { $schema: "https://example.com/person", nmae: "a" }, { plugins: [unknownValue] });
 
-      expect(results.map(({ ruleId, location }) => [ruleId, location?.replace(/^.*#/, "")])).to.eql([["unknown-value", "/nmae"]]);
+      expect(results.map(({ ruleId, valueLocation }) => [ruleId, valueLocation?.replace(/^.*#/, "")])).to.eql([["unknown-value", "/nmae"]]);
     });
 
     test("a schema value with the schema option is linted as both", async () => {
@@ -263,7 +263,7 @@ describe("lint", () => {
     test("a schema given by URI with the schema option is linted as both, with positions", async () => {
       const results = await lint(jsonSchemaWith(person, a), "https://example.com/a", { schema: "https://example.com/person", plugins: [thenElseWithoutIf, unknownValue] });
 
-      expect(results.map(({ ruleId, place, location }) => [ruleId, place && "start" in place ? place.start.line : undefined, location])).to.eql([
+      expect(results.map(({ ruleId, place, valueLocation }) => [ruleId, place && "start" in place ? place.start.line : undefined, valueLocation])).to.eql([
         ["then-else-without-if", 4, "https://example.com/a#/then"],
         ["unknown-value", 3, "https://example.com/a#/$id"],
         ["unknown-value", 4, "https://example.com/a#/then"]
@@ -292,7 +292,7 @@ describe("lint", () => {
       const results = await lint(jsonSchemaWith(meta, schema), "https://example.com/b", { schema: "https://example.com/meta", plugins: [unknownValue] });
 
       // An embedded resource's values are located in the document
-      expect(results.map(({ message, location }) => [message, location])).to.eql([
+      expect(results.map(({ message, valueLocation }) => [message, valueLocation])).to.eql([
         ["The schema doesn't describe 'title'", "https://example.com/b#/$defs/c/title"]
       ]);
     });
@@ -316,7 +316,7 @@ describe("lint", () => {
         source: "json-schema",
         ruleId: "https://json-schema.org/keyword/type",
         severity: "error",
-        location: `${results[0].uri}#/name`
+        valueLocation: `${results[0].documentUri}#/name`
       }]);
     });
 
@@ -366,9 +366,9 @@ describe("lint", () => {
 
       expect(results).toMatchObject([{
         ruleId: "unknown-value",
-        uri: pathToFileURL(path).href,
+        documentUri: pathToFileURL(path).href,
         place: { start: { line: 3, column: 3 } },
-        location: `${pathToFileURL(path).href}#/nmae`
+        valueLocation: `${pathToFileURL(path).href}#/nmae`
       }]);
     });
 
@@ -442,7 +442,7 @@ describe("lint", () => {
 
       const results = await lint(jsonSchema, pathToFileURL(path).href);
 
-      expect(results).toMatchObject([{ source: "json", severity: "error", uri: pathToFileURL(path).href }]);
+      expect(results).toMatchObject([{ source: "json", severity: "error", documentUri: pathToFileURL(path).href }]);
     });
 
     test("a document that isn't a schema", async () => {

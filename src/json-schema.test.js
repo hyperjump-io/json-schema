@@ -642,7 +642,7 @@ describe("jsonSchemaMediaTypes", () => {
         name: "SchemaError",
         messages: [{
           ruleId: "duplicate-id",
-          uri: "https://example.com/common",
+          documentUri: "https://example.com/common",
           message: "'https://example.com/other' has a different schema resource identified as 'https://example.com/common'"
         }]
       });
@@ -673,7 +673,7 @@ describe("jsonSchemaMediaTypes", () => {
         name: "SchemaError",
         messages: [{
           ruleId: "duplicate-id",
-          uri: "https://example.com/common",
+          documentUri: "https://example.com/common",
           message: "'https://example.com/other' has a different schema resource identified as 'https://example.com/common'"
         }]
       });
@@ -688,7 +688,7 @@ describe("jsonSchemaMediaTypes", () => {
         name: "SchemaError",
         messages: [{
           ruleId: "duplicate-id",
-          uri: "https://example.com/common",
+          documentUri: "https://example.com/common",
           message: "'https://example.com/other' has a different schema resource identified as 'https://example.com/common'"
         }]
       });

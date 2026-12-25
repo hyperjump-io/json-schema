@@ -230,7 +230,7 @@ const results = await lint(config, "https://example.com/user", { registry: users
 
 for (const result of results) {
   console.log(result.message);
-  console.log(result.url);
+  console.log(result.helpUrl);
 }
 ```
 

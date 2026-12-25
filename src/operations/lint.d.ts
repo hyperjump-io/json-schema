@@ -38,7 +38,7 @@ import type { DocumentSource } from "./document-source.d.ts";
  * if the rule is configured as an error, or for a problem that keeps the
  * document from being linted, and `"warn"` otherwise. A document given as
  * a value has no positions, so its messages don't have a `place`, but they
- * have a `location`.
+ * have a `valueLocation`.
  *
  * @throws Error if the document is JSON that doesn't say what it's an
  * instance of. Its `cause.code` is `ERR_NOT_A_SCHEMA`.

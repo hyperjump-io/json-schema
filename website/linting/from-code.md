@@ -10,7 +10,7 @@ import { lint } from "@hyperjump/json-schema";
 const results = await lint(config, "https://example.com/person");
 
 for (const result of results) {
-  console.log(`${result.severity}: ${result.message} (${result.url})`);
+  console.log(`${result.severity}: ${result.message} (${result.helpUrl})`);
 }
 ```
 
@@ -24,8 +24,8 @@ allows.
 
 You can also give it the schema as a value, as you can to
 [`validate`](../guides/validating.md). Because a value has no positions,
-its results have a `location` but no `place`. If the value doesn't have an
-`$id`, its results' `uri` is a new `urn:uuid:` URI.
+its results have a `valueLocation` but no `place`. If the value doesn't have an
+`$id`, its results' `documentUri` is a new `urn:uuid:` URI.
 
 ```typescript
 const results = await lint(config, {
@@ -46,7 +46,7 @@ const results = await lint(config, { name: "Jason", nmae: "Jason" }, {
 });
 
 results[0].message; // "The schema doesn't describe 'nmae'"
-results[0].location; // "urn:uuid:…#/nmae"
+results[0].valueLocation; // "urn:uuid:…#/nmae"
 ```
 
 Without the option, `$schema` says what a document is: if it's a dialect,
@@ -69,7 +69,7 @@ const results = await lint(config, "https://example.com/person", {
 An instance is validated before it's linted. An invalid instance isn't
 annotated, so rules that read annotations have nothing to report on it.
 You get its validation errors as results with a `severity` of `"error"`
-and the `location` of the value that failed, along with its syntax errors
+and the `valueLocation` of the value that failed, along with its syntax errors
 if it's a file. If its schema has problems, you get those.
 
 ## What's linted
@@ -89,10 +89,10 @@ Each result is a `SchemaMessage`, which is a plain object:
 | `message` | What the rule found |
 | `ruleId` | The rule's name, like `"then-else-without-if"` |
 | `severity` | `"error"` or `"warn"` |
-| `url` | The rule's page. Only for built-in rules. |
-| `uri` | The URI of the document |
+| `helpUrl` | The rule's page. Only if the rule has one, as every built-in rule does. |
+| `documentUri` | The URI of the document |
 | `place` | The position in the document. Only present if it was JSON text. |
-| `location` | The URI of the value it's about: a schema's canonical URI, or the instance document's URI and a JSON Pointer |
+| `valueLocation` | The URI of the value it's about: a schema's canonical URI, or the instance document's URI and a JSON Pointer |
 | `source` | `"json-schema-lint"` for lint rules, `"json-schema"` for schema problems and validation errors, `"json"` for syntax errors and the parser's warnings |
 
 To report them with their positions, see
