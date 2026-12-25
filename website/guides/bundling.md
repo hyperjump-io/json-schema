@@ -100,7 +100,7 @@ await bundle(config, uri, {
 | --- | --- |
 | `id` | The main schema's identifier for a bundle of files. Each file is identified relative to it. It has to be an absolute URL that isn't a `file:` URL. |
 | `externalSchemas` | Schemas that will be available where the bundle is used. Neither they nor anything only they reference is embedded. |
-| `alwaysIncludeDialect` | Give every embedded schema a `$schema`, not only the ones in a different dialect. Draft-04 to draft-07 only allow `$schema` at the document's root, so there, no embedded schema has one. |
+| `alwaysIncludeDialect` | Give every embedded schema a `$schema`. By default, a schema that has one keeps it, and one that doesn't only gets it if its dialect is different from the main schema's. Draft-04 to draft-07 only allow `$schema` at the document's root, so there, no embedded schema has one. |
 | `definitionNamingStrategy` | How embedded schemas are named. `"uri"` uses their identifier and is the default. `"uuid"` uses a random UUID. |
 
 Like `validator`, `bundle` also takes `registry` and `allowRetrieval`, and
