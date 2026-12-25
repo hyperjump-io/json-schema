@@ -218,14 +218,19 @@ import { annotate } from "@hyperjump/json-schema/annotations/experimental";
 import * as AnnotatedInstance from "@hyperjump/json-schema/annotated-instance/experimental";
 
 const instance = await annotate("https://example.com/person", { name: "Jason" });
-AnnotatedInstance.annotation(instance, "title", dialectId); // ["Person"]
+AnnotatedInstance.annotation(instance, "title", "https://json-schema.org/draft/2020-12/schema"); // ["Person"]
 
 // v2
 import { annotate, annotation } from "@hyperjump/json-schema";
 
 const { output, node } = await annotate(config, "https://example.com/person", { name: "Jason" }, { registry });
-annotation(config, node, "title", "https://json-schema.org/draft/2020-12/schema"); // ["Person"]
+annotation(config, node, "title"); // ["Person"]
 ```
+
+The dialect URI is optional in v2. You only need it for a name that means
+different keywords in the config's dialects, like `format` when the config
+has more than one dialect. See
+[Ambiguous names](guides/annotations.md#ambiguous-names).
 
 v1's `annotate` without an instance returned a function that annotates
 values. In v2, that's `annotator`.

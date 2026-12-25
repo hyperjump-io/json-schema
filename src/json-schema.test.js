@@ -824,7 +824,7 @@ describe("jsonSchemaMediaTypes", () => {
       jsonSchema = jsonSchemaConfig({ dialects: [v1Dialect], registry: annotated });
     });
 
-    test("annotation by name in the v1 dialect", async () => {
+    test("annotation by name", async () => {
       const { node } = await annotate(jsonSchema, "https://example.com/annotated", { foo: 1, bar: 2 });
 
       expect(annotation(jsonSchema, node, "title")).to.eql(["root"]);
@@ -849,7 +849,7 @@ describe("jsonSchemaMediaTypes", () => {
       const schema = { $schema: draft202012Dialect.uri, constructor: 1 };
       const { node } = await annotate(config, schema, {});
 
-      expect(annotation(config, node, "constructor", draft202012Dialect.uri)).to.eql([1]);
+      expect(annotation(config, node, "constructor")).to.eql([1]);
     });
 
     test("annotation by unknown keyword URI", async () => {
@@ -880,6 +880,22 @@ describe("jsonSchemaMediaTypes", () => {
 
       expect(annotation(other, node, "label", "https://example.com/dialect")).to.eql(["root"]);
       expect(annotation(other, node, "title", "https://example.com/dialect")).to.eql([]);
+      expect(annotation(other, node, "label")).to.eql(["root"]);
+    });
+
+    test("annotation by name without v1 in the config", async () => {
+      const config = jsonSchemaConfig({ dialects: [draft07Dialect] });
+      const { node } = await annotate(config, { $schema: "http://json-schema.org/draft-07/schema#", title: "root", format: "email" }, "a@example.com");
+
+      expect(annotation(config, node, "title")).to.eql(["root"]);
+      expect(annotation(config, node, "format")).to.eql(["email"]);
+    });
+
+    test("annotation by a name that's the same keyword in every dialect", async () => {
+      const config = jsonSchemaConfig({ dialects: [v1Dialect, draft202012Dialect, draft07Dialect], registry: annotated });
+      const { node } = await annotate(config, "https://example.com/annotated", {});
+
+      expect(annotation(config, node, "title")).to.eql(["root"]);
     });
 
     test("every dialect has its own format keyword", () => {
@@ -887,6 +903,25 @@ describe("jsonSchemaMediaTypes", () => {
       const uris = new Set(dialects.map(({ keywords }) => keywords.format.uri));
 
       expect(uris.size).to.equal(dialects.length);
+    });
+
+    test("format is ambiguous in v1 and 2020-12", async () => {
+      const config = jsonSchemaConfig({ dialects: [v1Dialect, draft202012Dialect] });
+      const { node } = await annotate(config, { $schema: v1DialectUri, format: "hostname" }, "example.com");
+
+      expect(() => annotation(config, node, "format")).to.throw("The 'format' keyword is ambiguous");
+      expect(annotation(config, node, "format", v1DialectUri)).to.eql(["hostname"]);
+      expect(annotation(config, node, "format", draft202012Dialect.uri)).to.eql([]);
+    });
+
+    test("annotation by an ambiguous name", async () => {
+      const config = jsonSchemaConfig({ dialects: [v1Dialect, draft07Dialect] });
+      const { node } = await annotate(config, { $schema: "http://json-schema.org/draft-07/schema#", format: "email" }, "a@example.com");
+
+      expect(() => annotation(config, node, "format")).to.throw("The 'format' keyword is ambiguous");
+      expect(annotation(config, node, "format", draft07Dialect.uri)).to.eql(["email"]);
+      expect(annotation(config, node, "format", v1DialectUri)).to.eql([]);
+      expect(annotation(config, node, "https://json-schema.org/keyword/draft-07/format")).to.eql(["email"]);
     });
 
     test("annotation by name in a dialect the media types weren't made with", async () => {

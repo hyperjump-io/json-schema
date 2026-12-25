@@ -7,6 +7,17 @@
   the dialect, and an operation's session is its own, so a new one never
   has it. The result doesn't carry a bound `annotation` (see
   [Results are plain data](../../principles/plain-data.md)).
+- Without `dialectUri`, a name is looked up in every dialect in the
+  config, and one that's a different keyword in two of them throws. Of the
+  built-in annotation keywords, that's only `format`. A name none of them
+  has is an unknown keyword. Rejected:
+  - v1 as the default dialect. A config without v1 always needed the
+    parameter, even for `title`.
+  - Returning the values of every keyword with the name, or giving every
+    dialect the same `format` keyword. A value's meaning can depend on the
+    keyword: `hostname`, for example, isn't the same format in every dialect, so a
+    caller given `hostname` wouldn't know what it means (see
+    [Formats](../formats.md)).
 - There's no `annotatedWith`: unist utilities find annotated nodes.
   Annotations don't record their schema location; the new output format
   spec's flat list would.
@@ -25,6 +36,14 @@
   Plugins see every one (the `annotation` hook), which is how one that
   needs them keeps them (see
   [The API grows for general needs](../../principles/api-grows-for-general-needs.md)).
+
+## Known limitations
+
+- What `annotation` does with a name depends on which dialects are in the
+  config. Adding a dialect can make a call that worked throw, whatever
+  dialect annotated the node, or make a name that was an unknown keyword
+  mean the dialect's keyword. Passing `dialectUri` or a keyword URI avoids
+  both.
 
 ## What's evaluated
 

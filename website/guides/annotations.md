@@ -47,8 +47,7 @@ Like `validator`, it takes an [`output`](output.md) option.
 
 Annotations are stored by keyword URI, because the same keyword can have
 different names in different dialects. `annotation` looks them up by name
-in the dialects of the config's JSON Schema media types. By default it uses
-v1's names, so it needs v1 in the config:
+in the dialects you gave `jsonSchemaConfig`:
 
 ```typescript
 import { annotation } from "@hyperjump/json-schema";
@@ -61,26 +60,45 @@ a keyword, one from each schema that applied to it. Two schemas in an
 `allOf` might each have a `title`, for example. A node without the
 annotation gets an empty list.
 
+### Ambiguous names
+
 Most annotation keywords, like `title` and `description`, are the same
-keyword in every dialect, so one dialect's names find them in a schema of
-any dialect. A few names mean a different keyword in another dialect,
-though. `format` in draft-04 through draft-07 isn't v1's `format`, so for a
-draft-07 schema, pass the dialect's URI too:
+keyword in every dialect, so the name is all you need. `format` is the
+exception. Dialects define formats differently, like `hostname`, which
+allows different values in v1 than it does in 2020-12, so every dialect has
+its own `format` keyword. If the config has more than one dialect,
+`annotation` can't tell which `format` you mean and throws an error. Pass
+the URI of the dialect you mean:
 
 ```typescript
-const draft07 = "http://json-schema.org/draft-07/schema#";
-annotation(config, node, "format", draft07); // ["email"]
-annotation(config, node, "format"); // [], because it's v1's format
+import { draft202012DialectUri } from "@hyperjump/json-schema/draft-2020-12";
+
+// The config has v1 and 2020-12
+annotation(config, node, "format"); // Error: The 'format' keyword is ambiguous
+annotation(config, node, "format", draft202012DialectUri); // ["hostname"]
 ```
 
-Pass a dialect's URI too if the config doesn't have v1, even for `title`.
+This means that the same call can behave differently depending on which
+dialects are in the config. `annotation(config, node, "format")` works
+when v1 is the only dialect, and starts to throw when you add 2020-12,
+even for a value that was annotated by a v1 schema. If you're writing code
+that takes a config from somewhere else, or you expect to add dialects
+later, pass the dialect's URI for a name like `format` from the start.
 
-The dialect has to be one you gave `jsonSchemaConfig`, so it can't be
-one a [custom meta-schema](dialects.md#custom-meta-schemas) defines. For a
-schema in that dialect, pass the dialect its meta-schema is built on, like
-2020-12, whose names it shares. For a keyword from your own vocabulary,
-which no dialect you gave has, use the keyword's URI, which doesn't need a
-dialect:
+A name that no dialect in the config has is an unknown keyword, and that
+depends on the config too. If you add a dialect that has a keyword with
+that name, the name means that keyword instead, and you need the unknown
+keyword's URI, like `https://json-schema.org/keyword/unknown#units`, to
+read the annotation.
+
+### Keywords from custom meta-schemas
+
+`annotation` doesn't look up names in a dialect that a
+[custom meta-schema](dialects.md#custom-meta-schemas) defines, and you
+can't pass that dialect's URI. The keywords it shares with a dialect in the
+config, like 2020-12, are found by name in that one. For a keyword from
+your own vocabulary, which no dialect you gave has, use the keyword's URI,
+which is never ambiguous:
 
 ```typescript
 annotation(config, node, "https://example.com/keyword/units"); // ["kg"]
