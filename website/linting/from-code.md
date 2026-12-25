@@ -106,6 +106,10 @@ A schema with problems can't be linted, so `lint` returns its problems
 instead, as results with a `severity` of `"error"`. It doesn't throw for
 them, which means you need to check for errors before you use the schema.
 
+The exception is a syntax error the parser can recover from, like a trailing
+comma. If those are the only errors, the schema is still linted, and you get the
+syntax errors first, followed by what the rules find.
+
 ```typescript
 const hasErrors = results.some((result) => result.severity === "error");
 ```

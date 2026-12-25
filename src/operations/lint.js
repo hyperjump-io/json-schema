@@ -2,7 +2,7 @@ import { unified } from "unified";
 import { VFile } from "vfile";
 import { appendToLocation, fromJs, jsonSyntaxErrorMessage, relativeFileUrl } from "@hyperjump/browser";
 import { SchemaError } from "../schema/schema-error.js";
-import { toSchemaMessage, warningMessage } from "../schema/resolve-text.js";
+import { recoveredDocument, toSchemaMessage, warningMessage } from "../schema/resolve-text.js";
 import { browse, getDialect, hasDialect } from "../session.js";
 import { callSession, plainSession } from "./call-session.js";
 import { rulesOf } from "./linter.js";
@@ -33,20 +33,28 @@ export const lint = async (config, document, options = {}) => {
   const { session, uri } = callSession(config, document, options);
 
   let browsed;
+  /** @type SchemaMessage[] */
+  let syntaxErrors = [];
   try {
     browsed = (await browse(session, uri, { reference: "manual" })).document;
   } catch (error) {
-    // A document with problems has no tree to lint
+    // A schema with problems isn't linted, unless they're only syntax errors
+    // the parser recovered from
     if (error instanceof SchemaError) {
-      return error.messages;
+      browsed = recoveredDocument(error);
+      if (browsed === undefined) {
+        return error.messages;
+      }
+      syntaxErrors = error.messages;
     } else if (isSyntaxError(error, uri)) {
       return [syntaxMessage(/** @type any */ (error).cause, uri)];
+    } else {
+      throw error;
     }
-    throw error;
   }
 
   if (isSchemaDocument(browsed)) {
-    const messages = await lintSchema(browsed, session, options.plugins);
+    const messages = [...syntaxErrors, ...await lintSchema(browsed, session, options.plugins)];
     if (options.schema === undefined) {
       return messages;
     }

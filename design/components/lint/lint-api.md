@@ -8,6 +8,13 @@ How `lint` (`src/operations/lint.js`) is used is in its `.d.ts`.
   Rejected: rules that check one schema from an entry point, as
   `compile` lowers. A file of shared definitions would get almost nothing
   linted.
+- A schema whose only errors are syntax errors the parser recovered from
+  is linted, after the syntax errors, as a pipeline with
+  `accept: "recovered"` does (see
+  [Be tolerant of bad input](../../principles/tolerant-input.md)). It
+  still can't be compiled. The `SchemaError` has the recovered document,
+  in a property that isn't enumerable or in its `.d.ts`. A schema with
+  other problems isn't linted.
 - `compile` doesn't lint. A compiled schema is an entry point and what it
   reaches, which isn't lint's unit, so it would report on schemas it
   doesn't use.

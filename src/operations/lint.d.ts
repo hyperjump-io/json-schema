@@ -14,7 +14,8 @@ import type { DocumentSource } from "./document-source.d.ts";
  * at them, through the session. It can be any JSON, not only the config's
  * schema type, because finding what's wrong with it is what linting is for.
  * A schema with problems can't be linted, so its problems are returned
- * instead of thrown.
+ * instead of thrown. If they're only syntax errors the parser recovered
+ * from, like a trailing comma, it's linted too, and they come first.
  *
  * An instance is validated against its schema and annotated with what's
  * evaluated, and then its rules run, as in a pipeline with

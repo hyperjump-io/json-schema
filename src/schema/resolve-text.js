@@ -78,14 +78,22 @@ export const resolveSchemaValue = async (value, session, uri, dialectUri, origin
  * @type (tree: JsonDocumentNode | undefined, messages: SchemaMessage[], session: Hyperjump<JsonSchemaConfig>, uri: AbsoluteIri, dialectUri: string | undefined, origin?: string, redirectedFrom?: string[], warnings?: JsonWarning[]) => Promise<JsonSchemaDocumentNode>
  */
 const resolveTree = async (tree, messages, session, uri, dialectUri, origin, redirectedFrom, warnings = []) => {
+  /** @type JsonSchemaDocumentNode | undefined */
+  let recovered;
   if (tree !== undefined) {
     const resolved = await resolveSchema(tree, { session, uri, dialectUri, redirectedFrom });
+    if (origin !== undefined) {
+      resolved.document.origin = origin;
+    }
+
+    // Syntax errors are the only problem, so it can't be used, but it can
+    // still be linted
+    if (messages.length > 0 && resolved.messages.length === 0) {
+      recovered = resolved.document;
+    }
     messages.push(...resolved.messages);
 
     if (messages.length === 0) {
-      if (origin !== undefined) {
-        resolved.document.origin = origin;
-      }
       if (warnings.length > 0) {
         resolved.document.warnings = warnings;
       }
@@ -94,8 +102,21 @@ const resolveTree = async (tree, messages, session, uri, dialectUri, origin, red
   }
 
   const all = [...messages, ...warnings.map((warning) => warningMessage(warning, uri))];
-  throw new SchemaError(origin === undefined ? all : all.map((message) => ({ ...message, origin })));
+  const error = new SchemaError(origin === undefined ? all : all.map((message) => ({ ...message, origin })));
+  if (recovered !== undefined) {
+    // It isn't enumerable, so printing the error doesn't print the tree
+    Object.defineProperty(error, "recovered", { value: recovered });
+  }
+  throw error;
 };
+
+/**
+ * The document a `SchemaError` is about, if its only errors are syntax errors
+ * the parser recovered from. It isn't part of the API.
+ *
+ * @type (error: SchemaError) => JsonSchemaDocumentNode | undefined
+ */
+export const recoveredDocument = (error) => /** @type {{ recovered?: JsonSchemaDocumentNode }} */ (error).recovered;
 
 /**
  * A message on a file as plain data

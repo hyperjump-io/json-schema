@@ -1,6 +1,6 @@
-import { jsonMediaType, mediaTypeForContentType } from "@hyperjump/browser";
+import { fromJson, jsonMediaType, jsonValue, mediaTypeForContentType } from "@hyperjump/browser";
 import { normalizeIri, toAbsoluteIri, urlToIri } from "@hyperjump/uri";
-import { resolveId } from "../identifiers.js";
+import { noUrl, resolveId } from "../identifiers.js";
 import { resolveSchemaText } from "./resolve-text.js";
 import { contentTypeParameters, redirectedFrom } from "./media-type-plugin.js";
 import { getDialect, hasDialect } from "../session.js";
@@ -106,8 +106,22 @@ const keyDialect = async (text, url, documentSession) => {
 };
 
 /**
- * Whether JSON text's root is an object with this property. Text that isn't
- * JSON doesn't.
+ * The value of JSON text, or what the parser recovers of it if it has syntax
+ * errors, so a schema with a syntax error is still read as a schema
+ *
+ * @type (text: string) => unknown
+ */
+const recoveredValue = (text) => {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return jsonValue(/** @type any */ (fromJson(text, noUrl).document.children[0]));
+  }
+};
+
+/**
+ * Whether JSON text's root is an object with this property. In text with
+ * syntax errors, it's what the parser recovers.
  *
  * @type (text: string, name: string) => boolean
  */
@@ -115,12 +129,8 @@ const hasTopLevel = (text, name) => {
   if (!text.includes(`"${name}"`)) {
     return false;
   }
-  try {
-    const json = /** @type unknown */ (JSON.parse(text));
-    return typeof json === "object" && json !== null && !Array.isArray(json) && name in json;
-  } catch {
-    return false;
-  }
+  const json = recoveredValue(text);
+  return typeof json === "object" && json !== null && !Array.isArray(json) && name in json;
 };
 
 /**
@@ -144,7 +154,7 @@ const schemaDialect = async (text, url, documentSession) => {
 
   let dialectUri;
   try {
-    const json = /** @type unknown */ (JSON.parse(text));
+    const json = recoveredValue(text);
     if (typeof json !== "object" || json === null || !("$schema" in json) || typeof json.$schema !== "string") {
       return;
     }

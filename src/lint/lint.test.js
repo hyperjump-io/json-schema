@@ -164,6 +164,53 @@ describe("lint", () => {
     }]);
   });
 
+  describe("a schema with syntax errors the parser recovers from is still linted", () => {
+    const trailingComma = `{ "$schema": "${v1DialectUri}", "$id": "https://example.com/comma", "then": true, }`;
+
+    test("the syntax errors come first", async () => {
+      const jsonSchema = jsonSchemaConfig({
+        dialects: [v1Dialect],
+        registry: new SchemaRegistry([{ schema: trailingComma, origin: "comma.schema.json" }])
+      });
+      const results = await lint(jsonSchema, "https://example.com/comma", { plugins: [thenElseWithoutIf] });
+
+      expect(results).toMatchObject([
+        { source: "json", ruleId: "trailing-comma", severity: "error", uri: "https://example.com/comma", origin: "comma.schema.json" },
+        { source: "json-schema-lint", ruleId: "then-else-without-if", severity: "warn", uri: "https://example.com/comma", origin: "comma.schema.json", place: { start: { line: 1 } } }
+      ]);
+    });
+
+    test("references in it are found", async () => {
+      const results = await lint(jsonSchemaWith(`{ "$schema": "${v1DialectUri}", "$id": "https://example.com/comma", "$ref": "#/$defs/a", "$defs": { "a": { "$ref": "#/$defs/b" } }, }`), "https://example.com/comma", { plugins: [referenceWithoutTarget] });
+
+      expect(results.map(({ ruleId, location }) => [ruleId, location])).to.eql([
+        ["trailing-comma", undefined],
+        ["reference-without-target", "https://example.com/comma#/$defs/a/$ref"]
+      ]);
+    });
+
+    test("with the schema option, it's linted as both", async () => {
+      const results = await lint(jsonSchemaWith(trailingComma, `{ "$schema": "${v1DialectUri}", "$id": "https://example.com/strict", "required": ["title"] }`), "https://example.com/comma", {
+        schema: "https://example.com/strict",
+        plugins: [thenElseWithoutIf]
+      });
+
+      expect(results.map(({ ruleId }) => ruleId)).to.eql(["trailing-comma", "then-else-without-if", "https://json-schema.org/keyword/required"]);
+    });
+
+    test("a syntax error it can't recover from is the only kind reported", async () => {
+      const results = await lint(jsonSchemaWith(`{ "$schema": "${v1DialectUri}", "$id": "https://example.com/missing", "then": true, "type": }`), "https://example.com/missing", { plugins: [thenElseWithoutIf] });
+
+      expect(results.map(({ ruleId }) => ruleId)).to.eql(["value-expected"]);
+    });
+
+    test("a schema problem still keeps it from being linted", async () => {
+      const results = await lint(jsonSchemaWith(`{ "$schema": "${v1DialectUri}", "$id": "https://example.com/both", "then": true, "minLength": -1, }`), "https://example.com/both", { plugins: [thenElseWithoutIf] });
+
+      expect(results.map(({ ruleId }) => ruleId)).to.eql(["trailing-comma", "https://json-schema.org/keyword/minLength"]);
+    });
+  });
+
   test("a message about a property name is located at its property", async () => {
     /** @type import("unified").Plugin<[], any> */
     const reportName = () => (tree, file) => {
@@ -339,6 +386,21 @@ describe("lint", () => {
         ["json-schema-lint", "then-else-without-if", "warn", 4]
       ]);
       expect(results[0].message).to.equal("'then' is a property of this object more than once");
+    });
+
+    test.each(["comma.schema.json", "comma.json"])("a schema with a syntax error is linted: %s", async (name) => {
+      const path = join(directory, name);
+      await writeFile(path, `{\n  "$schema": "${v1DialectUri}",\n  "then": true,\n  "then": false,\n}`);
+      const jsonSchema = jsonSchemaConfig({ dialects: [v1Dialect], allowRetrieval: [pathToFileURL(join(directory, "/")).href] });
+
+      const results = await lint(jsonSchema, pathToFileURL(path).href, { plugins: [thenElseWithoutIf] });
+
+      expect(results.map(({ ruleId, severity }) => [ruleId, severity])).to.eql([
+        ["trailing-comma", "error"],
+        ["duplicate-property-name", "warn"],
+        ["then-else-without-if", "warn"],
+        ["then-else-without-if", "warn"]
+      ]);
     });
 
     test("a schema with problems has its warnings with them", async () => {
