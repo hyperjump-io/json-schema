@@ -71,6 +71,12 @@ export const keywordAppliesTo = (document, keywords, keywordNode) => {
   return jsonTypes.filter((type) => applies.has(type));
 };
 
+/** @type typeof API.formatOfKeyword */
+export const formatOfKeyword = (keywords, keywordNode) => {
+  const expression = keywords.find((keyword) => keyword.keywordNode === keywordNode)?.group.expression;
+  return expression?.op === "format" ? expression.name : undefined;
+};
+
 /** @type typeof API.canPass */
 export const canPass = (expression, applied) => {
   /** @type (expression: Expression) => Set<JsonType> */

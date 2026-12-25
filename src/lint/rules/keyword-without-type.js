@@ -1,8 +1,7 @@
 import { visit } from "unist-util-visit";
 import { subexpressions } from "../../kernel/kernel.js";
-import { canPass, keywordAppliesTo, operationsOf } from "../analysis.js";
+import { canPass, formatOfKeyword, keywordAppliesTo, operationsOf } from "../analysis.js";
 import { appliedSchemas } from "../applied.js";
-import { formatTypes } from "../format-types.js";
 import { documentForLint } from "../document.js";
 import { lintRule } from "../lint-rule.js";
 import { isAppliedToAValue, isNegated, schemaGroup } from "../schema-group.js";
@@ -156,18 +155,13 @@ const keywordWithoutType = lintRule({ origin: "json-schema-lint:keyword-without-
     let typedKeyword;
     const keywords = lowered.get(schemaNode) ?? [];
     for (const keywordNode of /** @type JsonSchemaKeywordNode[] */ (schemaNode.children)) {
-      // A format that could apply to any type isn't reported
-      const formatNode = keywordNode.children[1];
-      const types = formatTypes(document, schemaNode, keywordNode);
-      if (types !== undefined && formatNode.jsonType === "string") {
-        typedKeyword = { keywordNode, label: `The '${formatNode.value}' format`, types };
-        break;
-      }
-
-      // Neither is a keyword with no effect, which applies to nothing
+      // A format that could apply to any type isn't reported, and neither is
+      // a keyword with no effect, which applies to nothing
       const applies = keywordAppliesTo(document, keywords, keywordNode);
       if (applies.length > 0 && applies.length < everyType) {
-        typedKeyword = { keywordNode, label: `'${keywordNode.children[0].value}'`, types: applies };
+        const format = formatOfKeyword(keywords, keywordNode);
+        const label = format === undefined ? `'${keywordNode.children[0].value}'` : `The '${format}' format`;
+        typedKeyword = { keywordNode, label, types: applies };
         break;
       }
     }

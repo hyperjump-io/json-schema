@@ -25,6 +25,12 @@ export const appliesTo: (document: LintDocument, expression: Expression) => Set<
 export const keywordAppliesTo: (document: LintDocument, keywords: LoweredKeyword[], keywordNode: JsonSchemaKeywordNode) => JsonType[];
 
 /**
+ * The name of the format a keyword checks or annotates, if that's what it
+ * lowers to, whatever the keyword's URI is
+ */
+export const formatOfKeyword: (keywords: readonly LoweredKeyword[], keywordNode: JsonSchemaKeywordNode) => string | undefined;
+
+/**
  * The types of value an expression can pass, as far as it's known. A schema
  * it applies can pass what `applied` says for its handle, or any type
  * without it.

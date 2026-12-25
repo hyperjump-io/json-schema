@@ -168,11 +168,13 @@ lowers, including custom ones.
   the nodes of the siblings it read. `document.reached` also has the
   schemas in the documents its references reach.
 - `keywordAppliesTo` says which types of value a keyword applies to.
+  For `format`, that's the types its format is for, or every type if that
+  isn't known.
 - `assertsOnItsOwn` says whether a keyword can fail without applying a
   schema.
-- `formatTypes` says which types of value a `format` keyword's format
-  applies to. It returns `undefined` if the format could apply to any
-  type.
+- `formatOfKeyword` gives the name of the format a keyword checks or
+  annotates, whichever dialect's `format` it is. It returns `undefined` if
+  the keyword isn't a `format`.
 
 ```typescript
 for (const keywords of document.schemas.values()) {

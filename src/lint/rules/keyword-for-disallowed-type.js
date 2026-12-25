@@ -1,6 +1,5 @@
-import { keywordAppliesTo, typeIsOf } from "../analysis.js";
+import { formatOfKeyword, keywordAppliesTo, typeIsOf } from "../analysis.js";
 import { namesOf } from "../bounds.js";
-import { formatTypes } from "../format-types.js";
 import { documentForLint } from "../document.js";
 import { lintRule } from "../lint-rule.js";
 
@@ -45,24 +44,14 @@ const keywordForDisallowedType = lintRule({ origin: "json-schema-lint:keyword-fo
     };
 
     for (const keywordNode of /** @type JsonSchemaKeywordNode[] */ (schemaNode.children)) {
-      // A format that could apply to any type isn't reported
-      const types = formatTypes(document, schemaNode, keywordNode);
-      const formatNode = keywordNode.children[1];
-      if (types !== undefined && formatNode.jsonType === "string") {
-        if (!types.some((type) => allowed.has(type))) {
-          const format = formatNode.value;
-          const typeList = types.map((type) => plurals[type]).join(" or ");
-          file.message(`The '${format}' format applies only to ${typeList}, which ${disallowedBy(types)}`, { ancestors: [keywordNode] });
-        }
-        continue;
-      }
-
-      // A keyword with no effect applies to nothing, which other rules report
+      // A keyword with no effect applies to nothing, which other rules
+      // report. A format that could apply to any type isn't reported.
       const applies = keywordAppliesTo(document, keywords, keywordNode);
       if (applies.length > 0 && !applies.some((type) => allowed.has(type))) {
-        const name = keywordNode.children[0].value;
+        const format = formatOfKeyword(keywords, keywordNode);
+        const label = format === undefined ? `'${keywordNode.children[0].value}'` : `The '${format}' format`;
         const typeList = applies.map((type) => plurals[type]).join(" or ");
-        file.message(`'${name}' applies only to ${typeList}, which ${disallowedBy(applies)}`, { ancestors: [keywordNode] });
+        file.message(`${label} applies only to ${typeList}, which ${disallowedBy(applies)}`, { ancestors: [keywordNode] });
       }
     }
   }

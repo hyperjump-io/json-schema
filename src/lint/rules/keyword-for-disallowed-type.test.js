@@ -106,6 +106,24 @@ describe("keyword-for-disallowed-type", () => {
     ]);
   });
 
+  test("another dialect's own format keyword", async () => {
+    const uri = "https://example.com/dialect";
+    const format = { ...draft202012Dialect.keywords.format, uri: "https://example.com/keyword/format" };
+    const config = jsonSchemaConfig({
+      dialects: [{ ...draft202012Dialect, uri, keywords: { ...draft202012Dialect.keywords, format } }]
+    });
+    const file = new VFile({ path: "/schema.json", value: `{ "$schema": "${uri}", "type": "integer", "format": "date" }` });
+    const processor = unified()
+      .use(rejsonParse)
+      .use(jsonSchemaResolve, { session: new Hyperjump(config) })
+      .use(keywordForDisallowedType);
+    await processor.run(processor.parse(file), file);
+
+    expect(file.messages.map((message) => message.reason)).to.eql([
+      "The 'date' format applies only to strings, which 'type' doesn't allow"
+    ]);
+  });
+
   test("a format that needs Unicode data", async () => {
     expect(await reasons(`{ "$schema": "http://json-schema.org/draft-07/schema#", "type": "number", "format": "hostname" }`)).to.eql([
       "The 'hostname' format applies only to strings, which 'type' doesn't allow"
