@@ -205,7 +205,7 @@ const compile = async (schema, dialect = { jsonSchema, dialectUri: v1DialectUri 
   const uri = `https://example.com/schema-${count++}`;
   const registry = new SchemaRegistry([{ schema, retrievalUri: uri, dialectUri: dialect.dialectUri }]);
   const compiled = await compileSchema(dialect.jsonSchema, uri, { registry });
-  return /** @type Kernel */ (serialize(compiled));
+  return /** @type Kernel */ (JSON.parse(serialize(compiled)));
 };
 
 /**

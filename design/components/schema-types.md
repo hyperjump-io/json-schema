@@ -69,10 +69,10 @@ written. Custom keywords are part of the type.
   where it's used, which needs a type that accumulates every schema added
   and reports at the call instead of the schema.
 - **What's only read is `ReadonlyJson`**: registry schemas, instances,
-  `restore`'s input, and what formats, `InstanceOps.value`, and plugins'
-  `value()` get, since that's the caller's instance. `Json` is assignable
-  to it, so nothing breaks. What's returned, like `serialize()` and
-  `bundle()`, stays `Json`: the caller owns it.
+  and what formats, `InstanceOps.value`, and plugins' `value()` get,
+  since that's the caller's instance. `Json` is assignable to it, so
+  nothing breaks. What's returned, like `bundle()`, stays `Json`: the
+  caller owns it.
 
 ## Rejected
 

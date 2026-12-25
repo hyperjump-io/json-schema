@@ -327,7 +327,7 @@ describe("dispatch", () => {
      */
     const both = async (schema, json) => {
       const compiled = await compile(schema);
-      const kernel = /** @type Kernel */ (serialize(compiled));
+      const kernel = /** @type Kernel */ (JSON.parse(serialize(compiled)));
       // Dispatching doesn't remove schemas
       const replaced = /** @type Map<Handle, KernelSchema> */ (dispatch.optimize(kernel, fast));
       expect(replaced.size).to.be.greaterThan(0);
@@ -384,7 +384,7 @@ describe("dispatch", () => {
     });
 
     test("the switches mean the same to every evaluator", async () => {
-      const kernel = /** @type Kernel */ (serialize((await compile({ type: "object" }))));
+      const kernel = /** @type Kernel */ (JSON.parse(serialize((await compile({ type: "object" })))));
       /** @type (expression: Expression) => Kernel */
       const withRoot = (expression) => {
         const root = /** @type Exclude<Kernel["schemas"][string], boolean> */ (kernel.schemas[kernel.uri]);
@@ -394,7 +394,7 @@ describe("dispatch", () => {
       const results = (expression, jsons) => {
         const parsed = jsons.filter((json) => !/: [,}]/.test(json));
         const evaluations = [
-          parsed.map((json) => validatorFor(restore(jsonSchema, withRoot(expression)))(JSON.parse(json)))
+          parsed.map((json) => validatorFor(restore(jsonSchema, JSON.stringify(withRoot(expression))))(JSON.parse(json)))
         ];
         for (const [instance, isAst] of /** @type const */ ([[astInstance, true], [jsInstance, false]])) {
           const evaluate = instrumented(kernelDefinitions(definitionsOf(jsonSchema), withRoot(expression)), withRoot(expression), /** @type any */ ({ instance, isAst, annotating: false, evaluated: false, instrumented: false }));
@@ -475,7 +475,7 @@ describe("dispatch", () => {
     });
 
     test("BASIC doesn't take a failing condition's branch for the group's", async () => {
-      const kernel = /** @type Kernel */ (serialize(await compile({ type: "object", properties: { pass: true, string: { type: "string" } } })));
+      const kernel = /** @type Kernel */ (JSON.parse(serialize(await compile({ type: "object", properties: { pass: true, string: { type: "string" } } }))));
       const root = /** @type Exclude<Kernel["schemas"][string], boolean> */ (kernel.schemas[kernel.uri]);
       const pass = /** @type Expression */ ({ op: "apply", schema: `${kernel.uri}/properties/pass` });
       /** @type Expression */
@@ -488,7 +488,7 @@ describe("dispatch", () => {
           { op: "apply", schema: `${kernel.uri}/properties/string` }
         ]
       };
-      const restored = restore(jsonSchema, { ...kernel, schemas: { ...kernel.schemas, [kernel.uri]: { ...root, keywords: [{ ...root.keywords[0], expression }] } } });
+      const restored = restore(jsonSchema, JSON.stringify({ ...kernel, schemas: { ...kernel.schemas, [kernel.uri]: { ...root, keywords: [{ ...root.keywords[0], expression }] } } }));
       expect(locations(validatorFor(restored, { output: BASIC })({ kind: "a" }).errors)).to.eql(["/properties/string/type"]);
     });
 
@@ -529,7 +529,7 @@ const compile = async (schema) => {
  * @type (schema: Record<string, Json>, keyword: string, mode?: Mode) => Promise<Json>
  */
 const optimized = async (schema, keyword, mode = fast) => {
-  const kernel = /** @type Kernel */ (serialize((await compile(schema))));
+  const kernel = /** @type Kernel */ (JSON.parse(serialize((await compile(schema)))));
   const root = dispatch.optimize(kernel, mode).get(kernel.uri) ?? kernel.schemas[kernel.uri];
   if (typeof root === "boolean") {
     throw Error("Expected an object schema");

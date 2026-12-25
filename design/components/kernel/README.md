@@ -59,10 +59,11 @@ arbitrary code) can't be traded away for speed.
      plugin's evaluator on the first invalid instance. It only helped
      one-off validations of valid instances.
 
-`restore` rejects a kernel version other than `kernel: 1`, and what looks
-truncated or not from `serialize`. Rejected: checking the expressions, or
-a schema for the format. A serialized kernel is a build output, like
-code, and checking would slow down restoring, which is what it's for.
+`restore` rejects text that isn't JSON (like a truncated file), a kernel
+version other than `kernel: 1`, and what doesn't look like it's from
+`serialize`. Rejected: checking the expressions, or a schema for the
+format. A serialized kernel is a build output, like code, and checking
+would slow down restoring, which is what it's for.
 
 The evaluators never read the config (see
 [Pass values, not what provides them](../../principles/pass-values.md)).

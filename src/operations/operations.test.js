@@ -254,7 +254,7 @@ describe("operations", () => {
 
   test("serialize and restore", async () => {
     const compiled = await compile(jsonSchema, v1({ $id: "https://example.com/kept", type: "string" }));
-    const restored = restore(jsonSchema, JSON.parse(JSON.stringify(serialize(compiled))));
+    const restored = restore(jsonSchema, serialize(compiled));
 
     expect(restored.uri).to.equal(compiled.uri);
     expect(validatorFor(restored)(42)).to.equal(false);

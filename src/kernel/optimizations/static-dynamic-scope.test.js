@@ -30,7 +30,7 @@ describe("staticDynamicScope", () => {
   test("applies what the outermost anchor identifies", async () => {
     const { tree, strictTree } = trees();
     const compiled = await compile(strictTree, [tree]);
-    const kernel = /** @type Kernel */ (serialize(compiled));
+    const kernel = /** @type Kernel */ (JSON.parse(serialize(compiled)));
     expect(kernel.reads.dynamicScope.length).to.be.greaterThan(0);
 
     const optimized = optimize(kernel, fast);
@@ -50,7 +50,7 @@ describe("staticDynamicScope", () => {
         strict: { $ref: strictTree.$id }
       }
     }, [tree, strictTree]);
-    const optimized = optimize(/** @type Kernel */ (serialize(compiled)), fast);
+    const optimized = optimize(/** @type Kernel */ (JSON.parse(serialize(compiled))), fast);
     expect(optimized.reads.dynamicScope).to.eql([]);
     expect(copies(optimized)).to.be.greaterThan(0);
 
@@ -69,7 +69,7 @@ describe("staticDynamicScope", () => {
         wrapped: { $ref: wrapper.$id }
       }
     }, [tree, wrapper]);
-    const optimized = optimize(/** @type Kernel */ (serialize(compiled)), fast);
+    const optimized = optimize(/** @type Kernel */ (JSON.parse(serialize(compiled))), fast);
     expect(optimized.reads.dynamicScope).to.eql([]);
     expect(copies(optimized)).to.equal(0);
   });
@@ -79,7 +79,7 @@ describe("staticDynamicScope", () => {
     // what `x1` and `x2` identify in `phi`
     const [root, schemas] = choices(2);
     const compiled = await compile(root, schemas);
-    const optimized = optimize(/** @type Kernel */ (serialize(compiled)), fast);
+    const optimized = optimize(/** @type Kernel */ (JSON.parse(serialize(compiled))), fast);
     expect(optimized.reads.dynamicScope).to.eql([]);
     expect(copies(optimized)).to.be.greaterThan(0);
 
@@ -91,7 +91,7 @@ describe("staticDynamicScope", () => {
   test("gives up when there are more copies than schemas that read the dynamic scope", async () => {
     const [root, schemas] = choices(8);
     const compiled = await compile(root, schemas);
-    const kernel = /** @type Kernel */ (serialize(compiled));
+    const kernel = /** @type Kernel */ (JSON.parse(serialize(compiled)));
     expect(staticDynamicScope.optimize(kernel, fast).size).to.equal(0);
     expect(optimize(kernel, fast).reads.dynamicScope.length).to.be.greaterThan(0);
 
@@ -101,7 +101,7 @@ describe("staticDynamicScope", () => {
 
   test("gives up when what it resolves always applies itself, so running out of stack says why", async () => {
     const compiled = await compile({ $dynamicAnchor: "node", allOf: [{ $dynamicRef: "#node" }] });
-    const kernel = /** @type Kernel */ (serialize(compiled));
+    const kernel = /** @type Kernel */ (JSON.parse(serialize(compiled)));
     expect(staticDynamicScope.optimize(kernel, fast).size).to.equal(0);
 
     expect(() => validatorFor(compiled)(1)).to.throw("Evaluating ran out of call stack").with.nested.property("cause.code", "ERR_EVALUATION_TOO_DEEP");
@@ -110,7 +110,7 @@ describe("staticDynamicScope", () => {
 
   test("resolves what only applies itself for some values", async () => {
     const compiled = await compile({ $dynamicAnchor: "node", anyOf: [{ type: "string" }, { $dynamicRef: "#node" }] });
-    const kernel = /** @type Kernel */ (serialize(compiled));
+    const kernel = /** @type Kernel */ (JSON.parse(serialize(compiled)));
     expect(optimize(kernel, fast).reads.dynamicScope).to.eql([]);
 
     expect(validatorFor(compiled)("a")).to.equal(true);
@@ -124,7 +124,7 @@ describe("staticDynamicScope", () => {
         node: { $dynamicAnchor: "node", items: { $dynamicRef: "#node" } }
       }
     });
-    const kernel = /** @type Kernel */ (serialize(compiled));
+    const kernel = /** @type Kernel */ (JSON.parse(serialize(compiled)));
     expect(kernel.reads.dynamicScope.length).to.be.greaterThan(0);
 
     const optimized = optimize(kernel, fast);
@@ -142,7 +142,7 @@ describe("staticDynamicScope", () => {
         meta: { $dynamicAnchor: "meta", properties: { foo: true } }
       }
     });
-    const kernel = /** @type Kernel */ (serialize(compiled));
+    const kernel = /** @type Kernel */ (JSON.parse(serialize(compiled)));
     expect(kernel.reads.evaluated.length).to.be.greaterThan(0);
     expect(optimize(kernel, fast).reads.evaluated).to.eql([]);
 
@@ -177,7 +177,7 @@ describe("staticDynamicScope", () => {
   describe("with plugins", () => {
     test("they see the location of the schema a copy copies, with its infos", async () => {
       const compiled = await looseAndStrict();
-      const optimized = optimize(/** @type Kernel */ (serialize(compiled)), plugins);
+      const optimized = optimize(/** @type Kernel */ (JSON.parse(serialize(compiled))), plugins);
       expect(copies(optimized)).to.be.greaterThan(0);
       expect(optimized.reads.dynamicScope).to.eql([]);
 
@@ -243,7 +243,7 @@ describe("staticDynamicScope", () => {
 
     test("annotating applies the copies", async () => {
       const compiled = await looseAndStrict();
-      expect(copies(optimize(/** @type Kernel */ (serialize(compiled)), { fast: false, plugins: false, annotations: true, marks: false }))).to.be.greaterThan(0);
+      expect(copies(optimize(/** @type Kernel */ (JSON.parse(serialize(compiled))), { fast: false, plugins: false, annotations: true, marks: false }))).to.be.greaterThan(0);
 
       // `kids` is applied by `properties` and by `if`'s condition, which passes
       const { output, node } = annotatorFor(compiled)({ strict: { data: 1, kids: { data: 1 } } });

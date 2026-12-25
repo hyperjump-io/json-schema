@@ -12,21 +12,29 @@ what's public.
   [Sessions](../../../website/extending/sessions.md#following-references)).
   Compiling and linting follow references this way, and bundling
   doesn't (see [Referenced schemas](../referenced-schemas.md)).
-- There's no `lower` function: `serialize(await compile(config, uri))` is
-  the lowered kernel. Optimized kernels are never returned. Tools need the
-  lowered one: provenance needs operations that haven't been combined or
-  inlined, a type generator needs a reference to stay a reference, and an
-  optimized kernel changes whenever the passes do.
+- There's no `lower` function: `serialize(await compile(config, uri))`
+  is the lowered kernel as JSON text, which a tool can parse. Optimized
+  kernels are never returned. Tools need the lowered one: provenance
+  needs operations that haven't been combined or inlined, a type
+  generator needs a reference to stay a reference, and an optimized
+  kernel changes whenever the passes do.
 - Optimization passes and evaluators stay internal. Public passes would
   make their order and invariants an API, and they changed a lot in
   2026-10. They're reconsidered when someone needs them, like a
   standalone validator generator. `restore` runs a kernel.
-- A string given to an operation is a URI. JSON text is a `TypeError`
-  that says so, because retrieving it failed with an error about a file or
-  `allowRetrieval`. Only text that starts like an object is recognized:
-  `true` is a relative URI, and a file can be named `{id}.json`.
-  Rejected: reading the text as a schema, which gives a string two
-  meanings, and a registry already takes text.
+- `serialize` returns JSON text and `restore` takes it, because they're
+  for saving a compiled schema and loading it. Text also can't share
+  objects with the kernel, so nothing is copied to protect it. Rejected:
+  - A JSON value, which made every caller stringify and parse. It let
+    `restore` take a JSON module (`with { type: "json" }`) or part of a
+    larger JSON document, which now have to be stringified.
+  - `restore` taking either, which is two ways to do the same thing.
+- A string given to an operation as a schema is a URI. JSON text is a
+  `TypeError` that says so, because retrieving it failed with an error
+  about a file or `allowRetrieval`. Only text that starts like an object
+  is recognized: `true` is a relative URI, and a file can be named
+  `{id}.json`. Rejected: reading the text as a schema, which gives a
+  string two meanings, and a registry already takes text.
 - The bundler's parts are left for bundling OpenAPI in
   `@hyperjump/openapi`, which needs a different layout
   (`components/schemas`).

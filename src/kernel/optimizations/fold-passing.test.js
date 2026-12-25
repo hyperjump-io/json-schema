@@ -54,7 +54,7 @@ const compile = async (schema) => {
  * @type (schema: Record<string, Json>, keyword: string, mode?: Mode) => Promise<Json>
  */
 const optimized = async (schema, keyword, mode = fast) => {
-  const kernel = /** @type Kernel */ (serialize((await compile(schema))));
+  const kernel = /** @type Kernel */ (JSON.parse(serialize((await compile(schema)))));
   const root = foldPassing.optimize(kernel, mode).get(kernel.uri) ?? kernel.schemas[kernel.uri];
   if (typeof root === "boolean") {
     throw Error("Expected an object schema");

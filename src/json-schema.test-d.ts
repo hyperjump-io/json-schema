@@ -32,7 +32,7 @@ await annotate(jsonSchema, "https://example.com/schema", instance);
 const compiled = await compile(jsonSchema, "https://example.com/schema");
 validatorFor(compiled)(instance);
 annotatorFor(compiled)(instance);
-restore(jsonSchema, Object.freeze(serialize(compiled)));
+restore(jsonSchema, serialize(compiled));
 
 // The result's type comes from the output format
 const valid = await validate(jsonSchema, "https://example.com/schema", instance);

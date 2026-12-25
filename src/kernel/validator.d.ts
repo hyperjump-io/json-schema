@@ -37,5 +37,5 @@ export class Validator {
   annotate<R = boolean>(instance: ReadonlyJson, options?: AnnotationEvaluationOptions<R>, evaluator?: typeof instrumented): AnnotationResult<R>;
   annotateJson<R = boolean>(json: string, options?: AnnotationEvaluationOptions<R>, evaluator?: typeof instrumented): AnnotationResult<R>;
   annotateNode<R = boolean>(node: JsonNode<unknown, JsonErrorNode> | JsonErrorNode, options?: AnnotationEvaluationOptions<R>, evaluator?: typeof instrumented): R;
-  serialize(): Json;
+  serialize(): string;
 }

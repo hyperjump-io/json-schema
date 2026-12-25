@@ -2,21 +2,21 @@
 
 Compiling retrieves and checks every schema. That takes time when your
 application starts, especially when a schema is on a slow server. You can
-save a compiled schema as JSON and restore it later without retrieving or
+save a compiled schema as JSON text and restore it later without retrieving or
 compiling anything.
 
 ```typescript
 import { compile, serialize } from "@hyperjump/json-schema";
 
 const person = await compile(config, "https://example.com/person");
-await writeFile("./person.compiled.json", JSON.stringify(serialize(person)));
+await writeFile("./person.compiled.json", serialize(person));
 ```
 
 ```typescript
 import { restore, validatorFor } from "@hyperjump/json-schema";
 
 const text = await readFile("./person.compiled.json", "utf8");
-const person = restore(config, JSON.parse(text));
+const person = restore(config, text);
 const isPerson = validatorFor(person);
 
 isPerson({ name: "Jason" }); // true
@@ -53,7 +53,7 @@ so that the locations in errors point to its files:
 ```typescript
 import { pathToFileURL } from "node:url";
 
-const person = restore(config, JSON.parse(text), {
+const person = restore(config, text, {
   uri: pathToFileURL("./schemas/person.schema.json").href
 });
 ```

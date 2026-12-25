@@ -1519,7 +1519,7 @@ describe("Validator", () => {
       const compiled = await compile(jsonSchema, await schemaFile({ sameAs: value }));
 
       expect(validatorFor(compiled)(value)).to.equal(true);
-      expect(validatorFor(restore(jsonSchema, JSON.parse(JSON.stringify(serialize(compiled)))))(value)).to.equal(true);
+      expect(validatorFor(restore(jsonSchema, serialize(compiled)))(value)).to.equal(true);
     });
 
     test("an opaque operation that doesn't explain its failure has an error of its own", async () => {
@@ -1667,7 +1667,7 @@ describe("Validator", () => {
   describe("serialize", () => {
     test("a restored validator works without compiling", async () => {
       const compiled = await compile(jsonSchema, await schemaFile({ properties: { foo: { type: "number" } } }));
-      const serialized = JSON.parse(JSON.stringify(serialize(compiled)));
+      const serialized = serialize(compiled);
 
       const restored = restore(jsonSchema, serialized, { uri: compiled.uri });
       expect(restored.uri).to.equal(compiled.uri);
@@ -1681,7 +1681,7 @@ describe("Validator", () => {
       const other = await schemaFile({ type: "number" });
       const otherName = other.slice(other.lastIndexOf("/") + 1);
       const compiled = await compile(jsonSchema, await schemaFile({ properties: { foo: { $ref: otherName } } }));
-      const serialized = /** @type Record<string, Json> */ (serialize(compiled));
+      const serialized = /** @type Record<string, Json> */ (JSON.parse(serialize(compiled)));
 
       expect(JSON.stringify(serialized)).not.to.contain("file:");
       expect(serialized.uri).to.equal("#");
@@ -1692,7 +1692,7 @@ describe("Validator", () => {
       const other = await schemaFile({ type: "number" });
       const otherName = other.slice(other.lastIndexOf("/") + 1);
       const compiled = await compile(jsonSchema, await schemaFile({ properties: { foo: { $ref: otherName } } }));
-      const serialized = JSON.parse(JSON.stringify(serialize(compiled)));
+      const serialized = serialize(compiled);
 
       const moved = pathToFileURL(join(cwd(), "moved", "person.schema.json")).href;
       const restored = restore(jsonSchema, serialized, { uri: moved });
@@ -1703,7 +1703,7 @@ describe("Validator", () => {
 
     test("without where it is, its URIs stay relative", async () => {
       const compiled = await compile(jsonSchema, await schemaFile({ properties: { foo: { type: "number" } } }));
-      const restored = restore(jsonSchema, JSON.parse(JSON.stringify(serialize(compiled))));
+      const restored = restore(jsonSchema, serialize(compiled));
 
       expect(restored.uri).to.equal("#");
       expect(validatorFor(restored, { output: BASIC })({ foo: "x" }).errors.map((error) => /** @type ValidationError */ (error).absoluteKeywordLocation)).to.eql(["#/properties/foo/type"]);
@@ -1711,7 +1711,7 @@ describe("Validator", () => {
 
     test("a schema that isn't a file is serialized as it is", async () => {
       const compiled = await compile(jsonSchema, await schemaFile({ $id: "https://example.com/serialized", type: "number" }));
-      expect(/** @type Record<string, Json> */ (serialize(compiled)).uri).to.equal("https://example.com/serialized#");
+      expect(/** @type Record<string, Json> */ (JSON.parse(serialize(compiled))).uri).to.equal("https://example.com/serialized#");
     });
 
     test("restoring needs the same keywords", async () => {
@@ -1723,7 +1723,7 @@ describe("Validator", () => {
 
     test("a restored validator evaluates escape hatches", async () => {
       const compiled = await compile(jsonSchema, await schemaFile({ sorted: "ascending", propertiesByType: { array: { sorted: "descending" } } }));
-      const serialized = JSON.parse(JSON.stringify(serialize(compiled)));
+      const serialized = serialize(compiled);
 
       const restored = restore(jsonSchema, serialized);
       expect(validatorFor(restored)([1, 2])).to.equal(true);
@@ -1766,34 +1766,41 @@ describe("Validator", () => {
         }
       });
       const compiled = await compile(jsonSchema, uri);
-      const serialized = /** @type Record<string, Json> */ (serialize(compiled));
+      const serialized = /** @type Record<string, Json> */ (JSON.parse(serialize(compiled)));
 
-      const restored = restore(jsonSchema, { ...serialized, reads: { evaluated: [], dynamicScope: [] } });
+      const restored = restore(jsonSchema, JSON.stringify({ ...serialized, reads: { evaluated: [], dynamicScope: [] } }));
       expect(validatorFor(restored)({ child: { child: null } })).to.equal(true);
       expect(validatorFor(restored)({ child: { extra: 1 } })).to.equal(false);
     });
 
     test("a compiled schema is in kernel version 1", async () => {
       const compiled = await compile(jsonSchema, await schemaFile({ type: "number" }));
-      const serialized = /** @type Record<string, Json> */ (serialize(compiled));
+      const serialized = /** @type Record<string, Json> */ (JSON.parse(serialize(compiled)));
 
       expect(serialized.kernel).to.equal(1);
-      expect(() => restore(jsonSchema, { ...serialized, kernel: 2 })).to.throw("kernel version 2");
+      expect(() => restore(jsonSchema, JSON.stringify({ ...serialized, kernel: 2 }))).to.throw("kernel version 2");
       const withoutVersion = { ...serialized };
       delete withoutVersion.kernel;
-      expect(() => restore(jsonSchema, withoutVersion)).to.throw("kernel version undefined");
+      expect(() => restore(jsonSchema, JSON.stringify(withoutVersion))).to.throw("kernel version undefined");
     });
 
     test("a compiled schema that isn't from serialize says so", async () => {
       const compiled = await compile(jsonSchema, await schemaFile({ type: "number" }));
-      const serialized = /** @type Record<string, Json> */ (serialize(compiled));
+      const serialized = /** @type Record<string, Json> */ (JSON.parse(serialize(compiled)));
       const notSerialized = "isn't a compiled schema from 'serialize'";
 
-      expect(() => restore(jsonSchema, { kernel: 1 })).to.throw(notSerialized);
-      expect(() => restore(jsonSchema, { ...serialized, uri: 42 })).to.throw(notSerialized);
-      expect(() => restore(jsonSchema, { ...serialized, schemas: [] })).to.throw(notSerialized);
-      expect(() => restore(jsonSchema, { ...serialized, resources: null })).to.throw(notSerialized);
-      expect(() => restore(jsonSchema, { ...serialized, schemas: {} })).to.throw(notSerialized);
+      expect(() => restore(jsonSchema, JSON.stringify({ kernel: 1 }))).to.throw(notSerialized);
+      expect(() => restore(jsonSchema, JSON.stringify({ ...serialized, uri: 42 }))).to.throw(notSerialized);
+      expect(() => restore(jsonSchema, JSON.stringify({ ...serialized, schemas: [] }))).to.throw(notSerialized);
+      expect(() => restore(jsonSchema, JSON.stringify({ ...serialized, resources: null }))).to.throw(notSerialized);
+      expect(() => restore(jsonSchema, JSON.stringify({ ...serialized, schemas: {} }))).to.throw(notSerialized);
+      expect(() => restore(jsonSchema, "null")).to.throw("kernel version undefined");
+    });
+
+    test("text that isn't JSON says so", async () => {
+      const compiled = await compile(jsonSchema, await schemaFile({ type: "number" }));
+
+      expect(() => restore(jsonSchema, serialize(compiled).slice(0, -1))).to.throw("isn't JSON text from 'serialize'").with.property("cause").instanceOf(SyntaxError);
     });
   });
 });

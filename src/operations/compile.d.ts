@@ -1,4 +1,3 @@
-import type { Json, ReadonlyJson } from "@hyperjump/browser";
 import type { JsonSchemaConfig } from "../json-schema.d.ts";
 import type { SessionOptions } from "../session.d.ts";
 import type { DocumentSource } from "./document-source.d.ts";
@@ -37,14 +36,15 @@ export type CompiledSchema = {
 export function compile<S>(config: JsonSchemaConfig<S>, schema: NoInfer<DocumentSource<S>>, options?: SessionOptions): Promise<CompiledSchema>;
 
 /**
- * The compiled schema as JSON, to be restored with {@link restore} without
- * compiling again. It's the kernel as it was lowered (see `Kernel`). For a
- * schema in a file, its `file:` URIs are relative to it: `#/properties/a`
- * in its own document and `common/address.json#/type` in another. So it
- * doesn't say where the files are, and it can be restored on another
- * machine. Other URIs are absolute.
+ * The compiled schema as JSON text, to be restored with {@link restore}
+ * without compiling again. It's the kernel as it was lowered (see
+ * `Kernel`), so a tool that reads the kernel can parse it. For a schema in
+ * a file, its `file:` URIs are relative to it: `#/properties/a` in its own
+ * document and `common/address.json#/type` in another. So it doesn't say
+ * where the files are, and it can be restored on another machine. Other
+ * URIs are absolute.
  */
-export function serialize(compiled: CompiledSchema): Json;
+export function serialize(compiled: CompiledSchema): string;
 
 /**
  * Restore a compiled schema from {@link serialize}. It doesn't retrieve
@@ -55,13 +55,14 @@ export function serialize(compiled: CompiledSchema): Json;
  * which they're resolved against, so its locations in output and plugins
  * are its files. Without it, they stay relative.
  *
- * @throws Error if the compiled schema is in a kernel version other than
- * this library's (`kernel: 1`), if it doesn't have the top level of one
- * (`uri`, `schemas`, and `resources`), or if a keyword or asserting format
- * in it isn't in the config. Its expressions aren't checked, so a
- * compiled schema that `serialize` didn't make can fail in other ways.
+ * @throws Error if it isn't JSON text, if the compiled schema is in a
+ * kernel version other than this library's (`kernel: 1`), if it doesn't
+ * have the top level of one (`uri`, `schemas`, and `resources`), or if a
+ * keyword or asserting format in it isn't in the config. Its expressions
+ * aren't checked, so a compiled schema that `serialize` didn't make can
+ * fail in other ways.
  */
-export function restore(config: JsonSchemaConfig, serialized: ReadonlyJson, options?: RestoreOptions): CompiledSchema;
+export function restore(config: JsonSchemaConfig, serialized: string, options?: RestoreOptions): CompiledSchema;
 
 export type RestoreOptions = {
   /**

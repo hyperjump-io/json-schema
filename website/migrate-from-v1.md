@@ -185,7 +185,7 @@ information, see [Invalid schemas](guides/invalid-schemas.md).
 
 In v1, a validator had a `serialize` method, and `restoreValidator` made a
 validator from the string. In v2, `compile` makes a compiled schema,
-`serialize` turns it into JSON, `restore` turns the JSON back into a
+`serialize` turns it into a string, `restore` turns the string back into a
 compiled schema, and `validatorFor` makes a validator from a compiled
 schema:
 
@@ -197,8 +197,8 @@ const restored = restoreValidator(serialized);
 
 // v2
 const compiled = await compile(config, "https://example.com/string", { registry });
-const serialized = JSON.stringify(serialize(compiled));
-const restored = validatorFor(restore(config, JSON.parse(serialized)));
+const serialized = serialize(compiled);
+const restored = validatorFor(restore(config, serialized));
 ```
 
 `restore` takes a config, which needs the same keywords and formats as the

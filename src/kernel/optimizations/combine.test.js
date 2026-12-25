@@ -163,7 +163,7 @@ const compile = async (schema) => {
  * @type (schema: Record<string, Json>, mode?: Mode) => Promise<Json | undefined>
  */
 const optimized = async (schema, mode = fast) => {
-  const kernel = /** @type Kernel */ (serialize((await compile(schema))));
+  const kernel = /** @type Kernel */ (JSON.parse(serialize((await compile(schema)))));
   const root = combine.optimize(kernel, mode).get(kernel.uri);
   if (root === undefined) {
     return undefined;
@@ -182,7 +182,7 @@ const optimized = async (schema, mode = fast) => {
  * @type (schema: Record<string, Json>, mode: Mode) => Promise<Exclude<KernelSchema, boolean>>
  */
 const optimizedKernel = async (schema, mode) => {
-  const kernel = /** @type Kernel */ (serialize((await compile(schema))));
+  const kernel = /** @type Kernel */ (JSON.parse(serialize((await compile(schema)))));
   const root = combine.optimize(kernel, mode).get(kernel.uri);
   if (typeof root !== "object" || root === null) {
     throw Error("Expected the root schema to be replaced");

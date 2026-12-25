@@ -153,7 +153,7 @@ export class Validator {
 
   /** @type API.Validator["serialize"] */
   serialize() {
-    return structuredClone(withRelativeFileUris(this.#kernel));
+    return JSON.stringify(withRelativeFileUris(this.#kernel));
   }
 
   /**
