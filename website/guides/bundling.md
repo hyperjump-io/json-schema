@@ -126,5 +126,5 @@ means:
   identify it by.
 
 Like `compile`, it throws a `SchemaError` for a schema with problems and
-[browser's error](loading-schemas.md#when-a-schema-isnt-found) for a schema
+[browser's error](loading-schemas.md#when-a-schema-cant-be-loaded) for a schema
 that can't be found.

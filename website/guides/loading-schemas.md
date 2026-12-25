@@ -1,14 +1,16 @@
 # Loading schemas
 
-Every schema is identified by a URI, and `compile` takes the URI of the
-schema to compile. This page is about where the schema behind that URI
-comes from: a registry you fill yourself, a file, or an HTTP server.
+Every schema is identified by a URI, and you validate with a schema by
+giving its URI to a function like `validator`. This page is about where the
+schema behind that URI comes from: a registry you fill yourself, a file, or
+an HTTP server. If you have the schema as a value, you can also pass it
+directly. See [Validating](validating.md).
 
 When a schema is needed, it's looked for in this order:
 
 1. A schema embedded in the same document. This applies to a reference
    from inside that document.
-2. The registry passed to `compile` or another operation, and the
+2. The registry you pass to the call, and the
    [config's](#schemas-for-every-call).
 3. Retrieval by its URI. This works for `file:`, `http:`, and `https:` URIs
    that [`allowRetrieval`](retrieval.md) allows.
@@ -42,15 +44,19 @@ const registry = new SchemaRegistry<Draft202012Schema>()
 const isPerson = await validator(config, "https://example.com/person", { registry });
 ```
 
-Pass the registry to `validator`, `compile`, `lint`, or any other operation
-that needs its schemas. It's only used for that call, so to share one
-between calls, along with what they retrieve, give it to a
-[session](../extending/sessions.md). A registry without a type parameter
-accepts any JSON. For registries with more than one dialect, see
+Pass the registry to `validator`, `lint`, or any other function that needs
+its schemas. A call only sees the registry you pass it and the
+[config's](#schemas-for-every-call), so pass the same one to each call that
+needs it. A registry without a type parameter accepts any JSON. For
+registries with more than one dialect, see
 [Schema types](schema-types.md#in-a-registry).
 
 References between schemas in a registry work like references anywhere
 else: `/address` resolves against `https://example.com/person`.
+
+Each schema needs a URI of its own. You can add two schemas with the same
+`$id`, but looking up that URI throws a `SchemaError` with a `duplicate-id`
+problem for each of them.
 
 ### JSON text or a value
 
@@ -68,7 +74,7 @@ const text = await readFile("./person.schema.json", "utf8");
 const registry = new SchemaRegistry().with(text);
 ```
 
-Only a registry takes text. Functions like `validate` and `compile` treat a
+Only a registry takes text. Functions like `validate` and `validator` treat a
 string as a URI, so passing them JSON text throws a `TypeError`. Add the text
 to a registry, or pass the value from `JSON.parse`.
 
@@ -129,10 +135,14 @@ const config = jsonSchemaConfig({
 A call sees its own registry and the config's as one registry, so a
 schema in either can use a dialect whose meta-schema is in the other. If
 both have a schema with the same URI, that's an error, so a call's
-registry can't replace a schema in the config's. The error is a
-`SchemaError` with a `duplicate-id` problem in each of them, with their
-`origin`s. Keep schemas that change in the registries you pass to calls,
-so you can make the config once.
+registry can't replace a schema in the config's. Two schemas with the same
+`$id` are a `SchemaError` when that URI is looked up. It has a
+`duplicate-id` problem for each schema, with the schema's `origin`. Two
+different schemas added with the same `retrievalUri` are an `Error` as soon
+as you make the call.
+
+Keep schemas that change in the registries you pass to calls, so you can
+make the config once.
 
 ### Combining registries
 
@@ -148,8 +158,8 @@ const isPerson = await validator(config, "https://example.com/person", {
 ```
 
 A registry is iterable, so you can list what's in it or make a new
-registry from some of its schemas. Each schema comes out as JSON text, even if it
-was added as a value.
+registry from some of its schemas. Each schema comes out as JSON text,
+even if it was added as a value.
 
 ```typescript
 const fromFiles = new SchemaRegistry([...registry].filter((entry) => entry.origin?.startsWith("schemas/")));
@@ -157,22 +167,29 @@ const fromFiles = new SchemaRegistry([...registry].filter((entry) => entry.origi
 
 ## Files
 
-Compile a schema in a file by its `file:` URL. A relative URL is
-resolved against the working directory. References in the schema are
-resolved relative to its file, so a `$ref` of `./address.schema.json`
-finds the file next to it. A reference, an `$id`, or a `$schema` can't be a
-`file:` URL, because it would only work on your machine. A custom
-meta-schema in a file needs an `$id`, and it's found by that `$id` from a
-[registry](#registries).
+To use a schema in a file, give its `file:` URL. A relative URL is resolved
+against the working directory.
 
 ```typescript
 const isPerson = await validator(config, "./schemas/person.schema.json");
 ```
 
+References in the schema are resolved relative to its file, so a `$ref` of
+`./address.schema.json` finds the file next to it.
+
+A reference, an `$id`, or a `$schema` can't be a `file:` URL, because it
+would only work on your machine. That means a custom meta-schema in a file
+needs an `$id`, and it's found by that `$id` from a
+[registry](#registries).
+
 A `.json` file is a schema if its `$schema` is a dialect, like
-`https://json-schema.org/draft/2020-12/schema`, no matter what it's named. A file without
-`$schema` is only a schema if its name ends with `.schema.json`. Other
-files are plain JSON, and referencing one is an error.
+`https://json-schema.org/draft/2020-12/schema`, no matter what it's named.
+Without `$schema`, a file needs its dialect from the config's
+[`defaultDialects`](dialects.md#schemas-without-schema), which makes any
+`.json` file it matches a schema. If `defaultDialects` doesn't match it, a
+file whose name ends with `.schema.json` is an invalid schema, because it
+has no dialect. Any other file is plain JSON, and referencing it is an
+error.
 
 Files aren't available in browsers. Elsewhere, only files in the working
 directory can be retrieved by default. See
@@ -187,7 +204,8 @@ If you expect to retrieve schemas over HTTP, give the config an HTTP cache
 too, with `httpCache`. Each call has a session of its own, so without one,
 every call retrieves its schemas again, even the same ones. With one, a
 schema is retrieved again only when its caching headers say it's stale.
-Make the config once, so every call shares its cache.
+Make the config once, so every call shares its cache. Within a call, a
+schema is only retrieved once, however many references lead to it.
 
 ```typescript
 import { MemoryCacheStore } from "@hyperjump/browser";
@@ -208,40 +226,44 @@ In a browser, leave `httpCache` out, because the browser caches responses
 itself. See [Retrieving less](retrieval.md#retrieving-less).
 
 The response must be `application/schema+json`, or `application/json` with
-a `$schema` that's a dialect. A schema that's been retrieved is reused for
-the life of the session. To send credentials, see
+a `$schema` that's a dialect. An `application/json` response without
+`$schema` is a schema if
+[`defaultDialects`](dialects.md#schemas-without-schema) matches its URL.
+
+To send credentials, see
 [Controlling retrieval](retrieval.md#sending-credentials).
 
-## When a schema isn't found
+## When a schema can't be loaded
 
-`compile` throws when it can't find a schema:
+`validator` throws when it can't find a schema or can't use the one it finds.
+A schema with problems is a `SchemaError`, which lists them. See
+[Invalid schemas](invalid-schemas.md). For most other errors, the error's
+`cause.code` says what went wrong:
 
-- An error from `@hyperjump/browser` when retrieving it fails. Its
-  `cause.code` says why, and its `url` is the URL that failed. When
-  `allowRetrieval` doesn't allow the URI, the code is
-  `"ERR_RETRIEVAL_NOT_ALLOWED"`. A file that doesn't exist is `"ENOENT"`,
-  and a response that isn't a success, like a `404`, is
-  `"ERR_HTTP_STATUS"`, with its `status`. See
-  [browser's errors](https://github.com/hyperjump-io/browser/blob/main/website/errors.md).
-- A `SchemaError` when the schema is found but has problems. See
-  [Invalid schemas](invalid-schemas.md).
-- An `Error` with the code `"ERR_NOT_A_SCHEMA"` when what's found isn't a
-  schema, like a JSON document that isn't one, or a reference to
-  `#/required`.
-- An `Error` with the code `"ERR_SCHEMA_APPLIES_ITSELF"` when a schema
-  always applies itself to the same value, like `{ "$ref": "#" }`.
-  Validating with it would never end. Its `cause.chain` has the schemas
-  that lead back to the first. The
+- **Retrieving it failed.** The error is from `@hyperjump/browser`, and its
+  `url` is the URL that failed. The code is `"ERR_RETRIEVAL_NOT_ALLOWED"`
+  when `allowRetrieval` doesn't allow the URL and `"ENOENT"` when a file
+  doesn't exist. A response that isn't a success, like a `404`, is
+  `"ERR_HTTP_STATUS"`, with the status as `cause.status`. See
+  [browser's errors](https://github.com/hyperjump-io/browser/blob/main/website/errors.md)
+  for the rest.
+- **It isn't a schema.** The code is `"ERR_NOT_A_SCHEMA"` when what's found
+  is something else, like a JSON document that isn't a schema, or a
+  reference to `#/required`.
+- **It always applies itself to the same value**, like `{ "$ref": "#" }`, so
+  validating with it would never end. The code is
+  `"ERR_SCHEMA_APPLIES_ITSELF"`, and `cause.chain` has the schemas that lead
+  back to the first. The
   [`schema-applies-itself`](../linting/rules/schema-applies-itself.md)
   lint rule reports where.
-- An error when a schema in a registry probably has the URI, by its
-  `$id`, but can't be used. Nothing is retrieved for it, even if the URI
-  could be. A schema with a problem, like a `file:` `$id`, is a
-  `SchemaError`. One whose `$schema` is a dialect that isn't defined, by
-  the dialects you gave `jsonSchemaConfig` or a meta-schema in the
-  registry, is an `Error` with the code `"ERR_DIALECT_NOT_DEFINED"`, with
-  its `dialect`:
+- **Its dialect isn't defined.** The code is `"ERR_DIALECT_NOT_DEFINED"`
+  when a schema in a registry has a `$schema` that isn't one of the config's
+  `dialects` or a meta-schema in the registry. The dialect is
+  `cause.dialect`:
 
   ```text
   'https://example.com/person' is in the registry, but it can't be identified until the 'https://example.com/my-dialect' dialect is defined
   ```
+
+When a schema in a registry has the URI but can't be used, that's an error,
+and the URI isn't retrieved instead, even if `allowRetrieval` allows it.
