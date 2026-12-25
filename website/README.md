@@ -52,8 +52,6 @@ Upgrading from version 1.x? See [Migrate from v1](migrate-from-v1.md). The
 
 - [Getting started](getting-started.md): install, validate, report errors,
   and lint step by step
-- [Migrate from v1](migrate-from-v1.md): what changed and what to do about
-  it
 - Guides
   - [Loading schemas](guides/loading-schemas.md): registries, files, and
     HTTP
@@ -96,3 +94,5 @@ Upgrading from version 1.x? See [Migrate from v1](migrate-from-v1.md). The
   - [Lint rules](extending/lint-rules.md)
   - [Evaluation plugins](extending/plugins.md)
   - [Sessions](extending/sessions.md)
+- [Migrate from v1](migrate-from-v1.md): what changed and what to do about
+  it
