@@ -2,7 +2,7 @@
 
 Schemas are validated before they're used, so a schema with a mistake,
 like a `minLength` of `-1` or a misspelled type name, can't be
-compiled. Instead, `compile` throws a `SchemaError` that lists every
+used. Instead, `validator` throws a `SchemaError` that lists every
 problem in the document.
 
 ```typescript
@@ -16,7 +16,7 @@ const registry = new SchemaRegistry().with(`{
 }`);
 
 try {
-  await compile(config, "https://example.com/bad", { registry });
+  await validator(config, "https://example.com/bad", { registry });
 } catch (error) {
   if (!(error instanceof SchemaError)) {
     throw error;
@@ -56,8 +56,8 @@ To report them with their positions, see
 If a schema references another document that has problems, the error is
 about the first document found to have problems.
 
-## Finding problems before compiling
+## Finding problems during development
 
-Lint your schemas to see every problem during development instead of when
-your application starts. [`lint`](../linting/from-code.md) returns a
-schema's problems instead of throwing them.
+Lint your schemas to see every problem before your application runs.
+[`lint`](../linting/from-code.md) returns a schema's problems instead of
+throwing them.
