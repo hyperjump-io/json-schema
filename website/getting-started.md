@@ -73,7 +73,7 @@ Because the registry's type is `Draft202012Schema`, it only accepts
 2020-12 schemas, which means TypeScript checks the schema as you write it.
 A keyword with the wrong type of value is a type error:
 
-```typescript
+```typescript error="5:41-5:50 Type 'string' is not assignable to type 'number'."
 new SchemaRegistry<Draft202012Schema>().with({
   $schema: "https://json-schema.org/draft/2020-12/schema",
   $id: "https://example.com/person",

@@ -6,7 +6,7 @@ so is a misspelled keyword in a dialect that doesn't allow unknown
 keywords, like v1. The types only check what you write, and nothing
 changes at runtime.
 
-```typescript
+```typescript error="9:29-9:38 Type 'string' is not assignable to type 'number'."
 import type {
   Draft202012Schema
 } from "@hyperjump/json-schema/draft-2020-12";
@@ -35,7 +35,7 @@ were made with, so when you pass a schema as a value to `validate`,
 type. A config from `jsonSchemaConfig({ dialects: [draft202012Dialect] })`
 checks schemas against `Draft202012Schema`, for example. A URI isn't checked.
 
-```typescript
+```typescript error="9:3-9:12 Type 'string' is not assignable to type 'number'."
 import { jsonSchemaConfig, validate } from "@hyperjump/json-schema";
 import { draft202012Dialect } from "@hyperjump/json-schema/draft-2020-12";
 
@@ -81,7 +81,7 @@ keywords:
   property, so a misspelled keyword isn't an error. The values of the
   dialect's keywords are still checked.
 
-```typescript
+```typescript error="9:29-9:38 Type 'string' is not assignable to type 'number'."
 import type {
   Draft202012Schema
 } from "@hyperjump/json-schema/draft-2020-12";
@@ -109,7 +109,7 @@ it's without one.
 A registry's type parameter is the type of schema it takes. Give it the
 type of your dialects, and a schema you add to it is checked:
 
-```typescript
+```typescript error="5:41-5:50 Type 'string' is not assignable to type 'number'."
 new SchemaRegistry<Draft202012Schema>().with({
   $schema: "https://json-schema.org/draft/2020-12/schema",
   $id: "https://example.com/person",
@@ -175,7 +175,7 @@ adds, so a config with that dialect checks schemas that use them.
 Subschemas have the same type, which means they can use your keywords
 too.
 
-```typescript
+```typescript error="7:43-7:47 Type 'number' is not assignable to type 'boolean | undefined'."
 const config = jsonSchemaConfig({
   dialects: [
     extendDialect(draft202012Dialect, { keywords: { even: evenKeyword } })

@@ -244,7 +244,7 @@ checks them using your keyword's type. See
 type, pass your keywords to the dialect's type, using the names they have
 in the dialect:
 
-```typescript
+```typescript error="5:35-5:39 Type 'number' is not assignable to type 'boolean | undefined'."
 import type { Draft202012Schema } from "@hyperjump/json-schema/draft-2020-12";
 
 type MySchema = Draft202012Schema<{ even: typeof evenKeyword }>;
