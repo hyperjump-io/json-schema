@@ -90,6 +90,32 @@ describe("operations", () => {
     });
   });
 
+  describe("JSON text isn't a schema", () => {
+    const operations = /** @type [string, (schema: string) => Promise<unknown>][] */ ([
+      ["compile", (schema) => compile(jsonSchema, schema)],
+      ["validate", (schema) => validate(jsonSchema, schema, 42)],
+      ["annotate", (schema) => annotate(jsonSchema, schema, 42)],
+      ["bundle", (schema) => bundle(jsonSchema, schema)],
+      ["lint", (schema) => lint(jsonSchema, schema)],
+      ["lint's schema option", (schema) => lint(jsonSchema, {}, { schema })]
+    ]);
+
+    test.each(operations)("%s", async (_name, operation) => {
+      await expect(operation(JSON.stringify(v1({ type: "string" })))).rejects.toMatchObject({
+        name: "TypeError",
+        message: expect.stringContaining("got JSON text")
+      });
+    });
+
+    test.each(["{}", "{", `\n{\n  "type": "string",\n}`, `{"type": "string"`])("%j", async (text) => {
+      await expect(compile(jsonSchema, text)).rejects.toThrow("got JSON text");
+    });
+
+    test.each(["{id}.json", "true"])("%s could be a file, so it's a URI", async (uri) => {
+      await expect(compile(jsonSchema, uri)).rejects.toMatchObject({ cause: { code: "ERR_RETRIEVAL_NOT_ALLOWED" } });
+    });
+  });
+
   describe("sessions", () => {
     test("each call has its own session", async () => {
       const registry = new SchemaRegistry().with(v1({ $id: "https://example.com/shared", type: "string" }));

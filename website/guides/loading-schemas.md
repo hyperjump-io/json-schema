@@ -68,6 +68,10 @@ const text = await readFile("./person.schema.json", "utf8");
 const registry = new SchemaRegistry().with(text);
 ```
 
+Only a registry takes text. Functions like `validate` and `compile` treat a
+string as a URI, so passing them JSON text throws a `TypeError`. Add the text
+to a registry, or pass the value from `JSON.parse`.
+
 ### Schemas without `$id`
 
 A schema without an `$id` needs a `retrievalUri` so it can be found, and

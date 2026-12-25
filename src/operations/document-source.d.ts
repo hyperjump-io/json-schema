@@ -1,7 +1,8 @@
 import type { AnySchema } from "../json-schema.d.ts";
 
 /**
- * A document's URI, or the document itself, like a schema. A document given
+ * A document's URI, or the document itself, like a schema. A string is
+ * always a URI, so JSON text is a `TypeError`. A document given
  * as a value is only for that call, in its registry. It's identified by its
  * `$id`, or by a new `urn:uuid:` URI if it doesn't have one, which its
  * relative references are resolved against. An `$id` that a schema in a

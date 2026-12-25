@@ -21,11 +21,15 @@ import { assertOnlyValue } from "../registry/registry-lookup.js";
  * registry never changes.
  *
  * @type (config: JsonSchemaConfig, schema: DocumentSource<unknown>, options?: SessionOptions) => { session: Hyperjump<JsonSchemaConfig>; uri: string }
+ * @throws TypeError if the schema is JSON text instead of a URI
  * @throws Error if a schema given as a value has an `$id` another schema in
  *   the registry has, even if they're identical
  */
 export const callSession = (config, schema, options = {}) => {
   if (typeof schema === "string") {
+    if (jsonObjectText.test(schema)) {
+      throw new TypeError("Expected a URI or a value, but got JSON text. Pass the value from 'JSON.parse' instead, or add a schema to a 'SchemaRegistry' as text and pass its URI.");
+    }
     return { session: sessionFor(config, registryFor(config, options), options), uri: schema };
   }
 
@@ -34,6 +38,13 @@ export const callSession = (config, schema, options = {}) => {
   assertOnlyValue(config, registry, uri);
   return { session: sessionFor(config, registry, options), uri };
 };
+
+/**
+ * The start of a JSON object, even one with a syntax error. A URI can't have
+ * a `{` or a `"`. A `{` alone isn't enough, because a file can be named
+ * `{id}.json`, and other JSON, like `true`, can be a relative URI.
+ */
+const jsonObjectText = /^\s*\{\s*(?:"|\}?\s*$)/;
 
 /**
  * A session for one call, without a document of its own, like `lint`'s

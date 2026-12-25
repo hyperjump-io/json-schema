@@ -21,6 +21,12 @@ what's public.
   make their order and invariants an API, and they changed a lot in
   2026-10. They're reconsidered when someone needs them, like a
   standalone validator generator. `restore` runs a kernel.
+- A string given to an operation is a URI. JSON text is a `TypeError`
+  that says so, because retrieving it failed with an error about a file or
+  `allowRetrieval`. Only text that starts like an object is recognized:
+  `true` is a relative URI, and a file can be named `{id}.json`.
+  Rejected: reading the text as a schema, which gives a string two
+  meanings, and a registry already takes text.
 - The bundler's parts are left for bundling OpenAPI in
   `@hyperjump/openapi`, which needs a different layout
   (`components/schemas`).
