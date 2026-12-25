@@ -246,9 +246,9 @@ the annotated instance API. For more information, see
 
 ## Bundling
 
-`bundle` is in `@hyperjump/json-schema` and takes the config first, with
-the same options as v1's. A bundle of schemas from files needs an `id`
-option, because a schema can't be identified by a file:
+`bundle` moved from `@hyperjump/json-schema/bundle` to
+`@hyperjump/json-schema`. Like the other functions, it takes the config
+first and the schema second, and the registry is an option:
 
 ```typescript
 // v1
@@ -261,6 +261,41 @@ import { bundle } from "@hyperjump/json-schema";
 
 const bundled = await bundle(config, "https://example.com/main", { registry });
 ```
+
+v1's options still work. If you used the `URI` and `UUID` constants for
+`definitionNamingStrategy`, use the strings `"uri"` and `"uuid"` instead.
+
+The biggest change is for schemas in files. v1 identified each embedded
+file by a relative path, like `address.schema.json`, and left the main
+schema without an identifier. In v2, embedded schemas always have absolute
+identifiers, so give the main schema one with the new `id` option. The
+other files get theirs from where they are relative to the main schema:
+
+```typescript
+// v1
+const bundled = await bundle("./schemas/person.schema.json");
+Object.keys(bundled.$defs); // ["address.schema.json"]
+
+// v2
+const bundled = await bundle(config, "./schemas/person.schema.json", {
+  id: "https://example.com/schemas/person.schema.json"
+});
+Object.keys(bundled.$defs); // ["https://example.com/schemas/address.schema.json"]
+```
+
+Without `id`, `bundle` throws if it has to embed a file that doesn't have
+its own `$id`.
+
+Two other changes can affect the bundles you get:
+
+- An embedded schema that has a `$schema` keeps it. v1 removed it when the
+  dialect was the same as the main schema's. In draft-04 to draft-07, v2
+  always removes it, even with `alwaysIncludeDialect`, because those drafts
+  only allow `$schema` at the document's root.
+- Some schemas that v1 bundled are errors in v2, because the bundle wouldn't
+  mean the same thing as the original schemas. For example, you can't embed
+  a 2020-12 schema in a draft-07 schema. See
+  [When a schema can't be bundled](guides/bundling.md#when-a-schema-cant-be-bundled).
 
 For more information, see [Bundling](guides/bundling.md).
 
