@@ -10,10 +10,10 @@ typo in `type` or a keyword in the wrong schema. `integer` allows the
 keywords for numbers.
 
 A `format` is reported if its definition says which types it applies to
-with `types`. Every format JSON Schema defines does. Some formats could
-apply to any type, so they aren't reported. That includes a format the
-dialect doesn't support, one whose definition isn't in the config, and one
-whose definition doesn't say.
+with `types`. The definition of every format in JSON Schema says that. Some
+formats could apply to any type, so they aren't reported. That includes a
+format the dialect doesn't support, one whose definition isn't in the
+config, and one whose definition doesn't say which types it applies to.
 
 It only looks at `type` in the same schema, not at other schemas that
 apply to the same value, like one in an `allOf`. It has no options.

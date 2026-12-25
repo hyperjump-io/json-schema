@@ -12,8 +12,8 @@ Where a schema resource doesn't start, this implementation ignores
 `$schema` and reads the schema in its parent's dialect. It does use one at
 the root of an embedded resource in draft-04 through draft-07, though, and
 one next to `$ref`, where it decides what `$ref` means. Other
-implementations might not do either, so it's an error in the recommended
-preset. It has no options.
+implementations might ignore it in those places or use it in others, so
+it's an error in the recommended preset. It has no options.
 
 ## Examples
 

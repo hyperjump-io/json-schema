@@ -9,8 +9,8 @@ in every dialect, whether it points into the same document or another
 one.
 
 Only targets that are certainly missing are reported, so a target that
-can't be checked isn't, like a URL that `allowRetrieval` refuses or a
-schema that has problems of its own.
+can't be checked isn't reported, like a URL that `allowRetrieval` refuses
+or a schema that has problems of its own.
 
 It needs the schema to be resolved first with `jsonSchemaResolve`.
 Otherwise it does nothing. It has no options.

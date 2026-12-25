@@ -29,7 +29,7 @@ const name = await browse(
 
 A session takes only a configuration, so for a session with its own
 `registry` or `allowRetrieval`, give it a configuration that has them, as
-the example does. That replaces the configuration's registry. If the
+in the example. That replaces the configuration's registry. If the
 configuration has one and you want to keep it too, use
 `registry: config.registry.concat(mine)`.
 

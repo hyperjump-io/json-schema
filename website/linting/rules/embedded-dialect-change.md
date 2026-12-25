@@ -7,7 +7,7 @@ the 2019-09 schema it's in. 2019-09 allows `$schema` at the root of a
 schema with an `$id`, but says a document's schema resources should all
 have the same `$schema`, and leaves what a different one does up to the
 implementation. This implementation reads it in the dialect it names, but
-another might not.
+another might not use that dialect.
 
 2020-12 and later allow any dialect there. Draft-04 through draft-07 don't
 allow `$schema` there at all, which

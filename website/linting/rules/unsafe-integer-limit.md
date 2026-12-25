@@ -9,8 +9,8 @@ JavaScript implementations like this one, can't represent every integer
 beyond that, so they might compare values to the limit inexactly.
 
 Limits like int64's maximum can be deliberate for implementations that use
-64-bit integers, so turn the rule off if yours are. It only looks at `type`
-in the same schema. It has no options.
+64-bit integers, so turn the rule off if your limits are deliberate. It
+only looks at `type` in the same schema. It has no options.
 
 ## Examples
 

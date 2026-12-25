@@ -77,7 +77,7 @@ or name schema files one at a time.
 A default makes your schemas depend on your configuration, so other tools
 won't know how to read them. It's better to give every schema `$schema`.
 The [`implicit-dialect`](../linting/rules/implicit-dialect.md) lint rule
-reports schemas that don't.
+reports schemas without it.
 
 ## Unknown keywords
 

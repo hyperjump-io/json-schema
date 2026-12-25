@@ -6,7 +6,7 @@ In `recommended`, as a warning.
 value in `enum`. Only those values are valid, and their types are already
 known, so `type` never fails on its own, which means removing it says the
 same thing with less. Some tools, like code generators, read `type` rather
-than the values, so turn this rule off if yours do.
+than the values, so turn this rule off if your tools read `type`.
 
 If `type` doesn't allow a value, it does have an effect. Then
 `const-or-enum-value-for-disallowed-type` reports the value instead. Next

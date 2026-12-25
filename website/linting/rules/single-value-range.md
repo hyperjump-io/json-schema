@@ -5,7 +5,7 @@ In `recommended`, as a warning.
 `minimum` and `maximum` with the same value when `type` only allows
 numbers. That value is the only valid one, and `const` says so more
 directly. In draft-04, which doesn't have `const`, a single-value `enum`
-does. The schema's other keywords stay as they are, so replacing the
+says so. The schema's other keywords stay as they are, so replacing the
 limits doesn't change what's valid.
 
 Without `type`, or when `type` allows other types, values of those types

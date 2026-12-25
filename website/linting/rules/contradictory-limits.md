@@ -3,8 +3,8 @@
 In `recommended`, as a warning.
 
 A lower limit above its upper limit, so no value of the type they limit
-is valid. Values of other types still are, which means the schema doesn't
-reject everything, but it's rarely what's meant.
+is valid. Values of other types are still valid, which means the schema
+doesn't reject everything, but it's rarely what's meant.
 
 It checks these limits:
 

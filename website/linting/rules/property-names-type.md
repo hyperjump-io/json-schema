@@ -4,8 +4,9 @@ In `recommended`, as a warning.
 
 `type` in a `propertyNames` schema. Property names are always strings, even
 one that looks like a number, like `"1"`. So a `type` that allows strings,
-like `"string"`, has no effect. One that doesn't, like `"integer"`, rejects
-every property name, which means only objects without properties are valid.
+like `"string"`, has no effect. One that doesn't allow strings, like
+`"integer"`, rejects every property name, which means only objects without
+properties are valid.
 
 The rule only checks `type` in the `propertyNames` schema itself, not in a
 schema it references or combines with `allOf`, because those might also

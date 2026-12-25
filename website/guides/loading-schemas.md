@@ -198,7 +198,7 @@ directory can be retrieved by default. See
 ## HTTP
 
 A schema at an `http:` or `https:` URL is retrieved if `allowRetrieval`
-allows it, and by default nothing on the network is.
+allows it, and by default nothing on the network is allowed.
 
 If you expect to retrieve schemas over HTTP, give the config an HTTP cache
 too, with `httpCache`. Each call has a session of its own, so without one,

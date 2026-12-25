@@ -17,7 +17,7 @@ schema group reads the marks and the group isn't open. An `unevaluated*`
 keyword in another document can read the marks of a schema it references,
 which is a good reason to write one. Any subschema could be referenced
 from another document, but the rule assumes only the root and definitions
-are. See `SchemaGroup`'s `open`.
+are referenced. See `SchemaGroup`'s `open`.
 
 A keyword that marks a property the schema group requires isn't reported
 either, like `properties: { "name": true }` next to `required: ["name"]`.

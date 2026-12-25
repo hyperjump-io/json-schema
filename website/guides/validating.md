@@ -70,7 +70,7 @@ This is the default. Use it for data you already have as a value, like the
 result of `JSON.parse` or an object your code built. It's the fastest.
 
 The value has to be JSON, but TypeScript lets some values through that
-aren't: an object typed `{ name?: string }` can have `name: undefined`. A
+aren't JSON: an object typed `{ name?: string }` can have `name: undefined`. A
 property like that counts as there, so `required` and `minProperties` see
 it, and because `undefined` isn't any type, it fails `type`. That's the
 same however you validate, though it isn't what `JSON.stringify` does,
@@ -119,7 +119,8 @@ recover from, like the trailing comma here.
 JSON allows `{ "age": 1, "age": -1 }`, and readers disagree about what it
 means. The text is validated the way `JSON.parse` reads it: the last
 property with the name is the one that counts, and the earlier ones are
-ignored. So text is valid exactly when the value `JSON.parse` gives is.
+ignored. So text is valid exactly when the value `JSON.parse` gives is
+valid.
 
 Validating doesn't report the repeated name, but browser's parser does, as
 a warning: `fromJson` returns it, and `rejsonParse` adds it to the file. See

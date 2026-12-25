@@ -6,8 +6,9 @@ In `recommended`, as a warning.
 other keywords already require. An object that passes those keywords
 already has that many properties, so `minProperties` never fails on its
 own. It's probably out of date, or it was meant to count properties beyond
-the required ones, which it doesn't. If more properties are required than
-`maxProperties` allows, `contradictory-limits` reports it.
+the required ones, but it counts the required ones too. If more properties
+are required than `maxProperties` allows, `contradictory-limits` reports
+it.
 
 Each required property is counted once. Required properties include:
 
