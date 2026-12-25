@@ -35,7 +35,7 @@ configuration has one and you want to keep it too, use
 
 A session keeps documents as they were when it first retrieved them, so
 start a new session to get changes. Sessions only share an HTTP cache when
-their configuration has a `stack` with one. See
+their configuration has one, from `httpCache` or in its `stack`. See
 [Retrieving less](../guides/retrieval.md#retrieving-less).
 
 ## Browsing
