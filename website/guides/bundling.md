@@ -83,9 +83,9 @@ how references find it. How a schema gets one depends on where it comes from.
 
 A file's path only means something on your machine, so it can't be an
 identifier in a bundle. Use the `id` option to give the main schema an
-identifier, which should be the URL where you'll publish it. The other files
-get theirs from their paths relative to the main schema. In the example,
-`address.schema.json` is next to `person.schema.json`, so it's
+identifier. The other files get theirs from their paths relative to the main
+schema. In the example, `address.schema.json` is next to
+`person.schema.json`, so it's
 `https://example.com/schemas/address.schema.json`, and
 `./address.schema.json` still finds it.
 
@@ -148,7 +148,7 @@ await bundle(config, uri, {
 | Option | What it does |
 | --- | --- |
 | `id` | The main schema's identifier, if it doesn't have an `$id`. Other files are identified relative to it. See [Identifying the schemas](#identifying-the-schemas). It has to be an absolute URL that isn't a `file:` URL and has no fragment. |
-| `externalSchemas` | Schemas that are available where the bundle is used, so they aren't embedded, and neither is anything only they reference. List a file by its path, not by the URL it's published at. |
+| `externalSchemas` | Schemas that are available where the bundle is used, so they aren't embedded, and neither is anything only they reference. List a file by its path, not by the identifier it would get from `id`. |
 | `alwaysIncludeDialect` | Give every embedded schema a `$schema`. By default, a schema that has one keeps it, and one that doesn't only gets it if its dialect is different from the main schema's. Draft-04 to draft-07 only allow `$schema` at the document's root, so there, no embedded schema has one. |
 | `definitionNamingStrategy` | How embedded schemas are named. `"uri"` uses their identifier and is the default. `"uuid"` uses a random UUID. |
 
