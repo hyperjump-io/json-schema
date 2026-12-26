@@ -92,40 +92,11 @@ Object.keys(bundled.$defs); // ["address.schema.json"]
 A relative `$id` is resolved against wherever the bundle is, so this works
 when the bundle is in a file or at a URL.
 
-### Files with absolute identifiers
-
-To give files absolute identifiers instead, use the `id` option. It's the main
-schema's `$id`, and the other files' are resolved against it:
-
-```typescript
-const bundled = await bundle(config, "./schemas/person.schema.json", {
-  id: "https://example.com/schemas/person.schema.json"
-});
-
-Object.keys(bundled.$defs);
-// ["https://example.com/schemas/address.schema.json"]
-```
-
-You need `id` in these cases:
-
-- **You use the bundle as a value**, like `validator(config, bundled)`. A
-  value has no location to resolve a relative `$id` against.
-- **A file references the main schema by its path**, like an
-  `address.schema.json` that references `./person.schema.json`. Without an
-  `$id`, the main schema wouldn't be found if the bundle has another name, so
-  `bundle` throws.
-
-If your schemas reference files in directories above the main schema, `id`
-needs at least that many directories in its path. For example, with an `id` of
-`https://example.com/person`, `./address` and `../address` would be the same
-URL. `bundle` throws if two schemas would get the same identifier. Without
-`id`, the same is true of the URL you put the bundle at.
-
 ### Schemas with an `$id`
 
-A schema that has an `$id` keeps it, even if you pass `id`. References have to
-use that `$id`, not the file's path, and the schema has to be somewhere
-`bundle` can find it by its `$id`, such as a
+A schema that has an `$id` keeps it. References have to use that `$id`, not the
+file's path, and the schema has to be somewhere `bundle` can find it by its
+`$id`, such as a
 [registry](loading-schemas.md#registries):
 
 ```typescript
@@ -171,7 +142,7 @@ await bundle(config, uri, {
 
 | Option | What it does |
 | --- | --- |
-| `id` | The main schema's identifier, if it doesn't have an `$id`. Other files are identified relative to it. See [Identifying the schemas](#identifying-the-schemas). It has to be an absolute URL that isn't a `file:` URL and has no fragment. |
+| `id` | The main schema's identifier, if it doesn't have an `$id`. Other files' identifiers are resolved against it, so they're absolute instead of relative. It has to be an absolute URL that isn't a `file:` URL and has no fragment. |
 | `externalSchemas` | Schemas that are available where the bundle is used, so they aren't embedded, and neither is anything only they reference. List a file by its path, not by the identifier it would get from `id`. |
 | `alwaysIncludeDialect` | Give every embedded schema a `$schema`. By default, a schema that has one keeps it, and one that doesn't only gets it if its dialect is different from the main schema's. Draft-04 to draft-07 only allow `$schema` at the document's root, so there, no embedded schema has one. |
 | `definitionNamingStrategy` | How embedded schemas are named. `"uri"` uses their identifier and is the default. `"uuid"` uses a random UUID. |
@@ -184,10 +155,13 @@ you can give it the schema as a value.
 `bundle` throws instead of making a bundle that wouldn't mean the same thing as
 your schemas. You can fix some of these with its options:
 
-- **A file references the main schema by its path.** Pass `id`. See
-  [Files with absolute identifiers](#files-with-absolute-identifiers).
-- **Two schemas would get the same identifier.** Use a different `id`. See
-  [Files with absolute identifiers](#files-with-absolute-identifiers).
+- **A file references the main schema by its path**, and the main schema has
+  no `$id`. The reference wouldn't find it if the bundle has another name.
+  Pass `id`.
+- **Two schemas would get the same identifier** from `id`. Use an `id` with at
+  least as many directories in its path as your references go up. For example,
+  with `https://example.com/person`, `./address` and `../address` would be the
+  same URL.
 - **A referenced schema is a meta-schema that defines a dialect**, like one
   with `$vocabulary`. Only a document's root defines a dialect, so it
   wouldn't work as a meta-schema in the bundle. List it in
