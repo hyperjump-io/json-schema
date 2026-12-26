@@ -7,47 +7,57 @@ retrieve anything, so it's safe to share and reuse.
 ```typescript
 import { validator } from "@hyperjump/json-schema";
 
-const isPerson = await validator(config, "https://example.com/person");
+const personUri = "https://example.com/person";
+const isPerson = await validator(config, personUri, { registry });
 
 isPerson({ name: "Jason" }); // true
 ```
 
-| Function | Does |
+The examples on this page use the `config` and the `registry` with the
+person schema from [Getting started](../getting-started.md#create-a-config).
+
+| Function | Description |
 | --- | --- |
 | `validator(config, schema, options)` | Compiles and returns a function that validates |
-| `annotator(config, schema, options)` | Compiles and returns a function that also collects [annotations](annotations.md) |
 | `validate(config, schema, value, options)` | Compiles and validates once |
-| `annotate(config, schema, value, options)` | Compiles and annotates once |
 
-Because `validate` and `annotate` compile the schema every time, use them
-for one-off checks, not in a loop.
+Because `validate` compiles the schema every time, even when you pass the
+same one again, use it for one-off checks, not in a loop.
+
+[Configuration](configuration.md#per-call) lists all the options. If the
+schema has a mistake, both functions throw a `SchemaError`. See
+[Invalid schemas](invalid-schemas.md).
 
 ## The schema
 
-You can name a schema by its URI, like `"https://example.com/person"` or a
-`file:` URL, or you can pass the schema itself.
+You can name a schema by its URI, or you can pass the schema itself. A URI
+can identify a schema in a [registry](loading-schemas.md#registries), which
+you pass with the `registry` option, or it can be the URL of a schema to
+retrieve, like a [file](loading-schemas.md#files).
+
+To pass the schema itself, use a JavaScript value:
 
 ```typescript
+import { validate } from "@hyperjump/json-schema";
+
 await validate(config, {
   $schema: "https://json-schema.org/draft/2020-12/schema",
   type: "string"
 }, "Jason"); // true
 ```
 
-A schema you pass as a value is only used for that call. It's identified
-by its `$id`, or by a new `urn:uuid:` URI if it doesn't have one. Its
-errors' `absoluteKeywordLocation` uses that URI, and relative references in
-the schema resolve against it.
+A schema you pass as a value is only used for that call. If it doesn't have
+a `$schema`, which a boolean schema can't have, give the call its dialect
+with the `dialectUri` option.
 
-The schema can reference schemas in a
-[registry](loading-schemas.md#registries), but its `$id` can't be one that
-a registry also has, even if the schemas are identical. A boolean schema
-has no `$schema`, so give the call its dialect with the `dialectUri`
-option.
+The schema is identified by its `$id`, or by a new `urn:uuid:` URI if it
+doesn't have one. Its errors' `absoluteKeywordLocation` uses that URI.
 
-Nothing is cached, so calling `validate(config, schema, value)` with the
-same schema value compiles it again each time. Call `validator` once
-instead.
+The schema can reference schemas in a registry. A relative reference like
+`"address"` resolves against the `$id`, so a schema without an `$id` can
+only use absolute references and references within itself, like
+`"#/$defs/name"`. The `$id` can't be one that a registry also has, even if
+the schemas are identical.
 
 ## What to validate
 
@@ -70,14 +80,10 @@ This is the default. Use it for data you already have as a value, like the
 result of `JSON.parse` or an object your code built. It's the fastest.
 
 The value has to be JSON, but TypeScript lets some values through that
-aren't JSON: an object typed `{ name?: string }` can have `name: undefined`. A
-property like that counts as there, so `required` and `minProperties` see
-it, and because `undefined` isn't any type, it fails `type`. That's the
-same however you validate, though it isn't what `JSON.stringify` does,
-which leaves the property out. Annotating a value with `undefined` in it
-throws a `TypeError`. Other values that aren't JSON, like `NaN`, a `Date`,
-a hole in an array, or an object with inherited properties, aren't
-supported, and what happens with one can depend on the options.
+aren't JSON. For example, an object typed `{ name?: string }` can have
+`name: undefined`. A property set to `undefined` counts as present, so it
+satisfies `required`, but it fails `type`. Other values that aren't JSON,
+like `NaN` or a `Date`, aren't supported.
 
 ### JSON text
 
@@ -91,7 +97,11 @@ validated.
 ```typescript
 import { BASIC, validator } from "@hyperjump/json-schema";
 
-const checkText = await validator(config, "https://example.com/person", { input: "json", output: BASIC });
+const checkText = await validator(config, personUri, {
+  registry,
+  input: "json",
+  output: BASIC
+});
 const result = checkText(`{ "name": "Jason", "age": -1, }`);
 ```
 
@@ -134,22 +144,29 @@ might check a `default` value this way, for example. If you pass a
 document, like the one `fromJson` or `rejsonParse` makes, it's evaluated
 from its root. Errors have the node's positions.
 
+A document's syntax errors don't make it invalid here, because they were
+already reported when it was parsed. Check for them before you validate:
+`fromJson` returns them as `errors`.
+
 ```typescript
 import { fromJson } from "@hyperjump/browser";
 
-const isPersonNode = await validator(config, "https://example.com/person", { input: "node" });
+const isPersonNode = await validator(config, personUri, {
+  registry,
+  input: "node"
+});
 
-const { document } = fromJson(`{ "name": "Jason" }`, "https://example.com/jason.json");
-isPersonNode(document); // true
+const jasonUri = "https://example.com/jason.json";
+const { document, errors } = fromJson(`{ "name": "Jason" }`, jasonUri);
+if (errors.length === 0) {
+  isPersonNode(document); // true
+}
 ```
 
 Here too, when an object has a property name more than once, the last one
-counts. The tree you pass isn't changed. When you annotate one, though,
-the earlier properties with the name aren't annotated, and a plugin is
-given a copy of the object, and of the objects and arrays it's in, without
-them.
+counts.
 
-## Asking why
+## Getting errors
 
 The `output` option sets the output format. The default, `FLAG`, is just a
 boolean. `BASIC` and `DETAILED` return the errors.
@@ -157,7 +174,10 @@ boolean. `BASIC` and `DETAILED` return the errors.
 ```typescript
 import { BASIC, validator } from "@hyperjump/json-schema";
 
-const checkPerson = await validator(config, "https://example.com/person", { output: BASIC });
+const checkPerson = await validator(config, personUri, {
+  registry,
+  output: BASIC
+});
 checkPerson({ age: -1 });
 // { valid: false, errors: [...] }
 ```
@@ -168,15 +188,15 @@ one.
 ## Keeping a compiled schema
 
 `compile` returns the compiled schema itself, a `CompiledSchema`, and
-`validatorFor` and `annotatorFor` make functions from it. They take the
-same options as `validator` and `annotator`, so you can use one compiled
+`validatorFor` makes a function from it. It takes the same `input`,
+`output`, and `plugins` options as `validator`, so you can use one compiled
 schema to validate in different ways. To keep a compiled schema between
 runs, use `serialize` and `restore`. See [Caching](caching.md).
 
 ```typescript
 import { BASIC, compile, validatorFor } from "@hyperjump/json-schema";
 
-const person = await compile(config, "https://example.com/person");
+const person = await compile(config, personUri, { registry });
 const isPerson = validatorFor(person);
 const checkPerson = validatorFor(person, { output: BASIC });
 ```

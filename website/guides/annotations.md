@@ -24,7 +24,9 @@ An annotation belongs to part of a value. In this schema, `"Name"` is the
 ## Getting annotations
 
 `annotate` validates a value and returns it as a JSON AST, which is a tree
-of nodes with each node's annotations attached to it.
+of nodes with each node's annotations attached to it. It compiles the
+schema every time, so to annotate more than one value, use `annotator`,
+which compiles the schema once and returns a function that annotates.
 
 ```typescript
 const annotatePerson = await annotator(config, "https://example.com/person");
@@ -42,6 +44,10 @@ With `input: "json"`, it does the same for JSON text, and the nodes have
 positions. With `input: "node"`, it annotates a node you already have, and
 `node` is the one you passed in, or the root of a document you passed in.
 Like `validator`, it takes an [`output`](output.md) option.
+
+A value with `undefined` in it isn't JSON, so annotating it throws a
+`TypeError`. When an object in JSON text or a node has a property name more
+than once, only the last property with the name is annotated.
 
 ## Reading an annotation
 

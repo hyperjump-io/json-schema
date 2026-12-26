@@ -36,6 +36,11 @@ await validate(config, uri, instance, {
 has the `node` as well. `keyword` has the keyword's `keywordUri`, its
 `absoluteKeywordLocation`, and what it lowered to.
 
+When an object in JSON text or an AST has a property name more than once,
+only the last one is evaluated. In that case, the `node` a plugin gets for
+the object, and for each object and array it's in, is a copy without the
+earlier properties, not the node in the original tree.
+
 When a keyword fails, `explained` says whether that's only because the
 schemas it applied failed, in which case their errors say why. The `BASIC`
 output doesn't report an error of its own for such a keyword. The answer

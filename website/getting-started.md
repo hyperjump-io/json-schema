@@ -246,8 +246,9 @@ to fix it.
 
 - [Dialects](guides/dialects.md) if your schemas use draft-07 or another
   version
-- [Validating](guides/validating.md) for the other ways to validate,
-  including how to get annotations
+- [Validating](guides/validating.md) for the other ways to validate
+- [Annotations](guides/annotations.md) for getting the `title`, `default`,
+  and other values a schema attaches to a value
 - [Invalid schemas](guides/invalid-schemas.md) for handling a schema with
   mistakes
 - [Linting schemas](linting/README.md) for choosing rules and turning them
