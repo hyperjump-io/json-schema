@@ -236,8 +236,8 @@ v1's `annotate` without an instance returned a function that annotates
 values. In v2, that's `annotator`.
 
 v1's `annotate` also threw a `ValidationError` for a value that isn't
-valid. In v2, `output` is `false` instead, and the annotations from the
-schemas the value passed are still on the nodes.
+valid. In v2, `output` is `false` instead, and a value that fails the schema
+has no annotations.
 
 The nodes are `@hyperjump/browser`'s JSON AST, so use its functions, like
 `jsonStep` and `jsonObjectEntries`, where v1 had `step` and `entries` in
