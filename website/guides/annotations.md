@@ -10,7 +10,7 @@ An annotation belongs to part of a value. In this schema, `"Name"` is the
 
 ```json
 {
-  "$schema": "https://json-schema.org/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://example.com/person",
   "title": "Person",
   "type": "object",
@@ -90,7 +90,9 @@ annotation(config, node, "x-internal"); // [true]
 
 They're stored under `https://json-schema.org/keyword/unknown#` followed by
 their name, so `x-internal` is stored under
-`https://json-schema.org/keyword/unknown#x-internal`.
+`https://json-schema.org/keyword/unknown#x-internal`. The name only works if
+no dialect in the config has a keyword with that name. See
+[Ambiguous names](#ambiguous-names).
 
 ## Finding a node
 
@@ -175,11 +177,23 @@ annotation(config, node, "format");
 annotation(config, node, "format", draft202012DialectUri); // ["hostname"]
 ```
 
-What a name means depends on the dialects in the config, so adding a dialect
-can make a call that worked throw, or make the name of an unknown keyword
-mean the new dialect's keyword instead. If the config might change, pass the
-dialect's URI for a name like `format`, and use the keyword's URI for an
-unknown keyword, like `https://json-schema.org/keyword/unknown#units`.
+An unknown keyword's name can also be a keyword in another dialect. For
+example, `itemPattern` is an unknown keyword in 2020-12, but v1 has a keyword
+with that name. If the config has both dialects, the name means v1's keyword,
+so for a value annotated by a 2020-12 schema, you get an empty list, not an
+error. Pass the dialect's URI, or use the unknown keyword's URI:
+
+```typescript
+const unknown = "https://json-schema.org/keyword/unknown";
+
+annotation(config, node, "itemPattern"); // []
+annotation(config, node, "itemPattern", draft202012DialectUri); // ["a"]
+annotation(config, node, `${unknown}#itemPattern`); // ["a"]
+```
+
+Adding a dialect to the config can cause either problem in a call that
+worked before. If the config might change, pass the dialect's URI for names
+like these from the start.
 
 ## Keywords from custom meta-schemas
 
