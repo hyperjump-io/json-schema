@@ -1,9 +1,10 @@
 # Formats
 
 `format` says what kind of string a value is, like `"email"` or
-`"date-time"`. Whether it validates depends on the dialect.
+`"date-time"`. Whether it validates by default depends on the dialect, and
+you can [change the default](#turning-validation-on-or-off).
 
-| Dialect | Description |
+| Dialect | By default |
 | --- | --- |
 | v1, draft-04 to draft-07 | `format` validates. |
 | 2019-09, 2020-12 | `format` only annotates. A value that isn't an email is still valid. |
