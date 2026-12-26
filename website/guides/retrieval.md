@@ -69,27 +69,27 @@ there. That matters when you allow hosts you don't control. Browser's docs
 cover
 [how to keep requests from reaching internal addresses](https://github.com/hyperjump-io/browser/blob/main/website/allow-retrieval.md#what-it-doesnt-protect-against).
 
-## Different rules for different requests
+## Changing what's allowed for one call
 
-A call can have its own list, and so can a session, through the config
-you make it with. Either one replaces the config's list instead of adding
-to it, so a call or a session can allow less than the config does, or more.
+The config's `allowRetrieval` is for every call you make with the config. If
+one call should allow something different, pass `allowRetrieval` to that call.
+
+For example, if each of your customers has their own directory of schemas,
+you don't want one customer's schema to reference another's. When you
+compile a customer's schema, allow only that customer's directory:
 
 ```typescript
-import { Hyperjump } from "@hyperjump/browser";
-
-const isPerson = await validator(config, uri, {
-  allowRetrieval: ["./schemas/"]
-});
-
-const session = new Hyperjump({
-  ...config,
-  allowRetrieval: ["./schemas/"]
+const uri = "./customers/acme/order.schema.json";
+const isOrder = await validator(config, uri, {
+  allowRetrieval: ["./customers/acme/"]
 });
 ```
 
-Use it when parts of your application trust different things. For example,
-each tenant might have its own directory of schemas.
+The call's list replaces the config's list. It isn't added to it, so include
+everything the call needs.
+
+If you browse schemas with a session of your own, you can give it its own list
+too. See [Sessions](../extending/sessions.md).
 
 ## Sending credentials
 
