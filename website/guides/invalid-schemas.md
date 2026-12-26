@@ -6,7 +6,11 @@ used. Instead, `validator` throws a `SchemaError` that lists every
 problem in the document.
 
 ```typescript
-import { SchemaError } from "@hyperjump/json-schema";
+import {
+  SchemaError,
+  SchemaRegistry,
+  validator
+} from "@hyperjump/json-schema";
 
 const registry = new SchemaRegistry().with(`{
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -22,15 +26,18 @@ try {
     throw error;
   }
 
-  for (const message of error.messages) {
-    console.log(message.message);
+  for (const { message, valueLocation } of error.messages) {
+    console.log(valueLocation);
+    console.log(`  ${message}`);
   }
 }
 ```
 
 ```text
-Expected a non-negative integer
-Expected one of 'null', 'boolean', 'object', 'array', 'number', 'string', 'integer', or an array of them
+https://example.com/bad#/minLength
+  Expected a non-negative integer
+https://example.com/bad#/type
+  Expected one of 'null', 'boolean', 'object', 'array', 'number', 'string', 'integer', or an array of them
 ```
 
 The error's own `message` summarizes them:
@@ -39,25 +46,53 @@ The error's own `message` summarizes them:
 The schema at 'https://example.com/bad' is invalid: Expected a non-negative integer (and 1 more problem)
 ```
 
-`messages` are `SchemaMessage`s, which are plain objects:
+## What's checked
 
-| Property | What it is |
-| --- | --- |
-| `message` | What's wrong, like `"Expected a non-negative integer"` |
-| `documentUri` | The URI of the document with the problem |
-| `place` | Where the problem is. Only present if the schema was JSON text. To get it, add schemas as text. See [Loading schemas](loading-schemas.md#json-text-or-a-value). Files and HTTP responses are always text. |
-| `ruleId` | What was checked. For a keyword's value, it's the keyword's URI. Otherwise it's an id like `"unknown-keyword"`. |
-| `source` | `"json-schema"`, or `"json"` for a syntax error |
-| `severity` | `"error"` |
-
-To report them with their positions, see
-[Reporting errors](../unified/reporting-errors.md).
+The whole document is checked, so a mistake makes the schema invalid even if
+it's in a definition that nothing references. In JSON text, so does any
+syntax error, even one the parser can recover from, like a trailing comma.
 
 If a schema references another document that has problems, the error is
 about the first document found to have problems.
 
+### Misspelled keywords
+
+Whether a misspelled keyword, like `minLenght`, is an error depends on the
+dialect. In v1, it's an error. In the other dialects, it's an unknown
+keyword, which is allowed, so the schema compiles and the keyword doesn't
+validate anything. The
+[`unknown-keyword`](../linting/rules/unknown-keyword.md) lint rule finds
+these and suggests the right name.
+
+### Other errors
+
+A `SchemaError` is only for problems in a schema document. If a reference
+doesn't find a schema, for example, or the config doesn't have a schema's
+dialect, `validator` throws a different error. See
+[When a schema can't be loaded](loading-schemas.md#when-a-schema-cant-be-loaded).
+
+## What's in a message
+
+`messages` are `SchemaMessage`s, which are plain objects:
+
+| Property | Description |
+| --- | --- |
+| `message` | What's wrong, like `"Expected a non-negative integer"` |
+| `documentUri` | The URI of the document with the problem |
+| `valueLocation` | The URI of the value with the problem, like `https://example.com/bad#/minLength`. Not every problem has one. A syntax error, for example, doesn't. |
+| `place` | The line and column of the problem. Only present if the schema was JSON text. To get it, add schemas as text. See [Loading schemas](loading-schemas.md#json-text-or-a-value). Files and HTTP responses are always text. |
+| `origin` | Where the schema came from, like `schemas/bad.json`. Only present for a schema in a registry that was added with an `origin`. See [Loading schemas](loading-schemas.md#where-a-schema-came-from). |
+| `ruleId` | What was checked. For a keyword's value, it's the keyword's URI. Otherwise it's an id like `"unknown-keyword"`. |
+| `source` | `"json-schema"`, or `"json"` for a problem with the JSON text |
+| `severity` | `"error"` for a problem that makes the schema invalid. A property name that's in an object more than once is only a `"warn"`, so you only see it along with an error. |
+
+To report them with their positions, see
+[Reporting errors](../unified/reporting-errors.md).
+
 ## Finding problems during development
 
-Lint your schemas to see every problem before your application runs.
+Lint your schemas to find problems before your application runs.
 [`lint`](../linting/from-code.md) returns a schema's problems instead of
-throwing them.
+throwing them. It also finds mistakes that don't make a schema invalid, like
+a misspelled keyword. It only reports what's in the document you give it, so
+lint each document your schemas reference too.
