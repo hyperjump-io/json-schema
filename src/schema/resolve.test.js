@@ -601,16 +601,33 @@ describe("jsonSchemaResolve", () => {
       expect(document.uri).to.equal("file:///other/schema.json");
     });
 
-    test("a relative $id that resolves to a file isn't allowed", async () => {
-      const { file, document } = await resolve(jsonSchema, `{
+    test("a relative $id in a file is relative to the file in an embedded schema", async () => {
+      const { file, document, root } = await resolve(jsonSchema, `{
         "$schema": "${dialectUri}",
-        "$defs": { "foo": { "$id": "foo.json" } }
+        "$defs": { "foo": { "$id": "foo.json", "$ref": "bar.json" } }
       }`, { uri: "file:///folder/schema.json" });
+
+      expect(file.messages).to.eql([]);
+      expect(Object.keys(document.embedded)).to.eql(["file:///folder/schema.json", "file:///folder/foo.json"]);
+      expect(at("/$defs/foo/$ref", root).href).to.equal("file:///folder/bar.json");
+    });
+
+    test("a relative $id at the root of a file isn't allowed", async () => {
+      const { file, document } = await resolve(jsonSchema, `{ "$schema": "${dialectUri}", "$id": "foo.json" }`, { uri: "file:///folder/schema.json" });
 
       expect(file.messages.map((message) => message.reason)).to.eql([
         "'foo.json' identifies the schema by a 'file:' URI. Give it an absolute URI that isn't a file, or no identifier."
       ]);
-      expect(Object.keys(document.embedded)).to.eql(["file:///folder/schema.json"]);
+      expect(document.uri).to.equal("file:///folder/schema.json");
+    });
+
+    test("an embedded schema in a file can't be identified by a file: URI", async () => {
+      const { file } = await resolve(jsonSchema, `{
+        "$schema": "${dialectUri}",
+        "$defs": { "foo": { "$id": "file:///folder/foo.json" } }
+      }`, { uri: "file:///folder/schema.json" });
+
+      expect(ruleIds(file)).to.eql(["file-uri-not-allowed"]);
     });
 
     test("a relative $id under an identifier that isn't a file", async () => {

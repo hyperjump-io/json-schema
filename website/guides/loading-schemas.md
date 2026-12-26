@@ -180,7 +180,8 @@ References in the schema are resolved relative to its file, so a `$ref` of
 A reference, an `$id`, or a `$schema` can't be a `file:` URL, because it
 would only work on your machine. That means a custom meta-schema in a file
 needs an `$id`, and it's found by that `$id` from a
-[registry](#registries).
+[registry](#registries). A schema that's embedded in a file can have a relative
+`$id`, which is resolved against the file, but the root of a file can't.
 
 A `.json` file is a schema if its `$schema` is a dialect, like
 `https://json-schema.org/draft/2020-12/schema`, no matter what it's named.

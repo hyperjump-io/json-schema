@@ -36,13 +36,15 @@ supports, user-defined keywords included.
   it when the problem was found left it off those.
 - `file:` URIs are errors in every dialect (messages quote them as
   written):
-  - As an identifier, including a relative `$id` resolved against a file.
-    A file is where a schema is, not what it is: the identifier would
-    differ on another machine, and a schema not retrieved from a file
-    would resolve references as if it were one, getting around browser's
-    rule that only files can reference files. A relative `$id` in a file
-    needs an ancestor with an absolute non-file identifier. Rejected:
-    refusing it only outside files.
+  - As an identifier written as one. A file is where a schema is, not
+    what it is, so the identifier would differ on another machine.
+    Outside a file, browser refuses the document too, so it can't get
+    around the rule that only files can reference files.
+  - As a relative `$id` at the root of a file, which would say the file is
+    somewhere it isn't. In an embedded schema, a relative `$id` is
+    allowed. It's as portable as a relative reference, and works the same
+    from a file as from a server. Rejected: refusing it there too, which
+    was the rule until 2026-12-26 and only made files stricter.
   - As a reference. It wouldn't find the same schema elsewhere, and in a
     bundle it would name the file, not the embedded schema. Files use
     relative references. A `file:` one has no URI, and in draft-04–07

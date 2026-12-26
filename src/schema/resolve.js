@@ -247,7 +247,7 @@ class Resolver {
     // turn out to be interpreted differently or ignored
     let messageCount = this.#problems.length;
     let keywords = this.#keywords(node, dialect);
-    let effects = this.#collectEffects(keywords, resource, dialect);
+    let effects = this.#collectEffects(keywords, resource, dialect, isDocumentRoot);
 
     // `$schema` is only allowed where a schema resource starts. Anywhere else,
     // it's ignored and the schema is interpreted with its parent's dialect.
@@ -258,7 +258,7 @@ class Resolver {
       dialect = /** @type Dialect */ (parentDialect);
       messageCount = this.#problems.length;
       keywords = this.#keywords(node, dialect);
-      effects = this.#collectEffects(keywords, resource, dialect);
+      effects = this.#collectEffects(keywords, resource, dialect, isDocumentRoot);
     }
 
     if (effects.reference !== undefined) {
@@ -393,8 +393,8 @@ class Resolver {
     }
   }
 
-  /** @type (keywords: KeywordProperty[], resource: JsonSchemaDocumentNode, dialect: Dialect) => Effects */
-  #collectEffects(keywords, resource, dialect) {
+  /** @type (keywords: KeywordProperty[], resource: JsonSchemaDocumentNode, dialect: Dialect, isDocumentRoot: boolean) => Effects */
+  #collectEffects(keywords, resource, dialect, isDocumentRoot) {
     /** @type Effects */
     const effects = { anchors: [], dynamicAnchors: [] };
 
@@ -419,12 +419,12 @@ class Resolver {
             return;
           }
 
-          // A file is where a schema is, not what it is. An identifier that's a
-          // file, including a relative one resolved against a file, isn't the
-          // same on another machine, and in a document that wasn't read from
-          // the filesystem, its references would be resolved as if it were a
-          // file, which would give it access to the filesystem.
-          if (getScheme(baseUri) === "file") {
+          // A file is where a schema is, not what it is, so an identifier
+          // that's written as one isn't the same on another machine. A
+          // relative one in an embedded schema is, because it's relative to
+          // the file it's in, like a reference. At the document's root, it
+          // would say the file is somewhere it isn't.
+          if (getScheme(baseUri) === "file" && (isDocumentRoot || isFileUri(reference))) {
             // It's said as it's written, which is in the document already
             const written = valueNode.type === "json" && valueNode.jsonType === "string" ? valueNode.value : reference;
             this.#message(`'${written}' identifies the schema by a 'file:' URI. Give it an absolute URI that isn't a file, or no identifier.`, valueNode, "file-uri-not-allowed");

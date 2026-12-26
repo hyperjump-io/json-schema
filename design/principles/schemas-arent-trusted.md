@@ -8,9 +8,9 @@ registry.
 - Only what the application allows is retrieved, and by default only
   what's local to it (see
   [`allowRetrieval`](../components/sessions/README.md#what-can-be-retrieved-allowretrieval)).
-- A schema can't be identified by a `file:` URI, and a reference can't be
-  written as one, so only a file can reference files, and only relative to
-  itself (see [Schema validation](../components/schema-validation.md)).
+- An identifier or a reference can't be written as a `file:` URI, so only
+  a file can reference files, and only relative to itself (see
+  [Schema validation](../components/schema-validation.md)).
 - Request headers are a function of the URL, so credentials only go where
   they belong (see browser's
   [Request headers](https://github.com/hyperjump-io/browser/blob/v2/design/components/request-headers.md)).
