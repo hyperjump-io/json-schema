@@ -1,6 +1,6 @@
 import { relativeFileUrl } from "@hyperjump/browser";
 import { pointerAppend } from "@hyperjump/json-pointer";
-import { InvalidIriError, assertIriReference, encodeIriFragment, getScheme, isIriReference, normalizeIri, resolveIri, urlToIri } from "@hyperjump/uri";
+import { InvalidIriError, assertIriReference, encodeIriFragment, getScheme, hasScheme, isIriReference, normalizeIri, resolveIri, urlToIri } from "@hyperjump/uri";
 import { iriPlace, iriProblem, resolveId, toId } from "../identifiers.js";
 import { definitionsOf, keywordOf } from "../definition-of.js";
 import schemaKeyword from "../keywords/schema.js";
@@ -414,8 +414,9 @@ class Resolver {
           try {
             baseUri = resolveId(reference, resource.uri);
           } catch (error) {
-            // There's always a base here, so it's an invalid reference
-            this.#invalidIri(`'${reference}' isn't a valid URI reference: ${iriProblem(error)}`, valueNode, keyword.uri, error);
+            // There's always a base here, but it might not be one a relative
+            // reference can be resolved against
+            this.#invalidReference(reference, resource.uri, valueNode, keyword.uri, error);
             return;
           }
 
@@ -449,7 +450,7 @@ class Resolver {
             assertIriReference(href);
             effects.reference = normalizeIri(resolveIri(href, resource.uri));
           } catch (error) {
-            this.#invalidIri(`'${href}' isn't a valid URI reference: ${iriProblem(error)}`, valueNode, keyword.uri, error);
+            this.#invalidReference(href, resource.uri, valueNode, keyword.uri, error);
           }
         },
         defineDialect: (definition) => {
@@ -531,7 +532,7 @@ class Resolver {
     try {
       assertIriReference(node.value);
     } catch (error) {
-      this.#invalidIri(`'${node.value}' isn't a valid URI reference: ${iriProblem(error)}`, node, keywordUri, error);
+      this.#invalidReference(node.value, resource.uri, node, keywordUri, error);
       return node;
     }
 
@@ -543,7 +544,7 @@ class Resolver {
     try {
       return reference(node, normalizeIri(resolveIri(node.value, resource.uri)));
     } catch (error) {
-      this.#invalidIri(`'${node.value}' isn't a valid URI reference: ${iriProblem(error)}`, node, keywordUri, error);
+      this.#invalidReference(node.value, resource.uri, node, keywordUri, error);
       return node;
     }
   }
@@ -672,6 +673,22 @@ class Resolver {
     }
 
     this.#message(`The '${uri}' meta-schema describes itself, so its dialect has to be in the 'dialects' option of jsonSchemaConfig.`, node, "unknown-dialect");
+  }
+
+  /**
+   * A reference that isn't valid, or that's relative and can't be resolved
+   * against its schema's URI. A `urn:` URI has no path to resolve one
+   * against, which is what a schema given as a value has if it doesn't have
+   * an identifier.
+   *
+   * @type (reference: string, baseUri: Id, node: Node, ruleId: string, error: unknown) => void
+   */
+  #invalidReference(reference, baseUri, node, ruleId, error) {
+    if (isIriReference(reference) && !hasScheme(reference) && getScheme(baseUri) === "urn") {
+      this.#message(`'${reference}' is relative, and the schema isn't identified by a URI it can be resolved against. Identify the schema with an absolute URI, like 'https://example.com/schema'.`, node, ruleId);
+    } else {
+      this.#invalidIri(`'${reference}' isn't a valid URI reference: ${iriProblem(error)}`, node, ruleId, error);
+    }
   }
 
   /**

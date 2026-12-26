@@ -508,6 +508,26 @@ describe("jsonSchemaResolve", () => {
       expect(at("/$defs/b/$ref", root).href).to.equal(undefined);
     });
 
+    test("a relative $id or reference that can't be resolved against a urn: URI says so", async () => {
+      const { file } = await resolve(jsonSchema, `{
+        "$schema": "${dialectUri}",
+        "$id": "urn:example:a",
+        "$defs": {
+          "a": { "$id": "./a.schema.json" },
+          "b": { "$ref": "./a.schema.json" },
+          "c": { "$ref": "#/$defs/b" },
+          "d": { "$ref": "urn:example" }
+        }
+      }`);
+
+      const relative = "'./a.schema.json' is relative, and the schema isn't identified by a URI it can be resolved against. Identify the schema with an absolute URI, like 'https://example.com/schema'.";
+      expect(file.messages.map(({ reason, ruleId }) => [reason, ruleId])).to.eql([
+        [relative, idKeyword.uri],
+        [relative, "https://example.com/keyword/ref"],
+        ["'urn:example' isn't a valid URI reference: a urn URI's path must be a NID, \":\", and an NSS, in ASCII, like example:a", "https://example.com/keyword/ref"]
+      ]);
+    });
+
     test("identifiers and references are normalized", async () => {
       const { document, root } = await resolve(jsonSchema, `{
         "$schema": "${dialectUri}",

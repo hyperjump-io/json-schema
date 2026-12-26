@@ -475,6 +475,12 @@ describe("bundle", () => {
       }
     });
 
+    test("without 'id', a file's bundle can't be used as a value, and the error says why", async () => {
+      const bundled = await bundle(fileJsonSchema, fileUri("main.schema.json"));
+
+      await expect(compile(fileJsonSchema, bundled)).rejects.toThrow("'string.schema.json' is relative, and the schema isn't identified by a URI it can be resolved against.");
+    });
+
     test("a main schema that's referenced by its path needs 'id'", async () => {
       const parent = fileUri("nested/parent.schema.json");
 
