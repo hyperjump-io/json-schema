@@ -8,16 +8,14 @@ give a schema to a tool that can't follow references between documents.
 import { writeFile } from "node:fs/promises";
 import { bundle } from "@hyperjump/json-schema";
 
-const bundled = await bundle(config, "./schemas/person.schema.json", {
-  id: "https://example.com/schemas/person.schema.json"
-});
+const bundled = await bundle(config, "./schemas/person.schema.json");
 
 const json = JSON.stringify(bundled, null, 2);
 await writeFile("./person.bundle.schema.json", json);
 ```
 
 `bundle` returns the bundle as a plain JSON value, so you can write it to a
-file, send it in a response, or validate with it.
+file or send it in a response.
 
 For example, `person.schema.json` references `address.schema.json`:
 
@@ -49,16 +47,15 @@ The bundle has both:
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.com/schemas/person.schema.json",
   "type": "object",
   "properties": {
     "name": { "type": "string" },
     "address": { "$ref": "./address.schema.json" }
   },
   "$defs": {
-    "https://example.com/schemas/address.schema.json": {
+    "address.schema.json": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "$id": "https://example.com/schemas/address.schema.json",
+      "$id": "address.schema.json",
       "type": "object",
       "properties": {
         "street": { "type": "string" }
@@ -81,21 +78,39 @@ how references find it. How a schema gets one depends on where it comes from.
 
 ### Files
 
-A file's path only means something on your machine, so it can't be an
-identifier in a bundle. Use the `id` option to give the main schema an
-identifier. The other files get theirs from their paths relative to the main
-schema. In the example, `address.schema.json` is next to
-`person.schema.json`, so it's
-`https://example.com/schemas/address.schema.json`, and
-`./address.schema.json` still finds it.
+An embedded file is identified by its path relative to the main schema. In the
+example, `address.schema.json` is next to `person.schema.json`, so its `$id` is
+`address.schema.json`, and `./address.schema.json` still finds it. The main
+schema isn't given an `$id`.
+
+A relative `$id` is resolved against wherever the bundle is, so this works
+when the bundle is in a file or at a URL. To give the schemas absolute
+identifiers instead, use the `id` option. It's the main schema's `$id`, and
+the other files' are resolved against it:
+
+```typescript
+const bundled = await bundle(config, "./schemas/person.schema.json", {
+  id: "https://example.com/schemas/person.schema.json"
+});
+
+Object.keys(bundled.$defs);
+// ["https://example.com/schemas/address.schema.json"]
+```
+
+You need `id` in these cases:
+
+- **You use the bundle as a value**, like `validator(config, bundled)`. A
+  value has no location to resolve a relative `$id` against.
+- **A file references the main schema by its path**, like an
+  `address.schema.json` that references `./person.schema.json`. Without an
+  `$id`, the main schema wouldn't be found if the bundle has another name, so
+  `bundle` throws.
 
 If your schemas reference files in directories above the main schema, `id`
 needs at least that many directories in its path. For example, with an `id` of
 `https://example.com/person`, `./address` and `../address` would be the same
-URL. `bundle` throws if two schemas would get the same identifier.
-
-You don't need `id` if the main schema is a file that doesn't reference
-anything.
+URL. `bundle` throws if two schemas would get the same identifier. Without
+`id`, the same is true of the URL you put the bundle at.
 
 ### Schemas with an `$id`
 
@@ -160,8 +175,8 @@ you can give it the schema as a value.
 `bundle` throws instead of making a bundle that wouldn't mean the same thing as
 your schemas. You can fix some of these with its options:
 
-- **A file needs an identifier.** A file without an `$id` would be embedded,
-  and you didn't pass `id`.
+- **A file references the main schema by its path.** Pass `id`. See
+  [Files](#files).
 - **Two schemas would get the same identifier.** Use a different `id`. See
   [Files](#files).
 - **A referenced schema is a meta-schema that defines a dialect**, like one

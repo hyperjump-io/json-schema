@@ -141,12 +141,13 @@ const bundleDocuments = (main, documents, dialects, options, generated) => {
 /**
  * What each document in a bundle is identified as. A schema can't be
  * identified by a `file:` URI, so a file without an identifier of its own
- * is identified by the `id` option: the main schema is that, and every
- * other file is where it is relative to the main schema, resolved against
- * it, so references between them find the same schemas. A main schema from
- * a file that embeds nothing isn't given one. A main schema whose URI was
- * generated is identified by the `id` option, or isn't identified, like a
- * file. Anything else keeps its URI.
+ * is identified by where it is relative to the main schema, which
+ * references between them find it by. The main schema is identified by the
+ * `id` option, and the other files' identifiers are resolved against it.
+ * Without `id`, the main schema has no identifier and theirs are relative,
+ * so they're resolved against wherever the bundle is. A main schema whose
+ * URI was generated is identified by the `id` option too, or isn't
+ * identified. Anything else keeps its URI.
  *
  * @type (main: JsonSchemaDocumentNode, documents: JsonSchemaDocumentNode[], id: string | undefined, generated: boolean) => (uri: Id) => string | undefined
  */
@@ -160,15 +161,48 @@ const identifierFor = (main, documents, id, generated) => {
   }
 
   if (id === undefined) {
-    const file = documents.find((document) => isFile(document.uri));
-    if (file !== undefined) {
-      throw Error(`'${relativeFileUrl(file.uri)}' can't be embedded without an identifier, because a schema can't be identified by a file. Give the bundle an identifier with the 'id' option, and the files are identified relative to it.`);
-    }
-    return (uri) => isFile(uri) ? undefined : uri;
+    assertNotReferencedByPath(main, documents);
+    return (uri) => {
+      if (!isFile(uri)) {
+        return uri;
+      } else if (uri === main.uri) {
+        return undefined;
+      }
+
+      const relative = toRelativeIri(uri, main.uri);
+      if (isIri(relative)) {
+        // It's on another host, like a network share, so it's still absolute
+        throw Error(`'${relativeFileUrl(uri)}' can't be embedded in '${relativeFileUrl(main.uri)}', because it has no path relative to it`);
+      }
+      return relative;
+    };
   }
 
   const base = bundleId(id);
   return (uri) => isFile(uri) ? resolveIri(toRelativeIri(uri, main.uri) || base, base) : uri;
+};
+
+/**
+ * A main schema without an identifier is only found by where the bundle is,
+ * which isn't the path its file had. A reference to that path wouldn't find
+ * it, but a fragment-only one in the main schema does.
+ *
+ * @type (main: JsonSchemaDocumentNode, documents: JsonSchemaDocumentNode[]) => void
+ */
+const assertNotReferencedByPath = (main, documents) => {
+  for (const document of [main, ...documents]) {
+    for (const reference of referencesIn(document)) {
+      if (reference.toSchema === false || toAbsoluteIri(reference.href) !== main.uri) {
+        continue;
+      }
+
+      const json = jsonValue(/** @type JsonSchemaReferenceNode */ (reference));
+      const written = typeof json === "string" ? json : /** @type {{ $ref?: Json }} */ (json).$ref;
+      if (written !== "" && !(typeof written === "string" && written.startsWith("#"))) {
+        throw Error(`'${relativeFileUrl(document.uri)}' references '${relativeFileUrl(main.uri)}' by its path, which wouldn't find it in the bundle. Give the bundle an identifier with the 'id' option.`);
+      }
+    }
+  }
 };
 
 /**

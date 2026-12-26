@@ -25,9 +25,12 @@
   - An `id` that gives two schemas the same identifier is an error
     before anything is embedded, so it doesn't depend on how definitions
     are named. With UUIDs, nothing else would catch it.
-  - Rejected: a file's bundle without an identifier, which the rule
-    about `file:` identifiers makes invalid (see
-    [Schema validation](schema-validation.md)).
+  - Without `id`, embedded files get relative identifiers, which are
+    resolved against wherever the bundle is (see
+    [Schema validation](schema-validation.md)). The bundle has no local
+    paths in it and is the same in every checkout. The main schema has no
+    identifier, so a reference to its path is an error: it would only be
+    found if the bundle was saved under the same name.
   - Rejected: rewriting references into the bundle
     (`#/$defs/address/...`), which makes an embedded file not a resource
     and changes how its references and dynamic anchors resolve.

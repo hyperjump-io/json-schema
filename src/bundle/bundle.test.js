@@ -1,4 +1,5 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { cwd } from "node:process";
 import { pathToFileURL } from "node:url";
@@ -430,11 +431,67 @@ describe("bundle", () => {
       expect(validatorFor(compiled)({ foo: 1 })).to.equal(false);
     });
 
-    test("embedding a file without 'id' is an error", async () => {
-      await expect(bundle(fileJsonSchema, fileUri("main.schema.json"))).rejects.toThrow("Give the bundle an identifier with the 'id' option");
+    test("without 'id', embedded files are identified relative to the main schema", async () => {
+      const bundled = await bundle(fileJsonSchema, fileUri("nested/main.schema.json"));
+
+      expect(bundled).to.eql({
+        $schema: draft202012DialectUri,
+        type: "object",
+        properties: {
+          foo: { $ref: "string.schema.json" },
+          bar: { $ref: "../string.schema.json" }
+        },
+        $defs: {
+          "string.schema.json": {
+            $id: "string.schema.json",
+            $schema: draft202012DialectUri,
+            type: "string",
+            minLength: 1
+          },
+          "../string.schema.json": {
+            $id: "../string.schema.json",
+            $schema: draft202012DialectUri,
+            type: "string"
+          }
+        }
+      });
     });
 
-    test("a file that embeds nothing doesn't need 'id'", async () => {
+    test("without 'id', a file's bundle validates like its files wherever it's saved", async () => {
+      const bundled = await bundle(fileJsonSchema, fileUri("nested/main.schema.json"));
+
+      const directory = mkdtempSync(join(tmpdir(), "bundle-"));
+      try {
+        const path = join(directory, "other-name.schema.json");
+        writeFileSync(path, JSON.stringify(bundled));
+        const uri = pathToFileURL(path).href;
+        const isValid = validatorFor(await compile(allDialects({ allowRetrieval: [uri] }), uri));
+
+        expect(isValid({ foo: "a", bar: "" })).to.equal(true);
+        expect(isValid({ foo: "" })).to.equal(false);
+        expect(isValid({ bar: 1 })).to.equal(false);
+      } finally {
+        rmSync(directory, { recursive: true });
+      }
+    });
+
+    test("a main schema that's referenced by its path needs 'id'", async () => {
+      const parent = fileUri("nested/parent.schema.json");
+
+      await expect(bundle(fileJsonSchema, parent)).rejects.toThrow("child.schema.json' references 'src/bundle/file-schemas/nested/parent.schema.json' by its path, which wouldn't find it in the bundle. Give the bundle an identifier with the 'id' option.");
+
+      const bundled = /** @type Record<string, Json> */ (await bundle(fileJsonSchema, parent, { id: "https://example.com/parent.schema.json" }));
+      expect(Object.keys(/** @type object */ (bundled.$defs))).to.eql(["https://example.com/child.schema.json"]);
+    });
+
+    test("a main schema that references itself with a fragment doesn't need 'id'", async () => {
+      const bundled = /** @type Record<string, Json> */ (await bundle(fileJsonSchema, fileUri("nested/recursive.schema.json")));
+
+      expect(bundled.$id).to.equal(undefined);
+      expect(Object.keys(/** @type object */ (bundled.$defs))).to.eql(["string.schema.json"]);
+    });
+
+    test("a file that embeds nothing isn't given an identifier without 'id'", async () => {
       expect(await bundle(fileJsonSchema, fileUri("string.schema.json"))).to.eql({ $schema: draft202012DialectUri, type: "string" });
     });
 

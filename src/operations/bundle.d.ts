@@ -16,19 +16,21 @@ import type { DocumentSource } from "./document-source.d.ts";
  * Meta-schemas aren't bundled.
  *
  * The main schema always has `$schema`. It's identified by its URI, unless
- * it's a file. A schema can't be identified by a file, so a main schema
- * from a file is identified by the `id` option, and each embedded file is
- * identified where it is relative to the main schema, resolved against
- * `id`, so references between them find the same schemas. A file with an
- * `$id` of its own, and anything that isn't a file, keeps its URI. A main
- * schema from a file that embeds nothing doesn't need `id`, and isn't
- * given an identifier without it.
+ * it's a file. A schema can't be identified by a file, so each embedded
+ * file is identified by where it is relative to the main schema, so
+ * references between them find the same schemas. The `id` option
+ * identifies a main schema from a file, and the embedded files'
+ * identifiers are resolved against it. Without `id`, the main schema isn't
+ * given an identifier and theirs are relative, so the bundle has to be
+ * somewhere they can be resolved against, like a file or a URL. A file
+ * with an `$id` of its own, and anything that isn't a file, keeps its URI.
  *
  * @throws Error if a schema can't be embedded: a reference finds a schema
  * that's identified by a different URI, the root of a referenced schema is
  * a `$ref` that replaces the whole object (draft-04 through draft-07),
- * which would ignore its identifier, a file would be embedded without
- * `id`, or the main schema's dialect has nowhere to put it. Also if `id`
+ * which would ignore its identifier, a file references the main schema by
+ * its path and there's no `id`, or the main schema's dialect has nowhere to
+ * put it. Also if `id`
  * isn't an absolute URI, is a file, or has a fragment, or if it would give
  * two schemas the same identifier.
  * @throws Error if a document the bundle would embed isn't a schema. Its
@@ -69,10 +71,11 @@ export type BundleOptions = {
    * schema has no identifier in the bundle. A schema can't be
    * identified by a file, so each embedded file is identified relative to
    * it, where the file is relative to the main schema
-   * (`https://example.com/schemas/common/address.schema.json`), and
-   * references between them find the same schemas. It's needed to embed a
-   * file that doesn't have an `$id` of its own. A schema that isn't a file,
-   * or has an `$id`, keeps it. It has to be an absolute URI that isn't a
+   * (`https://example.com/schemas/common/address.schema.json`, or
+   * `common/address.schema.json` without `id`), and references between them
+   * find the same schemas. It's needed for a main schema that a file
+   * references by its path. A schema that isn't a file, or has an `$id`,
+   * keeps it. It has to be an absolute URI that isn't a
    * file, without a fragment.
    */
   id?: string;

@@ -265,28 +265,27 @@ const bundled = await bundle(config, "https://example.com/main", { registry });
 v1's options still work. If you used the `URI` and `UUID` constants for
 `definitionNamingStrategy`, use the strings `"uri"` and `"uuid"` instead.
 
-The biggest change is for schemas in files. v1 identified each embedded
-file by a relative path, like `address.schema.json`, and left the main
-schema without an identifier. In v2, embedded schemas always have absolute
-identifiers, so give the main schema one with the new `id` option. The
-other files get theirs from where they are relative to the main schema:
+Schemas in files are bundled the way they were in v1: each embedded file is
+identified by a relative path, like `address.schema.json`, and the main
+schema has no identifier. In v2, you can also give the main schema an
+identifier with the new `id` option, and the other files get absolute
+identifiers from where they are relative to it:
 
 ```typescript
-// v1
-const bundled = await bundle("./schemas/person.schema.json");
+const bundled = await bundle(config, "./schemas/person.schema.json");
 Object.keys(bundled.$defs); // ["address.schema.json"]
 
-// v2
-const bundled = await bundle(config, "./schemas/person.schema.json", {
+const identified = await bundle(config, "./schemas/person.schema.json", {
   id: "https://example.com/schemas/person.schema.json"
 });
-Object.keys(bundled.$defs); // ["https://example.com/schemas/address.schema.json"]
+Object.keys(identified.$defs);
+// ["https://example.com/schemas/address.schema.json"]
 ```
 
-Without `id`, `bundle` throws if it has to embed a file that doesn't have
-its own `$id`.
+You need `id` if one of the files references the main schema by its path, or
+if you use the bundle as a value instead of from a file or a URL.
 
-Two other changes can affect the bundles you get:
+Two changes can affect the bundles you get:
 
 - An embedded schema that has a `$schema` keeps it. v1 removed it when the
   dialect was the same as the main schema's. In draft-04 to draft-07, v2
