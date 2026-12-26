@@ -3,8 +3,7 @@
 Some keywords, like `title`, `description`, `default`, `examples`,
 `deprecated`, and `readOnly`, don't validate anything. Instead, they
 describe the value, and their values are annotations. A form generator can
-use them for labels and default values. An editor can show a `description`
-on hover.
+use a `title` as a label. An editor can show a `description` on hover.
 
 An annotation belongs to part of a value. In this schema, `"Name"` is the
 `title` of the `name` property, not of the whole object.
@@ -29,7 +28,10 @@ schema every time, so to annotate more than one value, use `annotator`,
 which compiles the schema once and returns a function that annotates.
 
 ```typescript
-const annotatePerson = await annotator(config, "https://example.com/person");
+import { annotator } from "@hyperjump/json-schema";
+
+const personUri = "https://example.com/person";
+const annotatePerson = await annotator(config, personUri, { registry });
 const { output, node } = annotatePerson({ name: "Jason" });
 
 output; // true
@@ -43,7 +45,20 @@ Each part of the value has its own node, with its own annotations. See
 With `input: "json"`, it does the same for JSON text, and the nodes have
 positions. With `input: "node"`, it annotates a node you already have, and
 `node` is the one you passed in, or the root of a document you passed in.
-Like `validator`, it takes an [`output`](output.md) option.
+Annotating adds to the annotations a node already has, so if you annotate
+the same node twice, it has each annotation twice.
+
+Like `validator`, it takes an [`output`](output.md) option, and the result's
+`output` is what `validator` would return. The result also has a `status`,
+which says how well JSON text could be parsed:
+
+| Status | Description |
+| --- | --- |
+| `"success"` | The text has no syntax errors. |
+| `"recovered"` | The text has syntax errors, like a trailing comma, but the parser could tell what each one was meant to be. |
+| `"failure"` | Part of the text couldn't be parsed. If the text has no value at all, `node` is an error node. |
+
+For a JavaScript value or a node, `status` is always `"success"`.
 
 A value with `undefined` in it isn't JSON, so annotating it throws a
 `TypeError`. When an object in JSON text or a node has a property name more
@@ -66,49 +81,16 @@ a keyword, one from each schema that applied to it. Two schemas in an
 `allOf` might each have a `title`, for example. A node without the
 annotation gets an empty list.
 
-### Ambiguous names
-
-Most annotation keywords, like `title` and `description`, are the same
-keyword in every dialect, so the name is all you need. `format` is the
-exception. Dialects define formats differently, like `hostname`, which
-allows different values in v1 than it does in 2020-12, so every dialect has
-its own `format` keyword. If the config has more than one dialect,
-`annotation` can't tell which `format` you mean and throws an error. Pass
-the URI of the dialect you mean:
+Some unknown keywords are annotations, like `x-` keywords in v1. You can
+read them by name too:
 
 ```typescript
-import { draft202012DialectUri } from "@hyperjump/json-schema/draft-2020-12";
-
-// The config has v1 and 2020-12
-annotation(config, node, "format"); // Error: The 'format' keyword is ambiguous
-annotation(config, node, "format", draft202012DialectUri); // ["hostname"]
+annotation(config, node, "x-internal"); // [true]
 ```
 
-This means that the same call can behave differently depending on which
-dialects are in the config. `annotation(config, node, "format")` works
-when v1 is the only dialect, and starts to throw when you add 2020-12,
-even for a value that was annotated by a v1 schema. If you're writing code
-that takes a config from somewhere else, or you expect to add dialects
-later, pass the dialect's URI for a name like `format` from the start.
-
-A name that no dialect in the config has is an unknown keyword, and that
-depends on the config too. If you add a dialect that has a keyword with
-that name, the name means that keyword instead, and you need the unknown
-keyword's URI, like `https://json-schema.org/keyword/unknown#units`, to
-read the annotation.
-
-### Keywords from custom meta-schemas
-
-`annotation` doesn't look up names in a dialect that a
-[custom meta-schema](dialects.md#custom-meta-schemas) defines, and you
-can't pass that dialect's URI. The keywords it shares with a dialect in the
-config, like 2020-12, are found by name in that one. For a keyword from
-your own vocabulary, which no dialect you gave has, use the keyword's URI,
-which is never ambiguous:
-
-```typescript
-annotation(config, node, "https://example.com/keyword/units"); // ["kg"]
-```
+They're stored under `https://json-schema.org/keyword/unknown#` followed by
+their name, so `x-internal` is stored under
+`https://json-schema.org/keyword/unknown#x-internal`.
 
 ## Finding a node
 
@@ -116,8 +98,8 @@ annotation(config, node, "https://example.com/keyword/units"); // ["kg"]
 the node for `name`, so you need to get to that node first. The tree is a
 JSON AST from
 [`@hyperjump/browser`](https://github.com/hyperjump-io/browser/blob/main/website/parsing.md),
-so you can read it with that package's functions. `jsonPointerGet` takes a JSON Pointer, and
-`jsonStep` takes one property name or array index:
+so you can read it with that package's functions. `jsonPointerGet` takes a
+JSON Pointer, and `jsonStep` takes one property name or array index:
 
 ```typescript
 import { jsonPointerGet, jsonStep } from "@hyperjump/browser";
@@ -126,6 +108,8 @@ annotation(config, jsonPointerGet("/name", node), "title"); // ["Name"]
 annotation(config, jsonStep("name", node), "title"); // ["Name"]
 ```
 
+Both throw an error if there's nothing at that location, so check that an
+optional property is there first, with `jsonObjectHas("name", node)`.
 `jsonObjectEntries` and `jsonArrayIter` go through an object's properties
 and an array's items.
 
@@ -139,7 +123,10 @@ example finds the values a schema says are deprecated:
 ```typescript
 import { visit } from "unist-util-visit";
 
-const annotatePerson = await annotator(config, "https://example.com/person", { input: "json" });
+const annotatePerson = await annotator(config, personUri, {
+  registry,
+  input: "json"
+});
 const { node } = annotatePerson(text);
 
 visit(node, "json", (valueNode) => {
@@ -155,14 +142,57 @@ Annotations follow the spec, so only schemas that a value passes can
 annotate it. An `anyOf` schema that fails doesn't contribute anything, and
 neither does the `else` of an `if` that passed.
 
-Some unknown keywords are annotations, like `x-` keywords in v1. They're
-stored under `https://json-schema.org/keyword/unknown#` followed by their
-name, so `x-internal` is stored under
-`https://json-schema.org/keyword/unknown#x-internal`.
+That means a value that fails the schema has no annotations anywhere, not
+even on the parts that are valid, because the schema for the whole value
+failed. Check `output` before you rely on them.
+
+Only values that exist have annotations. If `name` has a `default` and you
+annotate `{}`, there's no node for `name`, so you don't get its `default`.
 
 To also see annotations from schemas that fail, use an
 [evaluation plugin](../extending/plugins.md), which is useful for showing a
 `description` in a document that has errors.
+
+## Ambiguous names
+
+Most annotation keywords, like `title` and `description`, are the same
+keyword in every dialect, so the name is all you need. `format` is the
+exception. Dialects define formats differently, like `hostname`, which
+allows different values in v1 than it does in 2020-12, so every dialect has
+its own `format` keyword. If the config has more than one dialect,
+`annotation` can't tell which `format` you mean and throws an error. Pass
+the URI of the dialect you mean:
+
+```typescript
+import {
+  draft202012DialectUri
+} from "@hyperjump/json-schema/draft-2020-12";
+
+// The config has v1 and 2020-12
+annotation(config, node, "format");
+// Error: The 'format' keyword is ambiguous...
+
+annotation(config, node, "format", draft202012DialectUri); // ["hostname"]
+```
+
+What a name means depends on the dialects in the config, so adding a dialect
+can make a call that worked throw, or make the name of an unknown keyword
+mean the new dialect's keyword instead. If the config might change, pass the
+dialect's URI for a name like `format`, and use the keyword's URI for an
+unknown keyword, like `https://json-schema.org/keyword/unknown#units`.
+
+## Keywords from custom meta-schemas
+
+`annotation` doesn't look up names in a dialect that a
+[custom meta-schema](dialects.md#custom-meta-schemas) defines, and you
+can't pass that dialect's URI. The keywords it shares with a dialect in the
+config, like 2020-12, are found by name in that one. For a keyword from
+your own vocabulary, which no dialect you gave has, use the keyword's URI,
+which is never ambiguous:
+
+```typescript
+annotation(config, node, "https://example.com/keyword/units"); // ["kg"]
+```
 
 ## What a schema evaluated
 
@@ -173,7 +203,10 @@ that isn't in the set is one the schema doesn't describe, which in an
 open schema is often a typo.
 
 ```typescript
-const annotatePerson = await annotator(config, "https://example.com/person", { evaluated: true });
+const annotatePerson = await annotator(config, personUri, {
+  registry,
+  evaluated: true
+});
 const { node } = annotatePerson({ name: "Jason", nmae: "Jason" });
 
 node.data?.evaluated; // Set { "name" }
@@ -195,10 +228,17 @@ those formats anyway, and each value that isn't in one gets the format's
 name in `data.invalidFormats`.
 
 ```typescript
-const annotatePerson = await annotator(config, "https://example.com/person", { formats: true });
-const { node } = annotatePerson({ email: "jason at example.com" });
+import { annotate } from "@hyperjump/json-schema";
+import { jsonPointerGet } from "@hyperjump/browser";
 
-node.children[0].children[1].data?.invalidFormats; // ["email"]
+const contact = { email: "jason at example.com" };
+const { output, node } = await annotate(config, {
+  $schema: "https://json-schema.org/draft/2020-12/schema",
+  properties: { email: { format: "email" } }
+}, contact, { formats: true });
+
+output; // true
+jsonPointerGet("/email", node).data?.invalidFormats; // ["email"]
 ```
 
 Only formats your config defines are checked (see
