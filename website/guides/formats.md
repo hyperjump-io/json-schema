@@ -29,7 +29,7 @@ To turn it on for only some 2020-12 schemas, leave `validateFormats` out and
 give those schemas a [custom meta-schema](dialects.md#custom-meta-schemas)
 that uses the `format-assertion` vocabulary:
 
-```json
+```json {10}
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://example.com/strict-formats",
