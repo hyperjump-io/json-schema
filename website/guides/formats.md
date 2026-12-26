@@ -1,12 +1,18 @@
 # Formats
 
 `format` says what kind of string a value is, like `"email"` or
-`"date-time"`. Whether it's checked depends on the dialect.
+`"date-time"`. Whether it validates depends on the dialect.
 
-| Dialect | What format does |
+| Dialect | Description |
 | --- | --- |
-| v1, draft-04 to draft-07 | Validates |
-| 2019-09, 2020-12 | Only annotates. A value that isn't an email is still valid. |
+| v1, draft-04 to draft-07 | `format` validates. |
+| 2019-09, 2020-12 | `format` only annotates. A value that isn't an email is still valid. |
+
+A format only applies to values of its type. `"email"` only checks strings,
+so `42` is valid against `{ "format": "email" }`. Use `type` to require a
+string.
+
+## Turning validation on or off
 
 The `validateFormats` option of `jsonSchemaConfig` overrides the dialect
 for every schema:
@@ -18,23 +24,58 @@ const config = jsonSchemaConfig({
 });
 ```
 
-Where formats only annotate, linting still checks them: the
-[`invalid-format`](../linting/rules/invalid-format.md) rule warns about a
-value that isn't in its format. The `formats` option of `annotate` does the
-same check (see [Annotations](annotations.md#formats-a-value-isnt-in)).
+To turn it on for only some 2020-12 schemas, leave `validateFormats` out and
+give those schemas a [custom meta-schema](dialects.md#custom-meta-schemas)
+that uses the `format-assertion` vocabulary:
 
-A format only applies to values of its type. `"email"` only checks strings,
-so `42` is valid against `{ "format": "email" }`. Use `type` to require a
-string.
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/strict-formats",
+  "$vocabulary": {
+    "https://json-schema.org/draft/2020-12/vocab/core": true,
+    "https://json-schema.org/draft/2020-12/vocab/applicator": true,
+    "https://json-schema.org/draft/2020-12/vocab/unevaluated": true,
+    "https://json-schema.org/draft/2020-12/vocab/validation": true,
+    "https://json-schema.org/draft/2020-12/vocab/meta-data": true,
+    "https://json-schema.org/draft/2020-12/vocab/format-assertion": true,
+    "https://json-schema.org/draft/2020-12/vocab/content": true
+  }
+}
+```
+
+Formats then validate in any schema whose `$schema` is
+`https://example.com/strict-formats`.
+
+## Checking formats that only annotate
+
+Where `format` only annotates, you can still find values that aren't in
+their format:
+
+- When you lint a value, the
+  [`invalid-format`](../linting/rules/invalid-format.md) rule warns about
+  them.
+- The `formats` option of `annotate` marks them. See
+  [Annotations](annotations.md#formats-a-value-isnt-in).
+
+Both check only the formats that have a definition in the config, and they
+don't tell you about the ones they skip. Without `fullFormats`, that
+includes 2020-12's `hostname`.
 
 ## Which formats there are
 
-Each dialect comes with the formats its spec defines, with a few
-exceptions: `idn-hostname`, `idn-email`, and, in draft-07 through 2020-12,
-`hostname`. Checking them correctly takes large tables of Unicode data, so
-they're only loaded if you ask for them. v1, draft-04, and draft-06 have a
-simpler `hostname` that doesn't check internationalized labels. It's always
-loaded.
+Each dialect has the formats its spec defines:
+
+| Dialect | Formats |
+| --- | --- |
+| v1 | `date-time`, `date`, `time`, `duration`, `email`, `idn-email`\*, `hostname`, `idn-hostname`\*, `ipv4`, `ipv6`, `uri`, `uri-reference`, `iri`, `iri-reference`, `uuid`, `uri-template`, `json-pointer`, `relative-json-pointer`, `regex` |
+| 2019-09, 2020-12 | The same as v1, but `hostname`\* needs `fullFormats` |
+| draft-07 | The same as 2020-12, without `duration` and `uuid` |
+| draft-06 | `date-time`, `email`, `hostname`, `ipv4`, `ipv6`, `uri`, `uri-reference`, `uri-template`, `json-pointer` |
+| draft-04 | `date-time`, `email`, `hostname`, `ipv4`, `ipv6`, `uri` |
+
+\* Needs `fullFormats`. Checking these formats correctly takes large tables
+of Unicode data, so they're only loaded if you ask for them:
 
 ```typescript
 import { fullFormats } from "@hyperjump/json-schema/formats/full";
@@ -46,28 +87,25 @@ const config = jsonSchemaConfig({
 });
 ```
 
-| Dialect | Formats |
-| --- | --- |
-| v1, 2019-09, 2020-12 | `date-time`, `date`, `time`, `duration`, `email`, `idn-email`, `hostname`, `idn-hostname`, `ipv4`, `ipv6`, `uri`, `uri-reference`, `iri`, `iri-reference`, `uuid`, `uri-template`, `json-pointer`, `relative-json-pointer`, `regex` |
-| draft-07 | The same, without `duration` and `uuid` |
-| draft-06 | `date-time`, `email`, `hostname`, `ipv4`, `ipv6`, `uri`, `uri-reference`, `uri-template`, `json-pointer` |
-| draft-04 | `date-time`, `email`, `hostname`, `ipv4`, `ipv6`, `uri` |
+The `hostname` in v1, draft-04, and draft-06 is a simpler one that doesn't
+check internationalized labels, so it's always loaded.
+
+The `formats` option only adds definitions for formats a dialect already
+has. To add a format of your own, see
+[Custom formats](../extending/formats.md).
 
 ## Formats that can't be checked
 
-When formats are validated, `compile` throws if a schema uses a format that
-can't be checked. Otherwise a schema that asks for a check that can't be
-made would pass everything.
+When formats validate, a schema that uses a format that can't be checked is
+an error. Otherwise, it would accept every value without telling you.
+`validator`, and every other function that compiles a schema, throws one of
+these:
 
-- In v1 and 2020-12, a format the dialect doesn't define, like
-  `"phone"`, is a problem in the schema.
-  `compile` throws a `SchemaError` that points at it, and `lint` reports
-  it, wherever it is in the document. draft-04 to 2019-09 ignore formats
-  they don't define.
-- `idn-hostname`, `idn-email`, or a `hostname` that needs Unicode data,
-  when `fullFormats` isn't loaded, is a problem with the config.
-  `compile` throws an `Error` that says to add it to the `formats`
-  option.
-
-To support a format of your own, see
-[Custom formats](../extending/formats.md).
+- **A `SchemaError`**, for a format the dialect doesn't define, like
+  `"phone"`, in v1 or 2020-12. It's a problem in the schema, so the error
+  points to it, wherever it is in the document, and `lint` reports it too.
+  draft-04 to 2019-09 ignore formats they don't define.
+- **An `Error`**, for a format that needs `fullFormats` when the config
+  doesn't have it. It's a problem with the config, so `lint` doesn't report
+  it. You only get this error if the schema you compile uses the format, not
+  if it's in a definition that nothing references.

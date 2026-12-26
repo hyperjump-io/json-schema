@@ -29,7 +29,7 @@ These options decide what schemas can use.
 | Option | Default | What it does |
 | --- | --- | --- |
 | `dialects` | None | The dialects schemas can use, with their keywords and formats. See [Dialects](dialects.md). |
-| `formats` | None | More formats, like `fullFormats` for `idn-hostname`, `idn-email`, and draft-07 through 2020-12's `hostname`. See [Formats](formats.md). |
+| `formats` | None | Definitions for formats the dialects have but don't come with, like `fullFormats` for `idn-hostname`, `idn-email`, and draft-07 through 2020-12's `hostname`. See [Formats](formats.md). To add a new format, see [Custom formats](../extending/formats.md). |
 | `keywords` | None | Keywords that replace a dialect's keywords or that a dialect names by URI. See [Custom keywords](../extending/keywords.md). |
 | `vocabularies` | None | Vocabularies meta-schemas can use with `$vocabulary`. See [Dialects](dialects.md#custom-meta-schemas). |
 | `defaultDialects` | None | The dialect of documents without `$schema`, by URL. A JSON file it gives a dialect is a schema. See [Dialects](dialects.md#schemas-without-schema). |
