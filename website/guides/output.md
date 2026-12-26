@@ -49,7 +49,10 @@ The results below show only each error's `absoluteKeywordLocation` and
 
 ## BASIC
 
-A list of every keyword that failed, in document order.
+A list of every keyword that failed. When you validate JSON text or a node
+with positions, the errors are in the order their values start in the text.
+A JavaScript value has no positions, so its errors are in the order they
+were found, which can be different.
 
 ```typescript
 const result = await validate(config, "https://example.com/person", { age: -1 }, { output: BASIC });

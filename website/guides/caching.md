@@ -24,8 +24,9 @@ isPerson({ name: "Jason" }); // true
 
 `restore` is synchronous. The compiled schema it returns works like one from
 `compile`, so you make functions from it with `validatorFor` and
-`annotatorFor`, which take the same options as `validator` and
-`annotator`.
+`annotatorFor`. They take the same options as `validator` and `annotator`,
+except the [per-call options](configuration.md#per-call), like `registry`,
+which only matter when the schema is compiled.
 
 The config that restores it needs the same keywords and formats as the one
 that compiled it. That usually means the same dialects plus any

@@ -44,7 +44,9 @@ export type BasicOutput = { valid: boolean; errors: OutputError[] };
 export type DetailedOutput = { valid: boolean; errors: OutputError<DetailedValidationError>[] };
 
 /**
- * Errors are in document order. Syntax errors only occur with JSON text.
+ * Errors with positions are in document order. Errors without them, from a
+ * JavaScript value, are in the order they were found. Syntax errors only
+ * occur with JSON text.
  */
 export type OutputError<V extends ValidationError = ValidationError> = V | JsonSyntaxError;
 
