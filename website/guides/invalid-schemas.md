@@ -46,14 +46,29 @@ The error's own `message` summarizes them:
 The schema at 'https://example.com/bad' is invalid: Expected a non-negative integer (and 1 more problem)
 ```
 
-## What's checked
+## What makes a schema invalid
 
-The whole document is checked, so a mistake makes the schema invalid even if
-it's in a definition that nothing references. In JSON text, so does any
-syntax error, even one the parser can recover from, like a trailing comma.
+A schema is invalid if there's a mistake anywhere in its document. For
+example, this schema can't be used, even though nothing references the
+definition with the mistake:
 
-If a schema references another document that has problems, the error is
-about the first document found to have problems.
+```json {5}
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "string",
+  "$defs": {
+    "unused": { "minLength": -1 }
+  }
+}
+```
+
+If the schema is JSON text, a syntax error makes it invalid too, even a small
+one like a trailing comma.
+
+The documents a schema references have to be valid as well. `validator`
+stops at the first document that has mistakes, so the `SchemaError` lists
+the problems in that document only. If another document has mistakes too,
+you find out after you fix the first one.
 
 ### Misspelled keywords
 
