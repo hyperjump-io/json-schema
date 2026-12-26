@@ -19,12 +19,18 @@ const messages: Record<string, string> = {
   type: "is the wrong type"
 };
 
+const falseSchema = "https://json-schema.org/validation";
+
 const describe = (error: OutputError) => {
   if (error.source === "json") {
     return jsonSyntaxErrorMessage(error);
   }
 
   const where = error.instanceLocation || "The value";
+  if (error.ruleId === falseSchema) {
+    return `${where} isn't allowed`;
+  }
+
   const keyword = error.absoluteKeywordLocation.split("/").at(-1) ?? "";
   return `${where} ${messages[keyword] ?? "is invalid"}`;
 };
@@ -56,7 +62,9 @@ returns an `R`, so `result` is a `Messages`:
 }
 ```
 
-The messages are keyed by the keyword's name, the end of
+An error from a `false` schema, like `additionalProperties: false`, isn't
+from a keyword, so `describe` checks for its `ruleId` first. The other
+messages are keyed by the keyword's name, the end of
 `absoluteKeywordLocation`, so they work in every dialect. To tell apart
 keywords that mean different things in different dialects, use `ruleId`, the
 URI of the keyword's definition.
