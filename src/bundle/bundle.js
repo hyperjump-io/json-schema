@@ -93,6 +93,8 @@ const bundleDocuments = (main, documents, dialects, options, generated) => {
     return mainRoot.value;
   }
 
+  assertDistinct([main, ...documents], identifier);
+
   const mainDialect = dialectOf(main);
   const bundled = identify(/** @type Record<string, Json> */ (jsonValue(mainRoot)), mainDialect, identifier(main.uri), "always");
   if (documents.length === 0) {
@@ -167,6 +169,32 @@ const identifierFor = (main, documents, id, generated) => {
 
   const base = bundleId(id);
   return (uri) => isFile(uri) ? resolveIri(toRelativeIri(uri, main.uri) || base, base) : uri;
+};
+
+/**
+ * Two resources can't have the same identifier in the bundle. The `id`
+ * option can give them the same one: `./x` and `../x` are the same URI when
+ * `id` has no directory to go up from, and `id` can be the URI of another
+ * schema.
+ *
+ * @type (documents: JsonSchemaDocumentNode[], identifier: (uri: Id) => string | undefined) => void
+ */
+const assertDistinct = (documents, identifier) => {
+  /** @type Map<string, string> */
+  const identified = new Map();
+  for (const document of documents) {
+    for (const uri of /** @type Id[] */ (Object.keys(document.embedded))) {
+      const id = identifier(uri);
+      if (id === undefined) {
+        continue;
+      }
+      const other = identified.get(id);
+      if (other !== undefined && other !== uri) {
+        throw Error(`'${relativeFileUrl(other)}' and '${relativeFileUrl(uri)}' would both be identified as '${id}' in the bundle. Use an 'id' that isn't another schema's URI and has at least as many directories in its path as the references go up.`);
+      }
+      identified.set(id, uri);
+    }
+  }
 };
 
 /**

@@ -22,6 +22,9 @@
 - `id` is named for what it sets, not "base URI", which is what
   references resolve against. Embedded files stay resources, so
   `$dynamicRef`, `#` references, and annotations are the same.
+  - An `id` that gives two schemas the same identifier is an error
+    before anything is embedded, so it doesn't depend on how definitions
+    are named. With UUIDs, nothing else would catch it.
   - Rejected: a file's bundle without an identifier, which the rule
     about `file:` identifiers makes invalid (see
     [Schema validation](schema-validation.md)).

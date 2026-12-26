@@ -464,6 +464,26 @@ describe("bundle", () => {
       await expect(bundle(fileJsonSchema, fileUri("main.schema.json"), { id: `${id}#foo` })).rejects.toThrow("without a fragment");
     });
 
+    test.each(/** @type const */ (["uri", "uuid"]))("files that 'id' gives the same identifier are an error with the %s strategy", async (definitionNamingStrategy) => {
+      const main = fileUri("nested/main.schema.json");
+
+      await expect(bundle(fileJsonSchema, main, { id: "https://example.com/main.schema.json", definitionNamingStrategy }))
+        .rejects.toThrow("would both be identified as 'https://example.com/string.schema.json' in the bundle");
+
+      const bundled = /** @type Record<string, Json> */ (await bundle(fileJsonSchema, main, { id: "https://example.com/nested/main.schema.json" }));
+      expect(Object.keys(/** @type object */ (bundled.$defs))).to.eql([
+        "https://example.com/nested/string.schema.json",
+        "https://example.com/string.schema.json"
+      ]);
+    });
+
+    test.each(/** @type const */ (["uri", "uuid"]))("an 'id' that's an embedded schema's identifier is an error with the %s strategy", async (definitionNamingStrategy) => {
+      const registry = registryOf({ [`${testDomain}/number`]: { type: "number" } }, draft202012DialectUri);
+
+      await expect(bundle(fileJsonSchema, fileUri("mixed-schemes.schema.json"), { registry, id: `${testDomain}/number`, definitionNamingStrategy }))
+        .rejects.toThrow(`would both be identified as '${testDomain}/number' in the bundle`);
+    });
+
     test("schemas that aren't files keep their identifiers in a file's bundle", async () => {
       const registry = registryOf({ [`${testDomain}/number`]: { type: "number" } }, draft202012DialectUri);
       const bundled = /** @type Record<string, Json> */ (await bundle(fileJsonSchema, fileUri("mixed-schemes.schema.json"), { registry, id }));
