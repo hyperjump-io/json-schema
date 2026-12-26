@@ -70,8 +70,8 @@ Each dialect has the formats its spec defines:
 | Dialect | Formats |
 | --- | --- |
 | v1 | `date-time`, `date`, `time`, `duration`, `email`, `idn-email`\*, `hostname`, `idn-hostname`\*, `ipv4`, `ipv6`, `uri`, `uri-reference`, `iri`, `iri-reference`, `uuid`, `uri-template`, `json-pointer`, `relative-json-pointer`, `regex` |
-| 2019-09, 2020-12 | The same as v1, but `hostname`\* needs `fullFormats` |
-| draft-07 | The same as 2020-12, without `duration` and `uuid` |
+| 2019-09, 2020-12 | `date-time`, `date`, `time`, `duration`, `email`, `idn-email`\*, `hostname`\*, `idn-hostname`\*, `ipv4`, `ipv6`, `uri`, `uri-reference`, `iri`, `iri-reference`, `uuid`, `uri-template`, `json-pointer`, `relative-json-pointer`, `regex` |
+| draft-07 | `date-time`, `date`, `time`, `email`, `idn-email`\*, `hostname`\*, `idn-hostname`\*, `ipv4`, `ipv6`, `uri`, `uri-reference`, `iri`, `iri-reference`, `uri-template`, `json-pointer`, `relative-json-pointer`, `regex` |
 | draft-06 | `date-time`, `email`, `hostname`, `ipv4`, `ipv6`, `uri`, `uri-reference`, `uri-template`, `json-pointer` |
 | draft-04 | `date-time`, `email`, `hostname`, `ipv4`, `ipv6`, `uri` |
 
