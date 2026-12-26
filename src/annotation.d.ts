@@ -16,15 +16,19 @@ import type { JsonSchemaConfig } from "./json-schema.d.ts";
  * keyword's URI is `https://json-schema.org/keyword/unknown#` followed by
  * its name.
  *
- * A dialect that's given has to be one the media types were made with. An annotation
- * of a dialect a meta-schema defines is read by its keyword URI.
+ * A dialect that's given has to be one the media types were made with. An
+ * annotation of a dialect a meta-schema defines is read by its keyword URI.
+ * That dialect isn't in the config, but its vocabularies are, so without a
+ * dialect, a name that's a different keyword in one of them is ambiguous
+ * too.
  *
  * The AST is a unist tree, so unist utilities such as `unist-util-visit`
  * can find the nodes that have an annotation.
  *
  * @throws Error if a name is given without a dialect and it isn't the same
  * keyword in every dialect, because two define it differently or because
- * only some have it, or if a name is given and the dialect isn't one the
+ * only some have it, if a vocabulary has a different keyword with the name,
+ * or if a name is given and the dialect isn't one the
  * media types were made with.
  */
 export const annotation: <A extends Json = Json>(config: JsonSchemaConfig, node: { data?: Data }, keyword: string, dialectUri?: string) => A[];

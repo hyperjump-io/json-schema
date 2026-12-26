@@ -204,16 +204,25 @@ the config might change, pass the dialect's URI from the start.
 
 ## Keywords from custom meta-schemas
 
-`annotation` doesn't look up names in a dialect that a
-[custom meta-schema](dialects.md#custom-meta-schemas) defines, and you
-can't pass that dialect's URI. The keywords it shares with a dialect in the
-config, like 2020-12, are found by name in that one. For a keyword from
-your own vocabulary, which no dialect you gave has, use the keyword's URI,
-which is never ambiguous:
+If a [custom meta-schema](dialects.md#custom-meta-schemas) defines your
+dialect, `annotation` can't look up names in it. That kind of dialect isn't
+in the config. It's built from the meta-schema while a schema is being used,
+so `annotation`, which only has the config, doesn't know about it. That's
+also why you can't pass its URI.
+
+Names still work for the keywords your dialect shares with the ones in the
+config, like 2020-12's `title`. For a keyword from your own vocabulary, use
+the keyword's URI:
 
 ```typescript
+annotation(config, node, "units");
+// Error: The 'units' keyword is ambiguous...
+
 annotation(config, node, "https://example.com/keyword/units"); // ["kg"]
 ```
+
+The name throws an error because the config's `vocabularies` say that
+`units` is a keyword, but it isn't one in 2020-12.
 
 ## What a schema evaluated
 

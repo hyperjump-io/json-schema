@@ -4,7 +4,7 @@ import { definitionsOf } from "./definition-of.js";
 import unknownKeyword, { keywordDefinitionUri } from "./keywords/unknown.js";
 
 /**
- * @import { Dialect } from "./dialect.d.ts"
+ * @import { Dialect, Vocabulary } from "./dialect.d.ts"
  * @import * as API from "./annotation.d.ts"
  */
 
@@ -29,7 +29,7 @@ const keywordUri = (config, keyword, dialectUri) => {
   }
 
   const uri = dialectUri === undefined
-    ? uriInAnyDialect(definitions.dialects, keyword)
+    ? unambiguousUri(definitions.vocabularies, keyword, uriInAnyDialect(definitions.dialects, keyword))
     : uriInDialect(definitions.dialects, keyword, dialectUri);
   return uri ?? `${unknownKeyword.uri}#${encodeIriFragment(keyword)}`;
 };
@@ -71,6 +71,24 @@ const uriInAnyDialect = (dialects, name) => {
       difference = `It's a keyword in the '${firstId}' dialect, but not in the '${id}' dialect.`;
     }
     throw Error(`The '${name}' keyword is ambiguous. ${difference} Pass the URI of the dialect you mean, or the keyword's URI.`);
+  }
+
+  return uri;
+};
+
+/**
+ * A dialect a meta-schema defines isn't in the config, but the vocabularies
+ * it can use are. So a name that's another keyword in one of them could be
+ * that keyword.
+ *
+ * @type (vocabularies: Readonly<Record<string, Vocabulary>>, name: string, uri: string | undefined) => string | undefined
+ */
+const unambiguousUri = (vocabularies, name, uri) => {
+  for (const id in vocabularies) {
+    const { keywords } = vocabularies[id];
+    if (Object.hasOwn(keywords, name) && keywords[name] !== uri) {
+      throw Error(`The '${name}' keyword is ambiguous. In the '${id}' vocabulary, it's the '${keywords[name]}' keyword, which isn't what it is in the config's dialects. Pass the URI of the dialect you mean, or the keyword's URI.`);
+    }
   }
 
   return uri;

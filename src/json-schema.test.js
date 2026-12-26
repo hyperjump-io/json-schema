@@ -936,6 +936,35 @@ describe("jsonSchemaMediaTypes", () => {
       expect(annotation(config, node, "https://json-schema.org/keyword/unknown#id")).to.eql(["person"]);
     });
 
+    test("a name that's a keyword only in a vocabulary is ambiguous", async () => {
+      const metaSchemaUri = "https://example.com/units-meta-schema";
+      const unitsVocabulary = "https://example.com/vocab/units";
+      const unitsUri = "https://example.com/keyword/units";
+      /** @type import("./keyword.d.ts").Keyword<import("@hyperjump/browser").Json, "data"> */
+      const units = { uri: unitsUri, shape: "data", lower: (value) => ({ op: "annotate", value }) };
+      const config = jsonSchemaConfig({
+        dialects: [draft202012Dialect],
+        vocabularies: { [unitsVocabulary]: { keywords: { units } } },
+        registry: new SchemaRegistry()
+          .with({
+            $schema: draft202012Dialect.uri,
+            $id: metaSchemaUri,
+            $vocabulary: {
+              "https://json-schema.org/draft/2020-12/vocab/core": true,
+              "https://json-schema.org/draft/2020-12/vocab/meta-data": true,
+              [unitsVocabulary]: true
+            }
+          })
+          .with({ $schema: metaSchemaUri, $id: "https://example.com/weight", title: "Weight", units: "kg" })
+      });
+      const { node } = await annotate(config, "https://example.com/weight", 1);
+
+      expect(() => annotation(config, node, "units")).to.throw(`The 'units' keyword is ambiguous. In the '${unitsVocabulary}' vocabulary, it's the '${unitsUri}' keyword`);
+      expect(annotation(config, node, unitsUri)).to.eql(["kg"]);
+      expect(annotation(config, node, "units", draft202012Dialect.uri)).to.eql([]);
+      expect(annotation(config, node, "title")).to.eql(["Weight"]);
+    });
+
     test("a name that isn't a keyword in any dialect isn't ambiguous", async () => {
       const config = jsonSchemaConfig({ dialects: [draft202012Dialect, draft04Dialect] });
       const { node } = await annotate(config, { $schema: draft202012Dialect.uri, units: "kg" }, {});

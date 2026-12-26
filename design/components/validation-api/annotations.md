@@ -20,6 +20,10 @@
     keyword: `hostname`, for example, isn't the same format in every dialect, so a
     caller given `hostname` wouldn't know what it means (see
     [Formats](../formats.md)).
+- A dialect a meta-schema defines is built in the session that uses it, so
+  `annotation` can't look names up in it. Its vocabularies are in the
+  config, though, so a name that's a different keyword in one of them
+  throws too, instead of being read as an unknown keyword that isn't there.
 - There's no `annotatedWith`: unist utilities find annotated nodes.
   Annotations don't record their schema location; the new output format
   spec's flat list would.
