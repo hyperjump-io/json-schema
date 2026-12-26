@@ -45,22 +45,32 @@ const uriInDialect = (dialects, name, dialectUri) => {
   return Object.hasOwn(dialect.keywords, name) ? dialect.keywords[name] : undefined;
 };
 
-/** @type (dialects: Readonly<Record<string, Dialect>>, name: string) => string | undefined */
+/**
+ * The keyword a name is in every dialect. It's `undefined` if no dialect has
+ * the name, so it's an unknown keyword in all of them.
+ *
+ * @type (dialects: Readonly<Record<string, Dialect>>, name: string) => string | undefined
+ */
 const uriInAnyDialect = (dialects, name) => {
-  /** @type string | undefined */
-  let uri;
-  let uriDialect;
-  for (const id in dialects) {
-    const { keywords } = dialects[id];
-    if (!Object.hasOwn(keywords, name) || keywords[name] === uri) {
+  const [firstId, ...otherIds] = Object.keys(dialects);
+  if (firstId === undefined) {
+    return undefined;
+  }
+
+  const uri = uriInDialect(dialects, name, firstId);
+  for (const id of otherIds) {
+    const otherUri = uriInDialect(dialects, name, id);
+    if (otherUri === uri) {
       continue;
     }
 
-    if (uri !== undefined) {
-      throw Error(`The '${name}' keyword is ambiguous. It's a different keyword in the '${uriDialect}' and '${id}' dialects. Pass the URI of the dialect you mean, or the keyword's URI.`);
+    let difference = `It's a different keyword in the '${firstId}' and '${id}' dialects.`;
+    if (uri === undefined) {
+      difference = `It's a keyword in the '${id}' dialect, but not in the '${firstId}' dialect.`;
+    } else if (otherUri === undefined) {
+      difference = `It's a keyword in the '${firstId}' dialect, but not in the '${id}' dialect.`;
     }
-    uri = keywords[name];
-    uriDialect = id;
+    throw Error(`The '${name}' keyword is ambiguous. ${difference} Pass the URI of the dialect you mean, or the keyword's URI.`);
   }
 
   return uri;

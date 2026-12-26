@@ -880,7 +880,7 @@ describe("jsonSchemaMediaTypes", () => {
 
       expect(annotation(other, node, "label", "https://example.com/dialect")).to.eql(["root"]);
       expect(annotation(other, node, "title", "https://example.com/dialect")).to.eql([]);
-      expect(annotation(other, node, "label")).to.eql(["root"]);
+      expect(() => annotation(other, node, "label")).to.throw("The 'label' keyword is ambiguous");
     });
 
     test("annotation by name without v1 in the config", async () => {
@@ -922,6 +922,25 @@ describe("jsonSchemaMediaTypes", () => {
       expect(annotation(config, node, "format", draft07Dialect.uri)).to.eql(["email"]);
       expect(annotation(config, node, "format", v1DialectUri)).to.eql([]);
       expect(annotation(config, node, "https://json-schema.org/keyword/draft-07/format")).to.eql(["email"]);
+    });
+
+    test.each([
+      [[draft202012Dialect, draft04Dialect]],
+      [[draft04Dialect, draft202012Dialect]]
+    ])("a name that's a keyword in only some dialects is ambiguous", async (dialects) => {
+      const config = jsonSchemaConfig({ dialects });
+      const { node } = await annotate(config, { $schema: draft202012Dialect.uri, id: "person" }, {});
+
+      expect(() => annotation(config, node, "id")).to.throw(`The 'id' keyword is ambiguous. It's a keyword in the '${draft04Dialect.uri}' dialect, but not in the '${draft202012Dialect.uri}' dialect.`);
+      expect(annotation(config, node, "id", draft202012Dialect.uri)).to.eql(["person"]);
+      expect(annotation(config, node, "https://json-schema.org/keyword/unknown#id")).to.eql(["person"]);
+    });
+
+    test("a name that isn't a keyword in any dialect isn't ambiguous", async () => {
+      const config = jsonSchemaConfig({ dialects: [draft202012Dialect, draft04Dialect] });
+      const { node } = await annotate(config, { $schema: draft202012Dialect.uri, units: "kg" }, {});
+
+      expect(annotation(config, node, "units")).to.eql(["kg"]);
     });
 
     test("annotation by name in a dialect the media types weren't made with", async () => {

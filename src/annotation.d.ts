@@ -22,8 +22,9 @@ import type { JsonSchemaConfig } from "./json-schema.d.ts";
  * The AST is a unist tree, so unist utilities such as `unist-util-visit`
  * can find the nodes that have an annotation.
  *
- * @throws Error if a name is given without a dialect and it's a different
- * keyword in two of the dialects, or if a name is given and the dialect
- * isn't one the media types were made with.
+ * @throws Error if a name is given without a dialect and it isn't the same
+ * keyword in every dialect, because two define it differently or because
+ * only some have it, or if a name is given and the dialect isn't one the
+ * media types were made with.
  */
 export const annotation: <A extends Json = Json>(config: JsonSchemaConfig, node: { data?: Data }, keyword: string, dialectUri?: string) => A[];

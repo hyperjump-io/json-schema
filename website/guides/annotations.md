@@ -90,8 +90,8 @@ annotation(config, node, "x-internal"); // [true]
 
 They're stored under `https://json-schema.org/keyword/unknown#` followed by
 their name, so `x-internal` is stored under
-`https://json-schema.org/keyword/unknown#x-internal`. The name only works if
-no dialect in the config has a keyword with that name. See
+`https://json-schema.org/keyword/unknown#x-internal`. If a dialect in the
+config has a keyword with that name, the name alone throws an error. See
 [Ambiguous names](#ambiguous-names).
 
 ## Finding a node
@@ -157,43 +157,50 @@ To also see annotations from schemas that fail, use an
 
 ## Ambiguous names
 
-Most annotation keywords, like `title` and `description`, are the same
-keyword in every dialect, so the name is all you need. `format` is the
-exception. Dialects define formats differently, like `hostname`, which
-allows different values in v1 than it does in 2020-12, so every dialect has
-its own `format` keyword. If the config has more than one dialect,
-`annotation` can't tell which `format` you mean and throws an error. Pass
-the URI of the dialect you mean:
+A name has to be the same keyword in every dialect in the config.
+Otherwise, `annotation` can't tell which one you mean and throws an error.
+If the config has only one dialect, that never happens. With more than one,
+it depends on the name:
+
+- `title`, `description`, and `default` are the same keyword in every
+  dialect, so the name is all you need.
+- `format` is a different keyword in each one. Dialects define formats
+  differently, like `hostname`, which allows different values in draft-04
+  than it does in 2020-12.
+- Some keywords are only in some dialects. For example, `deprecated` is in
+  2020-12, but not in draft-07.
+
+When a name is ambiguous, pass the URI of the dialect you mean:
 
 ```typescript
 import {
   draft202012DialectUri
 } from "@hyperjump/json-schema/draft-2020-12";
 
-// The config has v1 and 2020-12
+// The config has draft-04 and 2020-12
 annotation(config, node, "format");
 // Error: The 'format' keyword is ambiguous...
 
 annotation(config, node, "format", draft202012DialectUri); // ["hostname"]
 ```
 
-An unknown keyword's name can also be a keyword in another dialect. For
-example, `itemPattern` is an unknown keyword in 2020-12, but v1 has a keyword
-with that name. If the config has both dialects, the name means v1's keyword,
-so for a value annotated by a 2020-12 schema, you get an empty list, not an
-error. Pass the dialect's URI, or use the unknown keyword's URI:
+It works the same way for an unknown keyword that has the same name as a
+keyword in another dialect. For example, `id` is an unknown keyword in
+2020-12, but draft-04 has a keyword with that name. You can also use the
+unknown keyword's URI:
 
 ```typescript
 const unknown = "https://json-schema.org/keyword/unknown";
 
-annotation(config, node, "itemPattern"); // []
-annotation(config, node, "itemPattern", draft202012DialectUri); // ["a"]
-annotation(config, node, `${unknown}#itemPattern`); // ["a"]
+annotation(config, node, "id");
+// Error: The 'id' keyword is ambiguous...
+
+annotation(config, node, "id", draft202012DialectUri); // ["person"]
+annotation(config, node, `${unknown}#id`); // ["person"]
 ```
 
-Adding a dialect to the config can cause either problem in a call that
-worked before. If the config might change, pass the dialect's URI for names
-like these from the start.
+Adding a dialect to the config can make a call that worked before throw. If
+the config might change, pass the dialect's URI from the start.
 
 ## Keywords from custom meta-schemas
 

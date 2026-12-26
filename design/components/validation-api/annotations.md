@@ -8,9 +8,11 @@
   has it. The result doesn't carry a bound `annotation` (see
   [Results are plain data](../../principles/plain-data.md)).
 - Without `dialectUri`, a name is looked up in every dialect in the
-  config, and one that's a different keyword in two of them throws. Of the
-  built-in annotation keywords, that's only `format`. A name none of them
-  has is an unknown keyword. Rejected:
+  config, and it throws unless it's the same keyword in all of them. A
+  name that some have and others don't is as ambiguous as one that two
+  define differently. Of the built-in annotation keywords, only `format`
+  is defined differently, but `deprecated`, for example, isn't in draft-07.
+  A name none of them has is an unknown keyword. Rejected:
   - v1 as the default dialect. A config without v1 always needed the
     parameter, even for `title`.
   - Returning the values of every keyword with the name, or giving every
@@ -41,9 +43,8 @@
 
 - What `annotation` does with a name depends on which dialects are in the
   config. Adding a dialect can make a call that worked throw, whatever
-  dialect annotated the node, or make a name that was an unknown keyword
-  mean the dialect's keyword. Passing `dialectUri` or a keyword URI avoids
-  both.
+  dialect annotated the node. Passing `dialectUri` or a keyword URI avoids
+  it.
 
 ## What's evaluated
 

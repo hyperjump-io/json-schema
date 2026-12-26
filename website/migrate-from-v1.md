@@ -227,9 +227,9 @@ const { output, node } = await annotate(config, "https://example.com/person", { 
 annotation(config, node, "title"); // ["Person"]
 ```
 
-The dialect URI is optional in v2. You only need it for a name that means
-different keywords in the config's dialects, like `format` when the config
-has more than one dialect. See
+The dialect URI is optional in v2. You only need it for a name that isn't
+the same keyword in every dialect in the config, like `format` when the
+config has more than one dialect. See
 [Ambiguous names](guides/annotations.md#ambiguous-names).
 
 v1's `annotate` without an instance returned a function that annotates
