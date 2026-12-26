@@ -90,11 +90,12 @@ class Resolver {
   #session;
 
   /**
-   * Every problem found, in the order they're found
+   * Every problem found, in the order they're found, with the node it's
+   * about
    *
-   * @type SchemaMessage[]
+   * @type {{ message: SchemaMessage; node: Node }[]}
    */
-  #messages;
+  #problems;
 
   /**
    * What every resource made in the document shares with it
@@ -135,7 +136,7 @@ class Resolver {
     this.#documentUri = uri;
     this.#reachedBy = [uri, ...redirectedFrom.map(toId)];
     this.#session = session;
-    this.#messages = [];
+    this.#problems = [];
     this.#tree = tree;
     this.#embedded = embedded;
   }
@@ -156,7 +157,21 @@ class Resolver {
 
     this.#embedded[document.uri] ??= document;
 
-    return { document, messages: this.#messages };
+    return { document, messages: this.#messages() };
+  }
+
+  /**
+   * The problems' messages, with where each one is. A node gets its location
+   * when its schema's base URI is known, which can be after a problem with
+   * it is found, so this is for when everything is resolved.
+   *
+   * @type () => SchemaMessage[]
+   */
+  #messages() {
+    return this.#problems.map(({ message, node }) => {
+      const valueLocation = locationOf(node);
+      return valueLocation === undefined ? message : { ...message, valueLocation };
+    });
   }
 
   /**
@@ -172,9 +187,9 @@ class Resolver {
     if (dialect === undefined) {
       // It's reported, and nothing in the schema can be interpreted
       this.#data(node, resource, pointer);
-      return { node, messages: this.#messages };
+      return { node, messages: this.#messages() };
     }
-    return { node: await this.#schema(node, resource, pointer, dialect, false), messages: this.#messages };
+    return { node: await this.#schema(node, resource, pointer, dialect, false), messages: this.#messages() };
   }
 
   /**
@@ -230,7 +245,7 @@ class Resolver {
 
     // Messages about this schema's keywords are discarded if the keywords
     // turn out to be interpreted differently or ignored
-    let messageCount = this.#messages.length;
+    let messageCount = this.#problems.length;
     let keywords = this.#keywords(node, dialect);
     let effects = this.#collectEffects(keywords, resource, dialect);
 
@@ -238,17 +253,17 @@ class Resolver {
     // it's ignored and the schema is interpreted with its parent's dialect.
     // `misplaced-dialect` reports it.
     if ($schemaNode && !isDocumentRoot && effects.baseUri === undefined && dialect !== parentDialect) {
-      this.#messages.length = messageCount;
+      this.#problems.length = messageCount;
 
       dialect = /** @type Dialect */ (parentDialect);
-      messageCount = this.#messages.length;
+      messageCount = this.#problems.length;
       keywords = this.#keywords(node, dialect);
       effects = this.#collectEffects(keywords, resource, dialect);
     }
 
     if (effects.reference !== undefined) {
       // Problems with the ignored keywords don't matter
-      this.#messages.length = messageCount;
+      this.#problems.length = messageCount;
 
       // The reference replaces the whole object, so nothing else in it means
       // anything, `definitions` included. A reference is a scalar, so nothing
@@ -512,6 +527,7 @@ class Resolver {
       return node;
     }
 
+    this.#data(node, resource, pointer);
     try {
       assertIriReference(node.value);
     } catch (error) {
@@ -519,7 +535,6 @@ class Resolver {
       return node;
     }
 
-    this.#data(node, resource, pointer);
     if (isFileUri(node.value)) {
       this.#fileReference(node.value, node);
       return node;
@@ -666,29 +681,25 @@ class Resolver {
    * @type (reason: string, node: Node, ruleId: string, error: unknown) => void
    */
   #invalidIri(reason, node, ruleId, error) {
-    this.#message(reason, { type: node.type, position: iriPlace(node, error) }, ruleId);
+    this.#message(reason, node, ruleId, undefined, iriPlace(node, error));
   }
 
   /**
    * A schema with a problem can't be used, so every problem is an error
    *
-   * @type (reason: string, node: Node, ruleId: string, cause?: Error) => void
+   * @type (reason: string, node: Node, ruleId: string, cause?: Error, place?: Node["position"]) => void
    */
-  #message(reason, node, ruleId, cause) {
+  #message(reason, node, ruleId, cause, place = node.position) {
     /** @type SchemaMessage */
     const message = { source: "json-schema", ruleId, severity: "error", documentUri: this.#documentUri, message: reason };
     // A schema that isn't JSON text has no position
-    if (node.position !== undefined) {
-      message.place = node.position;
-    }
-    const location = locationOf(node);
-    if (location !== undefined) {
-      message.valueLocation = location;
+    if (place !== undefined) {
+      message.place = place;
     }
     if (cause !== undefined) {
       message.cause = cause;
     }
-    this.#messages.push(message);
+    this.#problems.push({ message, node });
   }
 }
 

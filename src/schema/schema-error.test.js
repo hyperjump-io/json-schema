@@ -35,9 +35,27 @@ describe("SchemaError", () => {
       fatal: true
     });
   });
+
+  test.each([
+    ["an unknown keyword", { minLenght: 1 }, "unknown-keyword", "bad#/$defs/a/minLenght"],
+    ["an unknown keyword in an embedded schema", { $id: "embedded", minLenght: 1 }, "unknown-keyword", "embedded#/minLenght"],
+    ["a value that isn't a schema", 1, "invalid-schema", "bad#/$defs/a"],
+    ["a value of the wrong type", { properties: 1 }, "https://json-schema.org/keyword/properties", "bad#/$defs/a/properties"],
+    ["a dialect that isn't a string", { $id: "embedded", $schema: 1 }, "invalid-dialect", "bad#/$defs/a/$schema"],
+    ["an invalid identifier", { $id: "%%" }, "https://json-schema.org/keyword/id", "bad#/$defs/a/$id"],
+    ["an invalid reference", { $ref: "%%" }, "https://json-schema.org/keyword/ref", "bad#/$defs/a/$ref"],
+    ["a duplicate anchor", { $defs: { b: { $anchor: "x" }, c: { $anchor: "x" } } }, "duplicate-anchor", "bad#/$defs/a/$defs/c/$anchor"],
+    ["a value that fails its keyword's check", { minLength: -1 }, "https://json-schema.org/keyword/minLength", "bad#/$defs/a/minLength"]
+  ])("a problem without a position says where it is: %s", async (_description, schema, ruleId, location) => {
+    const error = await schemaError({ $schema: v1DialectUri, $id: "https://example.com/bad", $defs: { a: schema } });
+
+    expect(error.messages.map(({ ruleId, valueLocation, place }) => ({ ruleId, valueLocation, place }))).to.eql([
+      { ruleId, valueLocation: `https://example.com/${location}`, place: undefined }
+    ]);
+  });
 });
 
-/** @type (schema: string) => Promise<SchemaError> */
+/** @type (schema: any) => Promise<SchemaError> */
 const schemaError = async (schema) => {
   const jsonSchema = jsonSchemaConfig({
     dialects: [v1Dialect],

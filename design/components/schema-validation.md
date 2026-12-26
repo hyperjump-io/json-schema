@@ -30,6 +30,10 @@ supports, user-defined keywords included.
   tell which parts are schemas. It isn't called for a value that couldn't
   be parsed, or for keywords a reference ignores. `$schema` has no check:
   the resolver reports on it when it finds the dialect.
+- A problem's `valueLocation` is read from its node after the document is
+  resolved. A node gets its location when its schema's base URI is known,
+  which is after some problems are found, like an unknown keyword. Reading
+  it when the problem was found left it off those.
 - `file:` URIs are errors in every dialect (messages quote them as
   written):
   - As an identifier, including a relative `$id` resolved against a file.
