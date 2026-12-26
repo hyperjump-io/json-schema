@@ -83,10 +83,19 @@ example, `address.schema.json` is next to `person.schema.json`, so its `$id` is
 `address.schema.json`, and `./address.schema.json` still finds it. The main
 schema isn't given an `$id`.
 
+```typescript
+const bundled = await bundle(config, "./schemas/person.schema.json");
+
+Object.keys(bundled.$defs); // ["address.schema.json"]
+```
+
 A relative `$id` is resolved against wherever the bundle is, so this works
-when the bundle is in a file or at a URL. To give the schemas absolute
-identifiers instead, use the `id` option. It's the main schema's `$id`, and
-the other files' are resolved against it:
+when the bundle is in a file or at a URL.
+
+### Files with absolute identifiers
+
+To give files absolute identifiers instead, use the `id` option. It's the main
+schema's `$id`, and the other files' are resolved against it:
 
 ```typescript
 const bundled = await bundle(config, "./schemas/person.schema.json", {
@@ -176,9 +185,9 @@ you can give it the schema as a value.
 your schemas. You can fix some of these with its options:
 
 - **A file references the main schema by its path.** Pass `id`. See
-  [Files](#files).
+  [Files with absolute identifiers](#files-with-absolute-identifiers).
 - **Two schemas would get the same identifier.** Use a different `id`. See
-  [Files](#files).
+  [Files with absolute identifiers](#files-with-absolute-identifiers).
 - **A referenced schema is a meta-schema that defines a dialect**, like one
   with `$vocabulary`. Only a document's root defines a dialect, so it
   wouldn't work as a meta-schema in the bundle. List it in
