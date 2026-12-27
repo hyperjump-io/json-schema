@@ -49,30 +49,6 @@
       "types": "./src/index.d.ts",
       "default": "./src/index.js"
     },
-    "./v1": {
-      "types": "./src/dialects/v1/index.d.ts",
-      "default": "./src/dialects/v1/index.js"
-    },
-    "./draft-04": {
-      "types": "./src/dialects/draft-04/index.d.ts",
-      "default": "./src/dialects/draft-04/index.js"
-    },
-    "./draft-06": {
-      "types": "./src/dialects/draft-06/index.d.ts",
-      "default": "./src/dialects/draft-06/index.js"
-    },
-    "./draft-07": {
-      "types": "./src/dialects/draft-07/index.d.ts",
-      "default": "./src/dialects/draft-07/index.js"
-    },
-    "./draft-2019-09": {
-      "types": "./src/dialects/draft-2019-09/index.d.ts",
-      "default": "./src/dialects/draft-2019-09/index.js"
-    },
-    "./draft-2020-12": {
-      "types": "./src/dialects/draft-2020-12/index.d.ts",
-      "default": "./src/dialects/draft-2020-12/index.js"
-    },
     "./lint": {
       "types": "./src/lint/index.d.ts",
       "default": "./src/lint/index.js"

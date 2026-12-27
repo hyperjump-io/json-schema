@@ -7,6 +7,15 @@ what's public.
 
 ## Decided
 
+- Everything but the lint rules and the helpers for writing them is in the
+  main entry point, including the dialects and `fullFormats`. Rejected: an entry point for each dialect. A bundle
+  leaves out the dialects it doesn't use either way, because the package
+  has no side effects. In Node.js, importing the library with one dialect
+  went from about 100 ms to 120 ms, because it loads all six.
+- The lint rules keep entry points of their own. `lint` has helpers with general names,
+  like `selects`, that only rules need. In Node.js, importing
+  `lint/recommended` loads nearly every rule, which validating doesn't
+  need, and `lint/rules/*` loads only one.
 - A tool follows a reference with
   `browse(session, uri, { referencedFrom })` (see
   [Sessions](../../../website/extending/sessions.md#following-references)).

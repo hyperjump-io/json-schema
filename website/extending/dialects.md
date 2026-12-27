@@ -13,8 +13,10 @@ a dialect based on draft-07 or one whose meta-schema describes itself. Put
 it in the `dialects` option of `jsonSchemaConfig`.
 
 ```typescript
-import type { DialectConfig } from "@hyperjump/json-schema";
-import { draft202012Dialect } from "@hyperjump/json-schema/draft-2020-12";
+import {
+  draft202012Dialect,
+  type DialectConfig
+} from "@hyperjump/json-schema";
 
 const { $id, $ref, $defs, type, properties } = draft202012Dialect.keywords;
 
@@ -101,8 +103,7 @@ and what unknown keywords mean. The built-in dialects export their keyword
 types, like `Draft202012Keywords`.
 
 ```typescript
-import type { SchemaOf } from "@hyperjump/json-schema";
-import type { Draft202012Keywords } from "@hyperjump/json-schema/draft-2020-12";
+import type { SchemaOf, Draft202012Keywords } from "@hyperjump/json-schema";
 
 type MySchema = SchemaOf<
   Pick<Draft202012Keywords, "$id" | "$ref" | "$defs" | "type" | "properties">

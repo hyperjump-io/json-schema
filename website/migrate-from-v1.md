@@ -21,10 +21,9 @@ information, see [Getting started](getting-started.md#install).
 
 In v1, you imported a dialect's entry point, like
 `@hyperjump/json-schema/draft-2020-12`, and its functions used global
-state. In v2, every function is in `@hyperjump/json-schema`. Dialects are
-values you give to `jsonSchemaConfig`, and you import each one from its own
-entry point, like `draft202012Dialect` from
-`@hyperjump/json-schema/draft-2020-12`.
+state. In v2, dialects are values you give to `jsonSchemaConfig`, like
+`draft202012Dialect`. You import them, and every function, from
+`@hyperjump/json-schema`.
 
 `registerSchema` becomes a `SchemaRegistry`. A registry never changes, so
 `with` returns a new registry that has the schema. Pass the registry to
@@ -42,8 +41,12 @@ registerSchema({
 const output = await validate("https://example.com/string", "foo");
 
 // v2
-import { SchemaRegistry, jsonSchemaConfig, validate } from "@hyperjump/json-schema";
-import { draft202012Dialect } from "@hyperjump/json-schema/draft-2020-12";
+import {
+  draft202012Dialect,
+  jsonSchemaConfig,
+  SchemaRegistry,
+  validate
+} from "@hyperjump/json-schema";
 
 const config = jsonSchemaConfig({ dialects: [draft202012Dialect] });
 

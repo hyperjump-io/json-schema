@@ -123,7 +123,7 @@ Nesting helps most with a keyword like `anyOf`, where you need to know which
 errors belong to it. This schema needs either an `email` or a `phone`:
 
 ```typescript
-import type { Draft202012Schema } from "@hyperjump/json-schema/draft-2020-12";
+import type { Draft202012Schema } from "@hyperjump/json-schema";
 
 const contact = {
   $schema: "https://json-schema.org/draft/2020-12/schema",

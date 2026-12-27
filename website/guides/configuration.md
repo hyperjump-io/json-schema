@@ -15,8 +15,11 @@ You make a config with `jsonSchemaConfig`. Most applications make one and use it
 everywhere:
 
 ```typescript
-import { fullFormats, jsonSchemaConfig } from "@hyperjump/json-schema";
-import { draft202012Dialect } from "@hyperjump/json-schema/draft-2020-12";
+import {
+  draft202012Dialect,
+  fullFormats,
+  jsonSchemaConfig
+} from "@hyperjump/json-schema";
 
 const config = jsonSchemaConfig({
   dialects: [draft202012Dialect],

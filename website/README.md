@@ -23,8 +23,11 @@ and browsers.
   can come from.
 
 ```typescript
-import { jsonSchemaConfig, validator } from "@hyperjump/json-schema";
-import { draft202012Dialect } from "@hyperjump/json-schema/draft-2020-12";
+import {
+  draft202012Dialect,
+  jsonSchemaConfig,
+  validator
+} from "@hyperjump/json-schema";
 
 const config = jsonSchemaConfig({ dialects: [draft202012Dialect] });
 

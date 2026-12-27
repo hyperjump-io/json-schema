@@ -1,5 +1,4 @@
-import { jsonSchemaConfig, lint } from "@hyperjump/json-schema";
-import { v1Dialect } from "@hyperjump/json-schema/v1";
+import { v1Dialect, jsonSchemaConfig, lint } from "@hyperjump/json-schema";
 
 const jsonSchema = jsonSchemaConfig({ dialects: [v1Dialect] });
 

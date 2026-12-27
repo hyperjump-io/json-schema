@@ -5,9 +5,12 @@ dialect with `extendDialect`, which returns a new dialect, and give that
 dialect to `jsonSchemaConfig` in place of the original.
 
 ```typescript
-import { extendDialect, jsonSchemaConfig } from "@hyperjump/json-schema";
-import type { Keyword } from "@hyperjump/json-schema";
-import { draft202012Dialect } from "@hyperjump/json-schema/draft-2020-12";
+import {
+  draft202012Dialect,
+  extendDialect,
+  jsonSchemaConfig,
+  type Keyword
+} from "@hyperjump/json-schema";
 
 const evenKeyword = {
   uri: "https://example.com/keyword/even",
@@ -245,7 +248,7 @@ type, pass your keywords to the dialect's type, using the names they have
 in the dialect:
 
 ```typescript error="5:35-5:39 Type 'number' is not assignable to type 'boolean | undefined'."
-import type { Draft202012Schema } from "@hyperjump/json-schema/draft-2020-12";
+import type { Draft202012Schema } from "@hyperjump/json-schema";
 
 type MySchema = Draft202012Schema<{ even: typeof evenKeyword }>;
 

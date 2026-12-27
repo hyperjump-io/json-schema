@@ -7,9 +7,7 @@ keywords, like v1. The types only check what you write, and nothing
 changes at runtime.
 
 ```typescript error="9:29-9:38 Type 'string' is not assignable to type 'number'."
-import type {
-  Draft202012Schema
-} from "@hyperjump/json-schema/draft-2020-12";
+import type { Draft202012Schema } from "@hyperjump/json-schema";
 
 const person = {
   $schema: "https://json-schema.org/draft/2020-12/schema",
@@ -36,8 +34,11 @@ type. A config from `jsonSchemaConfig({ dialects: [draft202012Dialect] })`
 checks schemas against `Draft202012Schema`, for example. A URI isn't checked.
 
 ```typescript error="9:3-9:12 Type 'string' is not assignable to type 'number'."
-import { jsonSchemaConfig, validate } from "@hyperjump/json-schema";
-import { draft202012Dialect } from "@hyperjump/json-schema/draft-2020-12";
+import {
+  draft202012Dialect,
+  jsonSchemaConfig,
+  validate
+} from "@hyperjump/json-schema";
 
 const config = jsonSchemaConfig({ dialects: [draft202012Dialect] });
 
@@ -59,16 +60,16 @@ use `SchemaTypeOf<typeof config>`.
 
 ## The dialects' types
 
-Each dialect's type is in the module that adds it:
+Each dialect has a type, which you import from `@hyperjump/json-schema`:
 
-| Dialect | Type | Module |
-| --- | --- | --- |
-| v1 | `V1Schema` | `@hyperjump/json-schema/v1` |
-| 2020-12 | `Draft202012Schema` | `@hyperjump/json-schema/draft-2020-12` |
-| 2019-09 | `Draft201909Schema` | `@hyperjump/json-schema/draft-2019-09` |
-| draft-07 | `Draft07Schema` | `@hyperjump/json-schema/draft-07` |
-| draft-06 | `Draft06Schema` | `@hyperjump/json-schema/draft-06` |
-| draft-04 | `Draft04Schema` | `@hyperjump/json-schema/draft-04` |
+| Dialect | Type |
+| --- | --- |
+| v1 | `V1Schema` |
+| 2020-12 | `Draft202012Schema` |
+| 2019-09 | `Draft201909Schema` |
+| draft-07 | `Draft07Schema` |
+| draft-06 | `Draft06Schema` |
+| draft-04 | `Draft04Schema` |
 
 How strict a type is depends on what its dialect says about unknown
 keywords:
@@ -82,9 +83,7 @@ keywords:
   dialect's keywords are still checked.
 
 ```typescript error="9:29-9:38 Type 'string' is not assignable to type 'number'."
-import type {
-  Draft202012Schema
-} from "@hyperjump/json-schema/draft-2020-12";
+import type { Draft202012Schema } from "@hyperjump/json-schema";
 
 const person = {
   $schema: "https://json-schema.org/draft/2020-12/schema",

@@ -173,9 +173,7 @@ it depends on the name:
 When a name is ambiguous, pass the URI of the dialect you mean:
 
 ```typescript
-import {
-  draft202012DialectUri
-} from "@hyperjump/json-schema/draft-2020-12";
+import { draft202012DialectUri } from "@hyperjump/json-schema";
 
 // The config has draft-04 and 2020-12
 annotation(config, node, "format");

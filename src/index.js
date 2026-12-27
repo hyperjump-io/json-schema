@@ -1,6 +1,12 @@
 export * from "./json-schema.js";
 export { annotation } from "./annotation.js";
 export { browse, getDialect } from "./session.js";
+export * from "./dialects/v1/index.js";
+export * from "./dialects/draft-04/index.js";
+export * from "./dialects/draft-06/index.js";
+export * from "./dialects/draft-07/index.js";
+export * from "./dialects/draft-2019-09/index.js";
+export * from "./dialects/draft-2020-12/index.js";
 export { fullFormats } from "./formats/full.js";
 export { liteFormats } from "./formats/lite.js";
 export { defaultDialectFor } from "./default-dialects.js";

@@ -23,8 +23,10 @@ your application or stored in a database, and finds each one by its
 is checked as you write it.
 
 ```typescript
-import { SchemaRegistry } from "@hyperjump/json-schema";
-import type { Draft202012Schema } from "@hyperjump/json-schema/draft-2020-12";
+import {
+  SchemaRegistry,
+  type Draft202012Schema
+} from "@hyperjump/json-schema";
 
 const registry = new SchemaRegistry<Draft202012Schema>()
   .with({

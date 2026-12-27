@@ -7,31 +7,32 @@ it's written in with `$schema`.
 ## Choosing dialects
 
 The JSON Schema media types have only the dialects you list in the
-`dialects` option of `jsonSchemaConfig`, so only the ones you use are
-loaded. You import each one from its own module. Each dialect brings its
-own keywords and formats. Once the media types are made, you can't change
-their dialects.
+`dialects` option of `jsonSchemaConfig`. Each dialect brings its own keywords
+and formats, and a bundle of your app only includes the dialects you import.
+Once the media types are made, you can't change their dialects.
 
 ```typescript
-import { jsonSchemaConfig } from "@hyperjump/json-schema";
-import { draft202012Dialect } from "@hyperjump/json-schema/draft-2020-12";
-import { draft07Dialect } from "@hyperjump/json-schema/draft-07";
+import {
+  draft202012Dialect,
+  draft07Dialect,
+  jsonSchemaConfig
+} from "@hyperjump/json-schema";
 
 const config = jsonSchemaConfig({
   dialects: [draft202012Dialect, draft07Dialect]
 });
 ```
 
-| Dialect | Module | Export | Dialect URI |
-| --- | --- | --- | --- |
-| v1 | `@hyperjump/json-schema/v1` | `v1Dialect` | `https://json-schema.org/v1` |
-| 2020-12 | `@hyperjump/json-schema/draft-2020-12` | `draft202012Dialect` | `https://json-schema.org/draft/2020-12/schema` |
-| 2019-09 | `@hyperjump/json-schema/draft-2019-09` | `draft201909Dialect` | `https://json-schema.org/draft/2019-09/schema` |
-| draft-07 | `@hyperjump/json-schema/draft-07` | `draft07Dialect` | `http://json-schema.org/draft-07/schema#` |
-| draft-06 | `@hyperjump/json-schema/draft-06` | `draft06Dialect` | `http://json-schema.org/draft-06/schema#` |
-| draft-04 | `@hyperjump/json-schema/draft-04` | `draft04Dialect` | `http://json-schema.org/draft-04/schema#` |
+| Dialect | Export | Dialect URI |
+| --- | --- | --- |
+| v1 | `v1Dialect` | `https://json-schema.org/v1` |
+| 2020-12 | `draft202012Dialect` | `https://json-schema.org/draft/2020-12/schema` |
+| 2019-09 | `draft201909Dialect` | `https://json-schema.org/draft/2019-09/schema` |
+| draft-07 | `draft07Dialect` | `http://json-schema.org/draft-07/schema#` |
+| draft-06 | `draft06Dialect` | `http://json-schema.org/draft-06/schema#` |
+| draft-04 | `draft04Dialect` | `http://json-schema.org/draft-04/schema#` |
 
-Each module also exports its dialect URI for code that needs it, such as
+Each dialect's URI is exported too, for code that needs it, such as
 `v1DialectUri` or `draft202012DialectUri`.
 
 Dialects don't depend on each other, but schemas in different dialects can

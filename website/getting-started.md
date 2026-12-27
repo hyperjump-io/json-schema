@@ -34,8 +34,10 @@ give it the ones your schemas use. This tutorial uses JSON Schema
 2020-12. [Dialects](guides/dialects.md) lists the others.
 
 ```typescript
-import { jsonSchemaConfig } from "@hyperjump/json-schema";
-import { draft202012Dialect } from "@hyperjump/json-schema/draft-2020-12";
+import {
+  draft202012Dialect,
+  jsonSchemaConfig
+} from "@hyperjump/json-schema";
 
 const config = jsonSchemaConfig({ dialects: [draft202012Dialect] });
 ```
@@ -48,8 +50,10 @@ registry, `with` returns a new one that includes the schema. You'll pass
 the registry to each call that needs its schemas.
 
 ```typescript
-import { SchemaRegistry } from "@hyperjump/json-schema";
-import type { Draft202012Schema } from "@hyperjump/json-schema/draft-2020-12";
+import {
+  SchemaRegistry,
+  type Draft202012Schema
+} from "@hyperjump/json-schema";
 
 const registry = new SchemaRegistry<Draft202012Schema>().with({
   $schema: "https://json-schema.org/draft/2020-12/schema",

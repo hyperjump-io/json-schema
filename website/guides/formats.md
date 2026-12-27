@@ -80,8 +80,11 @@ of Unicode data, which would make every bundle larger, so the dialects don't
 come with them. If your schemas use one, add `fullFormats` to the config:
 
 ```typescript
-import { fullFormats, jsonSchemaConfig } from "@hyperjump/json-schema";
-import { draft202012Dialect } from "@hyperjump/json-schema/draft-2020-12";
+import {
+  draft202012Dialect,
+  fullFormats,
+  jsonSchemaConfig
+} from "@hyperjump/json-schema";
 
 const config = jsonSchemaConfig({
   dialects: [draft202012Dialect],
