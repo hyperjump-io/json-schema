@@ -164,8 +164,6 @@ For the others, you need to change a schema:
 - **A reference finds something that isn't a schema**, like a plain JSON file.
 - **Two documents have different schemas with the same identifier.** This one
   is a `SchemaError`.
-- **The main schema's dialect has no `$defs` or `definitions`** to put the
-  embedded schemas in.
 
 Two more are only for draft-04 to draft-07:
 
