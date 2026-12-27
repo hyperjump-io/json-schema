@@ -2,52 +2,97 @@
 
 In `recommended`, as a warning.
 
-`then` or `else` without a sibling `if`. Neither does anything on its own,
-so the schema doesn't do what it seems to.
+`then` or `else` without an `if` in the same schema. Neither does anything
+on its own, so whatever it was meant to check isn't checked. Add the missing
+`if`, or move `then` and `else` into the schema that has it. If the schema
+should always apply, use `allOf` instead.
 
-It finds the keywords by URI, so it works in every dialect that has `if`,
-whatever the keywords are named. It has no options.
+The rule applies to draft-07 and later, which have `if`, and to custom
+dialects that have it, even under another name. It has no options.
 
 ## Examples
 
 ### Reported
 
-#### Then without if
+#### `then` without `if`
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "then": { "minLength": 1 }
+  "type": "object",
+  "properties": {
+    "country": { "type": "string" },
+    "state": { "type": "string" }
+  },
+  "then": { "required": ["state"] }
 }
 ```
 
 > 'then' has no effect without 'if'
 
-#### Else without if
+#### `else` without `if`
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "else": true
+  "type": "object",
+  "properties": {
+    "country": { "type": "string" },
+    "province": { "type": "string" }
+  },
+  "else": { "required": ["province"] }
 }
 ```
 
 > 'else' has no effect without 'if'
 
-### Not reported
-
-#### Then and else with if
+#### `if` in a different schema
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "if": true,
-  "then": true,
-  "else": true
+  "type": "object",
+  "properties": {
+    "country": { "type": "string" },
+    "state": { "type": "string" }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "country": { "const": "US" } },
+        "required": ["country"]
+      }
+    }
+  ],
+  "then": { "required": ["state"] }
 }
 ```
 
-#### A property named then isn't a keyword
+> 'then' has no effect without 'if'
+
+### Not reported
+
+#### `then` and `else` with `if`
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "country": { "type": "string" },
+    "state": { "type": "string" },
+    "province": { "type": "string" }
+  },
+  "if": {
+    "properties": { "country": { "const": "US" } },
+    "required": ["country"]
+  },
+  "then": { "required": ["state"] },
+  "else": { "required": ["province"] }
+}
+```
+
+#### A property named `then` isn't a keyword
 
 ```json
 {
