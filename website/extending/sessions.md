@@ -56,6 +56,19 @@ A session looks for a schema in the configuration's registry first and
 retrieves it only if it isn't there, so `allowRetrieval` doesn't apply to
 a schema in a registry.
 
+You don't need a session to look up the dialects, keywords, formats, and
+vocabularies in the configuration. They're in the `definitions` of its first
+media type, which is JSON Schema, by URI. The URIs of dialects and
+vocabularies don't have a fragment, not even an empty one:
+
+```typescript
+const { dialects } = config.mediaTypes[0].definitions;
+dialects["http://json-schema.org/draft-07/schema"];
+```
+
+A dialect that a meta-schema defines isn't there, so use `getDialect` to
+find one of those.
+
 You trace a session's requests, watch them, and close it the way you do
 any browser session:
 
