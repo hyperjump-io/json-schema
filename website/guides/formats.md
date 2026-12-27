@@ -76,10 +76,12 @@ Each dialect has the formats its spec defines:
 | draft-04 | `date-time`, `email`, `hostname`, `ipv4`, `ipv6`, `uri` |
 
 \* Needs `fullFormats`. Checking these formats correctly takes large tables
-of Unicode data, so they're only loaded if you ask for them:
+of Unicode data, which would make every bundle larger, so the dialects don't
+come with them. If your schemas use one, add `fullFormats` to the config:
 
 ```typescript
-import { fullFormats } from "@hyperjump/json-schema/formats/full";
+import { fullFormats, jsonSchemaConfig } from "@hyperjump/json-schema";
+import { draft202012Dialect } from "@hyperjump/json-schema/draft-2020-12";
 
 const config = jsonSchemaConfig({
   dialects: [draft202012Dialect],
@@ -89,7 +91,7 @@ const config = jsonSchemaConfig({
 ```
 
 The `hostname` in v1, draft-04, and draft-06 is a simpler one that doesn't
-check internationalized labels, so it's always loaded.
+check internationalized labels, so those dialects come with it.
 
 The `formats` option only adds definitions for formats a dialect already
 has. To add a format of your own, see

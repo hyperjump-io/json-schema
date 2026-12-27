@@ -55,7 +55,7 @@ and then its definition comes from the `keywords` or `formats` option of
 `jsonSchemaConfig` throws. A format that nothing defines isn't supported.
 
 To name formats by URI, like `https://json-schema.org/format/date`, use
-`liteFormats` from `@hyperjump/json-schema/formats/lite`, which defines
+`liteFormats` from `@hyperjump/json-schema`, which defines
 every format that doesn't need Unicode data. `fullFormats` defines them
 all.
 

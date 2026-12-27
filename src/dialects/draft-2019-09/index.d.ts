@@ -11,7 +11,7 @@ export const draft201909DialectUri: "https://json-schema.org/draft/2019-09/schem
  * meta-schema lists. Unknown keywords are annotations. `format` is an
  * annotation by default. Set the `validateFormats` config to validate it.
  * To validate `hostname`, `idn-hostname`, and `idn-email`, also add
- * `fullFormats` from `@hyperjump/json-schema/formats/full` to the `formats`
+ * `fullFormats` from `@hyperjump/json-schema` to the `formats`
  * config.
  *
  * The meta-schema describes itself, so the dialect can't be built from it

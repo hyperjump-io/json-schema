@@ -134,7 +134,7 @@ still depends on the dialect, as it did in v1.
 | In v1 | In v2 |
 | --- | --- |
 | `import "@hyperjump/json-schema/formats-lite"` | Nothing. The formats are in the dialects. |
-| `import "@hyperjump/json-schema/formats"` | `formats: fullFormats`, from `@hyperjump/json-schema/formats/full` |
+| `import "@hyperjump/json-schema/formats"` | `formats: fullFormats`, from `@hyperjump/json-schema` |
 | `setShouldValidateFormat(true)` | `validateFormats: true` |
 | `addFormat(format)` and `setFormatHandler(...)` | A format in a dialect, with `extendDialect` |
 

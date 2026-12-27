@@ -31,7 +31,7 @@ export const keywordOf = (keywords, uri) => {
 export const formatOf = (formats, uri, name) => {
   if (!(uri in formats)) {
     const fullFormats = uri.startsWith("https://json-schema.org/format/")
-      ? ", like fullFormats from '@hyperjump/json-schema/formats/full', which has the formats that need Unicode data"
+      ? ", like fullFormats from '@hyperjump/json-schema', which has the formats that need Unicode data"
       : "";
     throw Error(`The '${name}' format has no definition (${uri}). Add one to the 'formats' option of jsonSchemaConfig${fullFormats}.`);
   }

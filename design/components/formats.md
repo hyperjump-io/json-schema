@@ -21,6 +21,14 @@ The built-in dialects don't use the lite list: each names its formats and
 brings definitions only for others. The validators come from
 `@hyperjump/json-schema-formats`.
 
+`liteFormats` and `fullFormats` are exported from the main entry point. No
+dialect uses `fullFormats`, so its Unicode data is only in bundles that
+use it. Rejected: an entry point for each. The package has no side
+effects, so a bundle leaves out what it doesn't use either way (197.0 kB
+minified for a validator with 2020-12), and in Node.js, the lite formats
+load the data too, because `@hyperjump/json-schema-formats` has one entry
+point.
+
 `date-time` is RFC 3339's in every dialect. A draft of v1 allowed RFC
 9557's suffixes, but that was reverted
 (https://github.com/json-schema-org/json-schema-spec/pull/1800). A leap

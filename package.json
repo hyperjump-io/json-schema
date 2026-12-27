@@ -73,14 +73,6 @@
       "types": "./src/dialects/draft-2020-12/index.d.ts",
       "default": "./src/dialects/draft-2020-12/index.js"
     },
-    "./formats/lite": {
-      "types": "./src/formats/lite.d.ts",
-      "default": "./src/formats/lite.js"
-    },
-    "./formats/full": {
-      "types": "./src/formats/full.d.ts",
-      "default": "./src/formats/full.js"
-    },
     "./lint": {
       "types": "./src/lint/index.d.ts",
       "default": "./src/lint/index.js"

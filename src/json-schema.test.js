@@ -370,7 +370,7 @@ describe("jsonSchemaMediaTypes", () => {
       const jsonSchema = jsonSchemaConfig({ dialects: [draft07Dialect] });
       const schema = /** @type const */ ({ $schema: "http://json-schema.org/draft-07/schema#", format: "hostname" });
 
-      await expect(validate(jsonSchema, schema, "example.com")).rejects.toThrow("The 'hostname' format has no definition (https://json-schema.org/format/draft-2020-12/hostname). Add one to the 'formats' option of jsonSchemaConfig, like fullFormats from '@hyperjump/json-schema/formats/full', which has the formats that need Unicode data.");
+      await expect(validate(jsonSchema, schema, "example.com")).rejects.toThrow("The 'hostname' format has no definition (https://json-schema.org/format/draft-2020-12/hostname). Add one to the 'formats' option of jsonSchemaConfig, like fullFormats from '@hyperjump/json-schema', which has the formats that need Unicode data.");
     });
 
     test.each([

@@ -2,6 +2,8 @@ export * from "./json-schema.js";
 export { annotation } from "./annotation.js";
 export { browse, getDialect } from "./session.js";
 export type { GetDialectOptions, SessionOptions } from "./session.js";
+export { fullFormats } from "./formats/full.js";
+export { liteFormats } from "./formats/lite.js";
 export { defaultDialectFor } from "./default-dialects.js";
 export { noUrl, toId, resolveId, iriProblem } from "./identifiers.js";
 export type { Id } from "./identifiers.js";
