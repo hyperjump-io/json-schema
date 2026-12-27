@@ -112,12 +112,6 @@ const bundled = await bundle(config, uri, { registry });
 
 A schema from a URL or a registry that has no `$id` is identified by its URI.
 
-### Schemas given as values
-
-If you give `bundle` a schema as a value and it has no `$id`, `id` identifies
-it. Without `id`, the bundle has no identifier, which is fine if you only
-embed schemas that have their own.
-
 ## What's bundled
 
 - The whole document the URI is in.
