@@ -131,7 +131,7 @@ await bundle(config, uri, {
 
 | Option | What it does |
 | --- | --- |
-| `id` | The main schema's identifier, if it doesn't have an `$id`. Other files' identifiers are resolved against it, so they're absolute instead of relative. It has to be an absolute URL that isn't a `file:` URL and has no fragment. |
+| `id` | The main schema's identifier, if it's a file or a value that doesn't have an `$id`. Any other schema already has an identifier, so a different `id` is an error. Other files' identifiers are resolved against it, so they're absolute instead of relative. It has to be an absolute URL that isn't a `file:` URL and has no fragment. |
 | `externalSchemas` | Schemas that are available where the bundle is used, so they aren't embedded, and neither is anything only they reference. List a file by its path, not by the identifier it would get from `id`. |
 | `alwaysIncludeDialect` | Give every embedded schema a `$schema`. By default, a schema that has one keeps it, and one that doesn't only gets it if its dialect is different from the main schema's. Draft-04 to draft-07 only allow `$schema` at the document's root, so there, no embedded schema has one. |
 | `definitionNamingStrategy` | How embedded schemas are named. `"uri"` uses their identifier and is the default. `"uuid"` uses a random UUID. |
@@ -151,6 +151,8 @@ your schemas. You can fix some of these with its options:
   least as many directories in its path as your references go up. For example,
   with `https://example.com/person`, `./address` and `../address` would be the
   same URL.
+- **The main schema already has a different identifier** than `id`. Leave `id`
+  out.
 - **A referenced schema is a meta-schema that defines a dialect**, like one
   with `$vocabulary`. Only a document's root defines a dialect, so it
   wouldn't work as a meta-schema in the bundle. List it in

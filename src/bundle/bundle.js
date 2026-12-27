@@ -147,7 +147,8 @@ const bundleDocuments = (main, documents, dialects, options, generated) => {
  * Without `id`, the main schema has no identifier and theirs are relative,
  * so they're resolved against wherever the bundle is. A main schema whose
  * URI was generated is identified by the `id` option too, or isn't
- * identified. Anything else keeps its URI.
+ * identified. Anything else keeps its URI, so an `id` that's different from
+ * the main schema's is an error.
  *
  * @type (main: JsonSchemaDocumentNode, documents: JsonSchemaDocumentNode[], id: string | undefined, generated: boolean) => (uri: Id) => string | undefined
  */
@@ -157,6 +158,9 @@ const identifierFor = (main, documents, id, generated) => {
     const base = id === undefined ? undefined : bundleId(id);
     return (uri) => uri === main.uri ? base : uri;
   } else if (!isFile(main.uri)) {
+    if (id !== undefined && bundleId(id) !== main.uri) {
+      throw Error(`The schema is already identified as '${main.uri}', so the bundle can't be given the 'id' '${id}'`);
+    }
     return (uri) => uri;
   }
 

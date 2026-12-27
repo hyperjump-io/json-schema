@@ -386,9 +386,33 @@ describe("bundle", () => {
     });
 
     test("keeps its own $id", async () => {
-      const bundled = /** @type Record<string, Json> */ (await bundle(allDialects(), { $schema: v1DialectUri, $id: "https://example.com/own", type: "string" }, { registry, id: "https://example.com/bundle" }));
+      const bundled = /** @type Record<string, Json> */ (await bundle(allDialects(), { $schema: v1DialectUri, $id: "https://example.com/own", type: "string" }, { registry }));
 
       expect(bundled.$id).to.equal("https://example.com/own");
+    });
+  });
+
+  describe("the id option for a schema that's already identified", () => {
+    const own = { $schema: v1DialectUri, $id: "https://example.com/own", type: "string" };
+
+    test("a different one is an error for a schema with an $id", async () => {
+      await expect(bundle(allDialects(), own, { id: "https://example.com/bundle" }))
+        .rejects.toThrow("The schema is already identified as 'https://example.com/own', so the bundle can't be given the 'id' 'https://example.com/bundle'");
+    });
+
+    test("a different one is an error for a schema that's identified by where it's from", async () => {
+      const registry = registryOf(fixtures, v1DialectUri);
+
+      await expect(bundle(allDialects(), `${testDomain}/string`, { registry, id: "https://example.com/bundle" }))
+        .rejects.toThrow(`The schema is already identified as '${testDomain}/string'`);
+    });
+
+    test("the same one is allowed", async () => {
+      expect(await bundle(allDialects(), own, { id: "HTTPS://example.com/own" })).to.eql(own);
+    });
+
+    test("one that isn't valid is an error", async () => {
+      await expect(bundle(allDialects(), own, { id: "own" })).rejects.toThrow("absolute URI");
     });
   });
 

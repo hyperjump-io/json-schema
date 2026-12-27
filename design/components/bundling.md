@@ -25,6 +25,11 @@
   - An `id` that gives two schemas the same identifier is an error
     before anything is embedded, so it doesn't depend on how definitions
     are named. With UUIDs, nothing else would catch it.
+  - An `id` that's different from the identifier the main schema already
+    has is an error. Rejected: ignoring it, which is silent (see
+    [Mistakes aren't silent](../principles/mistakes-arent-silent.md)),
+    and replacing the schema's, which its references were resolved
+    against.
   - Without `id`, embedded files get relative identifiers, which are
     resolved against wherever the bundle is (see
     [Schema validation](schema-validation.md)). The bundle has no local

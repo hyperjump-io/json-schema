@@ -31,8 +31,9 @@ import type { DocumentSource } from "./document-source.d.ts";
  * which would ignore its identifier, a file references the main schema by
  * its path and there's no `id`, or the main schema's dialect has nowhere to
  * put it. Also if `id`
- * isn't an absolute URI, is a file, or has a fragment, or if it would give
- * two schemas the same identifier.
+ * isn't an absolute URI, is a file, or has a fragment, if it would give
+ * two schemas the same identifier, or if the main schema already has a
+ * different one.
  * @throws Error if a document the bundle would embed isn't a schema. Its
  * `cause.code` is `ERR_NOT_A_SCHEMA`.
  * @throws SchemaError if a schema has problems. Two documents in the
@@ -74,9 +75,9 @@ export type BundleOptions = {
    * (`https://example.com/schemas/common/address.schema.json`, or
    * `common/address.schema.json` without `id`), and references between them
    * find the same schemas. It's needed for a main schema that a file
-   * references by its path. A schema that isn't a file, or has an `$id`,
-   * keeps it. It has to be an absolute URI that isn't a
-   * file, without a fragment.
+   * references by its path. A main schema that isn't a file, or has an
+   * `$id`, already has an identifier, so a different `id` is an error. It
+   * has to be an absolute URI that isn't a file, without a fragment.
    */
   id?: string;
 };
