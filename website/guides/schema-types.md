@@ -6,7 +6,7 @@ so is a misspelled keyword in a dialect that doesn't allow unknown
 keywords, like v1. The types only check what you write, and nothing
 changes at runtime.
 
-```typescript error="9:29-9:38 Type 'string' is not assignable to type 'number'."
+```typescript error="7:29-7:38 Type 'string' is not assignable to type 'number'."
 import type { Draft202012Schema } from "@hyperjump/json-schema";
 
 const person = {
@@ -33,7 +33,7 @@ were made with, so when you pass a schema as a value to `validate`,
 type. A config from `jsonSchemaConfig({ dialects: [draft202012Dialect] })`
 checks schemas against `Draft202012Schema`, for example. A URI isn't checked.
 
-```typescript error="9:3-9:12 Type 'string' is not assignable to type 'number'."
+```typescript error="12:3-12:12 Type 'string' is not assignable to type 'number'."
 import {
   draft202012Dialect,
   jsonSchemaConfig,
@@ -82,7 +82,7 @@ keywords:
   property, so a misspelled keyword isn't an error. The values of the
   dialect's keywords are still checked.
 
-```typescript error="9:29-9:38 Type 'string' is not assignable to type 'number'."
+```typescript error="7:29-7:38 Type 'string' is not assignable to type 'number'."
 import type { Draft202012Schema } from "@hyperjump/json-schema";
 
 const person = {
