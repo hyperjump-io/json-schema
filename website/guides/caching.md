@@ -66,19 +66,8 @@ Compile the schema again when:
 
 ## Schemas in files
 
-If the schema you compiled is in a file, use the `uri` option to tell `restore`
-where that file is now, so that errors point to it:
-
-```typescript
-const person = restore(config, text, {
-  uri: "./schemas/person.schema.json"
-});
-```
-
-You need this because the text doesn't say where your files are. It only has
-their paths relative to the schema you compiled, so you can restore it on another
-machine. If the schema references other files, they need to be in the same
-places relative to it for their locations to be right.
-
-Without `uri`, the schema validates the same, but the locations in errors are
-relative, like `#/properties/name/type`.
+If the schema you compiled is in a file, the locations in its errors are relative
+to that file. For example, `#/properties/name/type` is in the file itself, and
+`common/address.schema.json#/type` is in a file it references. The text doesn't
+say where the files are on your machine, and you don't need them to restore the
+schema.

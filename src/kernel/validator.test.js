@@ -1669,8 +1669,7 @@ describe("Validator", () => {
       const compiled = await compile(jsonSchema, await schemaFile({ properties: { foo: { type: "number" } } }));
       const serialized = serialize(compiled);
 
-      const restored = restore(jsonSchema, serialized, { uri: compiled.uri });
-      expect(restored.uri).to.equal(compiled.uri);
+      const restored = restore(jsonSchema, serialized);
       expect(validatorFor(restored)({ foo: 1 })).to.equal(true);
       expect(validatorFor(restored)({ foo: "1" })).to.equal(false);
     });
@@ -1688,34 +1687,15 @@ describe("Validator", () => {
       expect(Object.keys(/** @type object */ (serialized.schemas))).to.include.members(["#", "#/properties/foo", `${otherName}#`]);
     });
 
-    test("it's restored wherever its files are now", async () => {
+    test("a restored schema's locations are relative to its file", async () => {
       const other = await schemaFile({ type: "number" });
       const otherName = other.slice(other.lastIndexOf("/") + 1);
-      const compiled = await compile(jsonSchema, await schemaFile({ properties: { foo: { $ref: otherName } } }));
-      const serialized = serialize(compiled);
-
-      const moved = pathToFileURL(join(cwd(), "moved", "person.schema.json")).href;
-      const restored = restore(jsonSchema, serialized, { uri: moved });
-      expect(restored.uri).to.equal(`${moved}#`);
-      const result = validatorFor(restored, { output: BASIC })({ foo: "x" });
-      expect(result.errors.map((error) => /** @type ValidationError */ (error).absoluteKeywordLocation)).to.eql([`${join("moved", otherName)}#/type`]);
-    });
-
-    test("where its files are can be relative to the working directory", async () => {
-      const compiled = await compile(jsonSchema, await schemaFile({ properties: { foo: { type: "number" } } }));
-      const restored = restore(jsonSchema, serialize(compiled), { uri: "./moved/person.schema.json" });
-
-      expect(restored.uri).to.equal(`${pathToFileURL(join(cwd(), "moved", "person.schema.json")).href}#`);
-      const result = validatorFor(restored, { output: BASIC })({ foo: "x" });
-      expect(result.errors.map((error) => /** @type ValidationError */ (error).absoluteKeywordLocation)).to.eql([`${join("moved", "person.schema.json")}#/properties/foo/type`]);
-    });
-
-    test("without where it is, its URIs stay relative", async () => {
-      const compiled = await compile(jsonSchema, await schemaFile({ properties: { foo: { type: "number" } } }));
+      const compiled = await compile(jsonSchema, await schemaFile({ properties: { foo: { $ref: otherName }, bar: { type: "number" } } }));
       const restored = restore(jsonSchema, serialize(compiled));
 
       expect(restored.uri).to.equal("#");
-      expect(validatorFor(restored, { output: BASIC })({ foo: "x" }).errors.map((error) => /** @type ValidationError */ (error).absoluteKeywordLocation)).to.eql(["#/properties/foo/type"]);
+      const result = validatorFor(restored, { output: BASIC })({ foo: "x", bar: "x" });
+      expect(result.errors.map((error) => /** @type ValidationError */ (error).absoluteKeywordLocation)).to.eql([`${otherName}#/type`, "#/properties/bar/type"]);
     });
 
     test("a schema that isn't a file is serialized as it is", async () => {

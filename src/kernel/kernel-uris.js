@@ -1,10 +1,9 @@
 import { relativeFileUrl } from "@hyperjump/browser";
-import { hasScheme, isIriReference, resolveIri, toAbsoluteIri, toRelativeIri } from "@hyperjump/uri";
+import { isIriReference, toAbsoluteIri, toRelativeIri } from "@hyperjump/uri";
 import { mapSubexpressions } from "./kernel.js";
 
 /**
- * @import { IriReference, NormalizedIri } from "@hyperjump/uri"
- * @import { Id } from "../identifiers.js"
+ * @import { NormalizedIri } from "@hyperjump/uri"
  * @import { Expression, Handle, Kernel } from "./kernel.d.ts"
  */
 
@@ -82,26 +81,6 @@ export const withRelativeFileUris = (kernel) => {
 
   const base = toAbsoluteIri(/** @type NormalizedIri */ (kernel.uri));
   return mapUris(kernel, (uri) => /^file:/i.test(uri) ? toRelativeIri(/** @type NormalizedIri */ (uri), base) : uri);
-};
-
-/**
- * A kernel with its relative URIs resolved against where the entry's
- * document is now. Without it, they stay relative, which is still a
- * consistent set of handles to evaluate with. A serialized kernel's handles
- * are its locations, some made relative, so each is an IRI-reference.
- * They aren't checked, because `restore` trusts the rest of the kernel too.
- *
- * @type (kernel: Kernel, base: Id | undefined) => Kernel
- */
-export const withResolvedUris = (kernel, base) => {
-  if (base === undefined) {
-    return kernel;
-  }
-
-  return mapUris(kernel, (handle) => {
-    const reference = /** @type IriReference */ (handle);
-    return hasScheme(reference) ? reference : resolveIri(reference, base);
-  });
 };
 
 /**

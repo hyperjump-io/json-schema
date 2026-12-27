@@ -8,8 +8,7 @@ and where the two meet is in [Looking up a document](#looking-up-a-document).
 from decides its type:
 
 - A value from outside is a `string`, checked once where it comes in: URIs
-  given to the API and config, `$id`, `$ref`, and `$schema`, and a
-  restored kernel's URI.
+  given to the API and config, `$id`, `$ref`, and `$schema`.
 - A value the library hands out is branded: a resource's `uri`, a node's
   `location` and `href`, and a `SchemaMessage`'s `documentUri`.
 
@@ -81,7 +80,7 @@ A message about an invalid identifier (`$id`, `$ref`, `$schema`,
 
 ## Kernels are data
 
-A kernel's handles stay `string`s: a restored kernel without a URI keeps
+A kernel's handles stay `string`s: a restored kernel of a file has
 relative handles, and optimizations name copies with a space, so a copy
 isn't an IRI-reference. Messages name handles with `handleName`. A
 keyword's location isn't a handle, and copies keep their keywords'

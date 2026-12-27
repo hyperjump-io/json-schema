@@ -1,17 +1,11 @@
-import { hasScheme, isIriReference } from "@hyperjump/uri";
 import { lower } from "../kernel/lower.js";
 import { Validator } from "../kernel/validator.js";
-import { withResolvedUris } from "../kernel/kernel-uris.js";
 import { schemaReads } from "../kernel/kernel.js";
 import { kernelDefinitions } from "../kernel/definitions.js";
-import { callSession, plainSession } from "./call-session.js";
-import { resolveId } from "../identifiers.js";
+import { callSession } from "./call-session.js";
 import { definitionsOf } from "../definition-of.js";
 
 /**
- * @import { AbsoluteIri } from "@hyperjump/uri"
- * @import { Id } from "../identifiers.js"
- * @import { JsonSchemaConfig } from "../json-schema.d.ts"
  * @import { Kernel } from "../kernel/kernel.d.ts"
  * @import * as API from "./compile.d.ts"
  */
@@ -29,19 +23,8 @@ export const serialize = (compiled) => /** @type Validator */ (/** @type unknown
 /** @type (value: unknown) => boolean */
 const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 
-/**
- * `restore`'s `uri`, resolved the way a schema's URI is. Only a relative one
- * needs a session, which knows what to resolve it against.
- *
- * @type (config: JsonSchemaConfig, uri: string) => Id
- */
-const whereItIs = (config, uri) => {
-  const contextUrl = isIriReference(uri) && !hasScheme(uri) ? plainSession(config).contextUrl : undefined;
-  return resolveId(uri, /** @type AbsoluteIri | undefined */ (contextUrl));
-};
-
 /** @type typeof API.restore */
-export const restore = (config, serialized, options = {}) => {
+export const restore = (config, serialized) => {
   /** @type Kernel */
   let kernel;
   try {
@@ -74,7 +57,6 @@ export const restore = (config, serialized, options = {}) => {
 
   // Plugins see each keyword's definition, asserting formats are
   // validated with theirs, and escape hatches by their keyword's `evaluate`
-  const uri = options.uri === undefined ? undefined : whereItIs(config, options.uri);
-  const restored = withResolvedUris({ ...kernel, reads }, uri);
+  const restored = { ...kernel, reads };
   return /** @type any */ (new Validator(kernelDefinitions(definitionsOf(config), restored), restored));
 };

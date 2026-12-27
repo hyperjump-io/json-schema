@@ -72,8 +72,14 @@ Given the config, compiling also wouldn't check escape hatches'
 
 Making a serialized kernel's `file:` URIs relative
 (`src/kernel/kernel-uris.js`) didn't change the kernel version, because
-no operation's meaning did. Rejected: relative to the working directory,
-like messages. A deployed application often runs from another one.
+no operation's meaning did. They stay relative when it's restored, because
+handles are only compared. Rejected:
+
+- Relative to the working directory, like messages. A deployed application
+  often runs from another one.
+- An option for `restore` that says where the schema's file is now. It only
+  changed what locations say, and the application knows which schema it
+  restored.
 
 Parsing JSON text (`input: "json"`) costs more than evaluating in every
 mode. Validating while parsing is a possible optimization later. The two
