@@ -2,25 +2,63 @@
 
 In `recommended`, as a warning.
 
-`if` without a sibling `then` or `else`. Whether `if` passes or fails, the
-schema's result is the same, so the schema doesn't do what it seems to.
-Its annotations are still collected when it passes, though. In 2019-09
-and later, that means it can mark properties or items as evaluated for
-`unevaluatedProperties` and `unevaluatedItems`. That's rarely intended.
+`if` without a `then` or `else` in the same schema. `if` never makes a value
+invalid on its own, so the condition doesn't decide anything. Add the
+missing `then` or `else`. If the schema should always apply, use `allOf`
+instead.
 
-It finds the keywords by URI, so it works in every dialect that has `if`,
-whatever the keywords are named. It has no options.
+When `if` passes, its annotations are still collected. In 2019-09 and later,
+that means it can mark properties or items as evaluated for
+`unevaluatedProperties` and `unevaluatedItems`. That's rarely intended, but
+if you're relying on it, turn the rule off for that schema with a
+[configuration comment](../configuration-comments.md).
+
+The rule applies to draft-07 and later, which have `if`, and to custom
+dialects that have it, even under another name. It has no options.
 
 ## Examples
 
 ### Reported
 
-#### If without then or else
+#### `if` without `then` or `else`
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "if": { "minLength": 1 }
+  "type": "object",
+  "properties": {
+    "country": { "type": "string" },
+    "state": { "type": "string" }
+  },
+  "if": {
+    "properties": { "country": { "const": "US" } },
+    "required": ["country"]
+  }
+}
+```
+
+> 'if' without 'then' or 'else' only collects annotations
+
+#### `if` that `unevaluatedProperties` depends on
+
+Here, `state` is only allowed when `country` is `"US"`, because that's when
+`if` marks it as evaluated.
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "country": { "type": "string" }
+  },
+  "if": {
+    "properties": {
+      "country": { "const": "US" },
+      "state": { "type": "string" }
+    },
+    "required": ["country"]
+  },
+  "unevaluatedProperties": false
 }
 ```
 
@@ -28,22 +66,38 @@ whatever the keywords are named. It has no options.
 
 ### Not reported
 
-#### If with then
+#### `if` with `then`
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "if": true,
-  "then": true
+  "type": "object",
+  "properties": {
+    "country": { "type": "string" },
+    "state": { "type": "string" }
+  },
+  "if": {
+    "properties": { "country": { "const": "US" } },
+    "required": ["country"]
+  },
+  "then": { "required": ["state"] }
 }
 ```
 
-#### If with else
+#### `if` with `else`
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "if": true,
-  "else": true
+  "type": "object",
+  "properties": {
+    "country": { "type": "string" },
+    "province": { "type": "string" }
+  },
+  "if": {
+    "properties": { "country": { "const": "US" } },
+    "required": ["country"]
+  },
+  "else": { "required": ["province"] }
 }
 ```
