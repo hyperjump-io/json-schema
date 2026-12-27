@@ -51,9 +51,9 @@ export function serialize(compiled: CompiledSchema): string;
  * anything, but it needs the same keywords in the config.
  *
  * A schema in a file is serialized with its `file:` URIs relative to it.
- * `uri` is where it is now, like `pathToFileURL("schemas/person.json")`,
- * which they're resolved against, so its locations in output and plugins
- * are its files. Without it, they stay relative.
+ * `uri` is where it is now, like `./schemas/person.json`, which they're
+ * resolved against, so its locations in output and plugins are its files.
+ * Without it, they stay relative.
  *
  * @throws Error if it isn't JSON text, if the compiled schema is in a
  * kernel version other than this library's (`kernel: 1`), if it doesn't
@@ -67,7 +67,8 @@ export function restore(config: JsonSchemaConfig, serialized: string, options?: 
 export type RestoreOptions = {
   /**
    * Where the schema that was serialized is now, to resolve its relative
-   * `file:` URIs against
+   * `file:` URIs against. A relative one is resolved against the working
+   * directory in Node.js, or the page in a browser.
    */
   uri?: string;
 };

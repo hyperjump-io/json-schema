@@ -1701,6 +1701,15 @@ describe("Validator", () => {
       expect(result.errors.map((error) => /** @type ValidationError */ (error).absoluteKeywordLocation)).to.eql([`${join("moved", otherName)}#/type`]);
     });
 
+    test("where its files are can be relative to the working directory", async () => {
+      const compiled = await compile(jsonSchema, await schemaFile({ properties: { foo: { type: "number" } } }));
+      const restored = restore(jsonSchema, serialize(compiled), { uri: "./moved/person.schema.json" });
+
+      expect(restored.uri).to.equal(`${pathToFileURL(join(cwd(), "moved", "person.schema.json")).href}#`);
+      const result = validatorFor(restored, { output: BASIC })({ foo: "x" });
+      expect(result.errors.map((error) => /** @type ValidationError */ (error).absoluteKeywordLocation)).to.eql([`${join("moved", "person.schema.json")}#/properties/foo/type`]);
+    });
+
     test("without where it is, its URIs stay relative", async () => {
       const compiled = await compile(jsonSchema, await schemaFile({ properties: { foo: { type: "number" } } }));
       const restored = restore(jsonSchema, serialize(compiled));
