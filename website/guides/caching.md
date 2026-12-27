@@ -1,16 +1,14 @@
 # Caching compiled schemas
 
-Compiling a schema retrieves and checks it and every schema it references.
-`validate` does that on every call, so if you validate many values with a
-schema, make a [`validator`](validating.md) once and keep it. A `validator`
-compiles the schema when you make it, and never again.
+You can save a compiled schema as JSON text and restore it later, without
+retrieving or compiling anything. Your application normally compiles its schemas
+each time it starts, which slows it down, especially if a schema is on a slow
+server. If you compile them ahead of time, such as in your build, your
+application only has to restore them.
 
-Your application still compiles its schemas each time it starts. If that takes
-too long, for example because a schema is on a slow server, you can compile them
-ahead of time and save them.
-
-If you only want to avoid retrieving the same schemas again, use an HTTP cache
-instead. See [Retrieving less](retrieval.md#retrieving-less).
+You don't need this to validate many values while your application is running.
+For that, make a [`validator`](validating.md) once and keep it, because it only
+compiles the schema when you make it.
 
 ## Saving a compiled schema
 
