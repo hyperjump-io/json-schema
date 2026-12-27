@@ -366,17 +366,13 @@ const addResources = (resources, document) => {
 };
 
 /**
- * A referenced document as a schema that can be embedded. A meta-schema
- * that defines a dialect can't be, because only a document's root defines
- * one, so it wouldn't work as one in the bundle.
+ * A referenced document as a schema that can be embedded. A meta-schema can
+ * be one, because a reference to it uses it as a schema, not as the
+ * meta-schema of a dialect.
  *
  * @type (document: JsonSchemaDocumentNode, dialect: Dialect, id: string, inclusion: DialectInclusion) => Record<string, Json>
  */
 const embeddable = (document, dialect, id, inclusion) => {
-  if (document.definedDialect !== undefined) {
-    throw Error(`'${relativeFileUrl(document.uri)}' can't be embedded, because it's a meta-schema that defines a dialect, and only a document's root can`);
-  }
-
   const root = /** @type JsonSchemaNode */ (document.children[0]);
   if (root.type === "jref-reference") {
     throw Error(`'${relativeFileUrl(document.uri)}' can't be embedded, because its root is a '$ref' that replaces the whole object, so an identifier would be ignored`);

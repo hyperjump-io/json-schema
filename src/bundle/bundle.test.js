@@ -273,13 +273,20 @@ describe("bundle", () => {
         expect(definitions[`${testDomain}/string`]).to.eql({ $id: `${testDomain}/string`, type: "string" });
       });
 
-      test("a meta-schema that defines a dialect can't be embedded", async () => {
-        const promise = bundleOfEntries([
+      test("a referenced meta-schema is embedded with its $vocabulary", async () => {
+        const $vocabulary = { "https://json-schema.org/draft/2020-12/vocab/core": true };
+        const bundled = await bundleOfEntries([
           [mainUri, { $ref: "/meta" }, draft202012DialectUri],
-          [`${testDomain}/meta`, { $vocabulary: { "https://json-schema.org/draft/2020-12/vocab/core": true } }, draft202012DialectUri]
+          [`${testDomain}/meta`, { $vocabulary, type: "object" }, draft202012DialectUri]
         ]);
 
-        await expect(promise).rejects.toThrow("because it's a meta-schema that defines a dialect, and only a document's root can");
+        expect(bundled.$defs).to.eql({
+          [`${testDomain}/meta`]: { $id: `${testDomain}/meta`, $vocabulary, type: "object" }
+        });
+
+        const compiled = await compile(jsonSchema, bundled);
+        expect(validatorFor(compiled)({})).to.equal(true);
+        expect(validatorFor(compiled)(1)).to.equal(false);
       });
     });
 

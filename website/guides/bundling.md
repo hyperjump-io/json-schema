@@ -6,8 +6,8 @@ give a schema to a tool that can't follow references between documents.
 
 The bundle has the whole document your schema is in and every document it
 references with `$ref`, or `$dynamicRef` in 2020-12, even from definitions that
-nothing uses. The schemas can be in different dialects. Meta-schemas aren't
-bundled, so if your schemas use a
+nothing uses. The schemas can be in different dialects. The meta-schemas in
+their `$schema`s aren't bundled, so if your schemas use a
 [custom meta-schema](dialects.md#custom-meta-schemas), whoever uses the bundle
 needs that meta-schema too.
 
@@ -153,10 +153,6 @@ your schemas. You can fix some of these with its options:
   same URL.
 - **The main schema already has a different identifier** than `id`. Leave `id`
   out.
-- **A referenced schema is a meta-schema that defines a dialect**, like one
-  with `$vocabulary`. Only a document's root defines a dialect, so it
-  wouldn't work as a meta-schema in the bundle. List it in
-  `externalSchemas`.
 - **The name is taken.** The main schema already has a definition with the
   name an embedded schema would get. Use the `"uuid"` naming strategy.
 

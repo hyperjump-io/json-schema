@@ -46,10 +46,12 @@
   returned as it is, because its dialect isn't recorded.
 - Meta-schemas aren't bundled: `$schema` isn't a reference, and
   `getDialect` doesn't look in embedded resources (see
-  [Dialects from meta-schemas](dialects/from-meta-schemas.md)). Rejected:
-  removing a referenced meta-schema's `$vocabulary` so it can be
-  embedded. It wouldn't work as a meta-schema in the bundle either. Make
-  it an external schema.
+  [Dialects from meta-schemas](dialects/from-meta-schemas.md)). One
+  that's referenced with `$ref` is, with its `$vocabulary`, because the
+  reference uses it as a schema. Rejected: an error, because it wouldn't
+  work as a meta-schema in the bundle. That isn't what the reference is
+  for, and a custom meta-schema that references another couldn't be
+  bundled.
 
 ## Open questions
 
