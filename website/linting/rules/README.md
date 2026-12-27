@@ -1,9 +1,11 @@
 # Rules
 
 Every rule is in the `recommended` preset (see
-[Choosing rules](../choosing-rules.md)). Each rule's page explains why
-what it reports matters, lists its options, and has examples of what it
-reports and what it doesn't.
+[Choosing rules](../choosing-rules.md)), as a warning unless the table says
+it's an error. Each rule's page explains why what it reports matters, lists
+its options, and has examples of what it reports and what it doesn't.
+
+## Rules for schemas
 
 | Rule | Reports |
 | --- | --- |
@@ -12,8 +14,8 @@ reports and what it doesn't.
 | [`empty-then-else`](empty-then-else.md) | `then`, `else`, or another branch of a condition that every value is valid against, like `{}`. It has no effect. |
 | [`false-then-else`](false-then-else.md) | `then` or `else` that allows nothing when `not` or the `if` schema would say the same thing. Also `then` and `else` that both allow nothing, so nothing is valid. |
 | [`duplicate-enum-values`](duplicate-enum-values.md) | A value in `enum` that's equal to one before it |
-| [`empty-array`](empty-array.md) | An empty `allOf`, `anyOf`, `oneOf`, `prefixItems`, or another array the specs say can't be empty |
-| [`duplicate-array-items`](duplicate-array-items.md) | An item in `required`, `type`, `dependentRequired`, or another array that must be unique, that's equal to one before it |
+| [`empty-array`](empty-array.md) | An empty `allOf`, `anyOf`, `oneOf`, `prefixItems`, or another array the specs say can't be empty. It's an error. |
+| [`duplicate-array-items`](duplicate-array-items.md) | An item in `required`, `type`, `dependentRequired`, or another array that must be unique, that's equal to one before it. It's an error. |
 | [`keyword-allows-nothing`](keyword-allows-nothing.md) | A keyword that nothing is valid against, like an empty `enum` or `type` or `allOf` with `false` |
 | [`duplicate-one-of-schemas`](duplicate-one-of-schemas.md) | A schema in `oneOf` that's the same as one before it. A value it matches always fails. |
 | [`duplicate-all-of-any-of-schemas`](duplicate-all-of-any-of-schemas.md) | A schema in `allOf` or `anyOf` that's the same as one before it. It has no effect. |
@@ -30,7 +32,7 @@ reports and what it doesn't.
 | [`single-type-array`](single-type-array.md) | `type` that's an array of one type, like `["string"]`, instead of the type on its own |
 | [`mergeable-schemas`](mergeable-schemas.md) | A schema in `allOf`, or alone in `anyOf` or `oneOf`, whose keywords can be moved into its parent without changing what's valid |
 | [`additional-items-without-items-array`](additional-items-without-items-array.md) | `additionalItems` without an `items` that's an array of schemas (draft-04 through 2019-09) |
-| [`exclusive-limit-without-limit`](exclusive-limit-without-limit.md) | `exclusiveMaximum` without `maximum`, or `exclusiveMinimum` without `minimum`, in draft-04. It has no effect. |
+| [`exclusive-limit-without-limit`](exclusive-limit-without-limit.md) | `exclusiveMaximum` without `maximum`, or `exclusiveMinimum` without `minimum`, in draft-04. It has no effect. It's an error. |
 | [`ignored-ref-siblings`](ignored-ref-siblings.md) | A property next to `$ref` in draft-04 through draft-07, where `$ref` replaces the whole schema |
 | [`misnamed-definitions`](misnamed-definitions.md) | `definitions` in 2019-09 and later, or `$defs` in draft-04 through draft-07. It isn't a keyword there, so what's in it isn't a schema. |
 | [`single-value-enum`](single-value-enum.md) | `enum` with only one value. `const` says it more directly (draft-06 and later). |
@@ -55,23 +57,35 @@ reports and what it doesn't.
 | [`empty-catch-all-schema`](empty-catch-all-schema.md) | A keyword that applies an allow-everything schema to every property or item other keywords don't cover, like `additionalProperties: true` or `items: {}` |
 | [`unevaluated-without-effect`](unevaluated-without-effect.md) | `unevaluatedProperties` or `unevaluatedItems` when other keywords evaluate every property or item, like `additionalProperties: false`. It has no effect. |
 | [`unknown-keyword`](unknown-keyword.md) | A property of a schema that isn't a keyword in its dialect. It's usually a misspelling, and the message suggests a keyword when one is close. The `ignore` option lists names not to report. |
-| [`unknown-value`](unknown-value.md) | For instances: a property or item that no schema the instance passes describes, like a misspelling of a property that it does |
-| [`deprecated-value`](deprecated-value.md) | For instances: a value that a schema the instance passes says is `deprecated` |
-| [`invalid-content`](invalid-content.md) | For instances: a string that isn't in its `contentEncoding`, like base64, or isn't JSON when its `contentMediaType` says it is |
-| [`invalid-format`](invalid-format.md) | For instances: a value that isn't in its `format`, where `format` only annotates, like in 2020-12 |
 | [`non-canonical-dialect-uri`](non-canonical-dialect-uri.md) | A `$schema` that other implementations might not recognize. It has a fragment that isn't empty, isn't normalized, or doesn't match its dialect's official URI, like draft-07 without `#`. |
 | [`invalid-dialect-uri`](invalid-dialect-uri.md) | A v1 `$schema` that has a fragment or isn't normalized. v1 doesn't allow either, so it's an error. |
-| [`misplaced-dialect`](misplaced-dialect.md) | `$schema` where its dialect doesn't allow it: anywhere but a schema resource's root, or the document's root in draft-04 through draft-07 |
+| [`misplaced-dialect`](misplaced-dialect.md) | `$schema` where its dialect doesn't allow it: anywhere but a schema resource's root, or the document's root in draft-04 through draft-07. It's an error. |
 | [`embedded-dialect-change`](embedded-dialect-change.md) | An embedded schema resource whose `$schema` names a different dialect from the 2019-09 schema it's in |
-| [`misplaced-vocabulary`](misplaced-vocabulary.md) | `$vocabulary` anywhere but a schema resource's root (2019-09 and 2020-12) |
+| [`misplaced-vocabulary`](misplaced-vocabulary.md) | `$vocabulary` anywhere but a schema resource's root (2019-09 and 2020-12). It's an error. |
 | [`relative-root-id`](relative-root-id.md) | A relative `$id` on the root schema, like `/user`. The schema's identifier then depends on where it was retrieved from. |
-| [`implicit-dialect`](implicit-dialect.md) | A root schema without `$schema` whose dialect came from a media type parameter or the default dialect. Other tools might not know the dialect. |
+| [`implicit-dialect`](implicit-dialect.md) | A root schema without `$schema` whose dialect came from how it was loaded, like the `defaultDialects` config. Other tools might not know the dialect. |
 | [`reference-by-location`](reference-by-location.md) | A `$ref` that finds a schema by its file or by a JSON Pointer into an embedded resource instead of by the schema's `$id` |
-| [`reference-without-target`](reference-without-target.md) | A `$ref` that doesn't find a schema, such as a file that doesn't exist or a JSON Pointer that doesn't point to anything |
-| [`schema-applies-itself`](schema-applies-itself.md) | A schema that applies itself to the same value, like `{ "$ref": "#" }`. Validating with it never ends. |
+| [`reference-without-target`](reference-without-target.md) | A `$ref` that doesn't find a schema, such as a file that doesn't exist or a JSON Pointer that doesn't point to anything. It's an error. |
+| [`schema-applies-itself`](schema-applies-itself.md) | A schema that applies itself to the same value, like `{ "$ref": "#" }`. It can't be compiled, or validating fails when a value leads to it. It's an error. |
+
+## Rules for instances
+
+These rules lint an instance against its schema (see
+[Linting instances](../README.md#linting-instances)).
+
+| Rule | Reports |
+| --- | --- |
+| [`unknown-value`](unknown-value.md) | A property or item that no schema the instance passes describes, like a misspelled property name |
+| [`deprecated-value`](deprecated-value.md) | A value that a schema the instance passes says is `deprecated` |
+| [`invalid-content`](invalid-content.md) | A string that isn't in its `contentEncoding`, like base64, or isn't JSON when its `contentMediaType` says it is |
+| [`invalid-format`](invalid-format.md) | A value that isn't in its `format`, where `format` only annotates, like in 2020-12 |
+
+## Options
 
 A rule with options takes them after the severity:
 
-```json
-["@hyperjump/json-schema/lint/rules/unknown-keyword", ["warn", { "ignore": ["x-internal"] }]]
+```typescript
+import unknownKeyword from "@hyperjump/json-schema/lint/rules/unknown-keyword";
+
+const plugins = [[unknownKeyword, ["warn", { ignore: ["x-internal"] }]]];
 ```
