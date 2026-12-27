@@ -985,7 +985,7 @@ describe("jsonSchemaResolve", () => {
 
       test("an embedded resource doesn't define a dialect", async () => {
         // Its URI only finds it from a reference in the same document, so
-        // `getDialect` can't find it. `misplaced-vocabulary` reports it.
+        // `getDialect` can't find it
         const { document, file } = await resolve(jsonSchema, `{
           "$schema": "${dialectUri}",
           "$defs": {

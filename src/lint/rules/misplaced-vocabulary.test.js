@@ -12,7 +12,7 @@ describe("misplaced-vocabulary", () => {
   test("$vocabulary in a subschema", async () => {
     const json = `{ "$schema": "${draft202012}", "properties": { "foo": { "$vocabulary": { "${core}": true } } } }`;
     const file = await lint(json);
-    expect(file.messages.map((message) => message.reason)).to.eql(["'$vocabulary' is only allowed at the root of the document. It's ignored."]);
+    expect(file.messages.map((message) => message.reason)).to.eql(["'$vocabulary' is only allowed at the root of a schema resource. It's ignored."]);
     expect(file.messages[0].ruleId).to.equal("misplaced-vocabulary");
     expect(file.messages[0].source).to.equal("json-schema-lint");
     expect(file.messages[0].fatal).to.equal(false);
@@ -33,8 +33,12 @@ describe("misplaced-vocabulary", () => {
   });
 
   test("at the root of an embedded resource", async () => {
-    expect(await reasons(`{ "$schema": "${draft202012}", "$defs": { "a": { "$id": "https://example.com/a", "$vocabulary": { "${core}": true } } } }`)).to.eql([
-      "'$vocabulary' is only allowed at the root of the document. It's ignored."
+    expect(await reasons(`{ "$schema": "${draft202012}", "$defs": { "a": { "$id": "https://example.com/a", "$vocabulary": { "${core}": true } } } }`)).to.eql([]);
+  });
+
+  test("in a subschema of an embedded resource", async () => {
+    expect(await reasons(`{ "$schema": "${draft202012}", "$defs": { "a": { "$id": "https://example.com/a", "items": { "$vocabulary": { "${core}": true } } } } }`)).to.eql([
+      "'$vocabulary' is only allowed at the root of a schema resource. It's ignored."
     ]);
   });
 

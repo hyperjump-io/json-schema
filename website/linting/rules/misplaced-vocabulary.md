@@ -2,15 +2,18 @@
 
 In `recommended`, as an error.
 
-`$vocabulary` anywhere but the document's root, in 2019-09 and 2020-12. It
-says which vocabularies a meta-schema's dialect has. The specs say it
-belongs at the root of a meta-schema's document and must not appear in
-subschemas.
+`$vocabulary` in a subschema, in 2019-09 and 2020-12. It says which
+vocabularies a meta-schema's dialect has. The specs say it belongs at the
+root of a meta-schema and must not appear in subschemas.
 
-This implementation ignores it anywhere else, even at the root of a schema
-with an `$id`, because a meta-schema is found by its URI, which only finds
-a document. Other implementations might not accept it, so it's an error in
-the recommended preset. It has no options.
+This implementation ignores it in a subschema. Other implementations might
+not accept it, so it's an error in the recommended preset. It has no
+options.
+
+It isn't reported at the root of an embedded schema with an `$id`, because
+that's where it is when a meta-schema is bundled. This implementation only
+finds a meta-schema that's a document of its own, so an embedded one doesn't
+define a dialect that a `$schema` can use.
 
 ## Examples
 
@@ -29,7 +32,9 @@ the recommended preset. It has no options.
 }
 ```
 
-> '$vocabulary' is only allowed at the root of the document. It's ignored.
+> '$vocabulary' is only allowed at the root of a schema resource. It's ignored.
+
+### Not reported
 
 #### At the root of an embedded resource
 
@@ -44,10 +49,6 @@ the recommended preset. It has no options.
   }
 }
 ```
-
-> '$vocabulary' is only allowed at the root of the document. It's ignored.
-
-### Not reported
 
 #### At the root
 
