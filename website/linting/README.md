@@ -1,10 +1,10 @@
 # Linting schemas
 
 A schema can be valid and still not mean what its author meant. A `then`
-without an `if` does nothing. A misspelled `required` property is never
-checked. A `minimum` above the `maximum` means nothing is valid. JSON
-Schema allows all of these, so validation can't tell you about them, but
-lint rules can.
+without an `if` does nothing. A misspelled property in `required` rejects
+the objects it was meant to allow. A `minimum` above the `maximum` means no
+number is valid. JSON Schema allows all of these, so validation can't tell
+you about them, but lint rules can.
 
 ```json
 {
@@ -22,13 +22,17 @@ lint rules can.
 ```
 
 Every rule has a page, with examples, that explains what it reports, why
-it matters, and how to fix it. The messages link to these pages.
+it matters, and how to fix it. Each message links to its
+rule's page, with `helpUrl` in the results of `lint` and `url` in a unified
+pipeline.
 
 ## Linting instances
 
 An instance can be valid and still be wrong. Where a schema allows
 properties it doesn't describe, a misspelled property is valid, and
-validation can't tell you about it. Lint rules for instances can:
+validation can't tell you about it, but lint rules for instances can. For
+example, if `person.schema.json` only describes `name`, this instance is
+valid, but the linter reports `nmae`:
 
 ```json
 { "$schema": "./person.schema.json", "nmae": "Jason" }
@@ -62,7 +66,11 @@ find schemas that can't be compiled or that the spec doesn't allow, like a
 `$ref` that doesn't find a schema.
 
 Problems that make a schema invalid, like a `minLength` of `-1`, aren't
-lint rules at all. They're always errors, and you can't turn them off.
+lint rules at all. They're always errors, and you can't turn them off. The
+rules don't run on a schema that has one, so you only see those problems
+until you fix them. The exception is a syntax error the parser can recover
+from, like a trailing comma. If those are the only errors, the rules still
+run.
 
 ## In this section
 
