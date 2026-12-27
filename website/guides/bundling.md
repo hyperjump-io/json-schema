@@ -4,6 +4,13 @@
 document. Use it to publish a schema that works without its files, or to
 give a schema to a tool that can't follow references between documents.
 
+The bundle has the whole document your schema is in and every document it
+references with `$ref`, or `$dynamicRef` in 2020-12, even from definitions that
+nothing uses. The schemas can be in different dialects. Meta-schemas aren't
+bundled, so if your schemas use a
+[custom meta-schema](dialects.md#custom-meta-schemas), whoever uses the bundle
+needs that meta-schema too.
+
 ```typescript
 import { writeFile } from "node:fs/promises";
 import { bundle } from "@hyperjump/json-schema";
@@ -111,18 +118,6 @@ const bundled = await bundle(config, uri, { registry });
 ```
 
 A schema from a URL or a registry that has no `$id` is identified by its URI.
-
-## What's bundled
-
-- The whole document the URI is in.
-- Every document it references with `$ref`, or `$dynamicRef` in 2020-12.
-  This includes references from definitions that nothing uses.
-- Schemas in any dialect. A schema whose dialect is different from the main
-  schema's keeps its `$schema`.
-
-Meta-schemas aren't bundled. If your schemas use a
-[custom meta-schema](dialects.md#custom-meta-schemas), whoever uses the bundle
-needs that meta-schema too.
 
 ## Options
 
