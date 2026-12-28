@@ -9,8 +9,13 @@ the reference, or change one of the types so they overlap.
 The types come from the schema and from the schemas that have to pass with it,
 like the ones in `allOf` and the one `$ref` refers to. When a type comes from
 one of those, the message names the keyword that applies it, like
-`'type' in '$ref'`. Types in `anyOf`, `oneOf`, `not`, and `if`/`then`/`else`
-don't count, because those schemas don't always have to pass.
+`'type' in '$ref'`. Types in `not` and `if`/`then`/`else` don't count, because
+those schemas don't always have to pass.
+
+Each schema in `anyOf` and `oneOf` is checked too, together with what has to
+pass alongside it. If they contradict each other, that schema never matches,
+even though others might. The message says which one it is, like `'oneOf/0'`
+for the first schema in `oneOf`.
 
 The rule also checks a property's types, from every schema that applies to it.
 That finds an attempt to override a property's `type`. Schemas can't do that,
@@ -96,6 +101,33 @@ This tries to override `id`, but `id` has to be both a string and an integer.
 ```
 
 > 'properties' in '$ref' allows only strings for 'id', but 'properties' allows only integers, so no object is valid
+
+#### A schema in `oneOf` that never matches
+
+The value has to be a string, but `target` is an object, so only the second
+schema ever matches. The reference is probably to the wrong `target`.
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "string",
+  "oneOf": [
+    { "$ref": "#/$defs/target" },
+    { "$ref": "#/$defs/binding" }
+  ],
+  "$defs": {
+    "target": {
+      "type": "object",
+      "properties": {
+        "viewId": { "type": "string" }
+      }
+    },
+    "binding": { "type": "string", "pattern": "^\\{.*\\}$" }
+  }
+}
+```
+
+> 'type' allows only strings, but 'type' in 'oneOf/0' allows only objects, so 'oneOf/0' never matches
 
 ### Not reported
 

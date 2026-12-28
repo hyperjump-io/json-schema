@@ -1,7 +1,7 @@
 import { operationsOf, selects, typeIsOf } from "../analysis.js";
 import { nameInPlace, second } from "../bounds.js";
 import { documentForLint } from "../document.js";
-import { keywordsThatMustPass } from "../in-place.js";
+import { branchesInPlace, keywordsThatMustPass } from "../in-place.js";
 import { lintRule } from "../lint-rule.js";
 import { list } from "../list.js";
 import { nodeFor } from "../utilities.js";
@@ -37,7 +37,9 @@ const plurals = {
  * schemas that have to pass with the schema count (`keywordsThatMustPass`).
  * The types of a property are the ones in every schema applied to it
  * (`property`, and `eachProperty` that selects it). Types that contradict
- * each other in the same applied schema are reported there.
+ * each other in the same applied schema are reported there. A branch, like
+ * one of `anyOf`, is checked with what has to pass with it
+ * (`branchesInPlace`).
  *
  * @type import("unified-lint-rule").Plugin<JsonSchemaDocumentNode, void>
  */
@@ -73,39 +75,72 @@ const contradictoryTypes = lintRule({ origin: "json-schema-lint:contradictory-ty
     return result;
   };
 
+  /** @type (properties: Properties, name: string) => Typed[] */
+  const typedProperty = ({ byName, selecting }, name) => {
+    return [...byName.get(name) ?? [], ...selecting.filter(({ select }) => selects(select, name))]
+      .map(({ entry, of }) => ({ entry, keywords: typeKeywordsOf(of) }))
+      // One that allows no types on its own is reported where it is
+      .filter(({ keywords }) => keywords.length > 0 && !allowNothing(keywords));
+  };
+
   for (const [schemaNode, keywords] of document.schemas) {
     const mustPass = keywordsThatMustPass(schemaNode, keywords, schemas);
 
-    const contradicting = contradiction(mustPass
-      .filter(({ keyword }) => hasTypes(keyword))
-      .map((entry) => ({ entry, keywords: [entry.keyword] })));
+    const typed = typedKeywords(mustPass);
+    const contradicting = contradiction(typed);
     if (contradicting !== undefined) {
       const node = contradicting.map(({ entry }) => entry.applying ?? entry.keyword.keywordNode).reduce(second);
       file.message(`${reasonFor(contradicting.map(typesText))}, so nothing is valid`, { ancestors: [node] });
     }
 
-    const { byName, selecting, required } = propertiesIn(mustPass);
-    for (const [name, applied] of byName) {
-      const typed = [...applied, ...selecting.filter(({ select }) => selects(select, name))]
-        .map(({ entry, of }) => ({ entry, keywords: typeKeywordsOf(of) }))
-        // One that allows no types on its own is reported where it is
-        .filter(({ keywords }) => keywords.length > 0 && !allowNothing(keywords));
-      const contradicting = contradiction(typed);
+    const properties = propertiesIn(mustPass);
+    const { byName, required } = properties;
+    for (const name of byName.keys()) {
+      const contradicting = contradiction(typedProperty(properties, name));
       if (contradicting === undefined) {
         continue;
       }
 
-      const [first, ...rest] = contradicting.map(typesText);
       const result = required.has(name) ? "no object is valid" : `'${name}' is never valid`;
       const node = contradicting
         .map(({ entry: { keyword: { keywordNode }, applying } }) => applying ?? nodeFor(keywordNode, name) ?? keywordNode)
         .reduce(second);
-      file.message(`${reasonFor([`${first} for '${name}'`, ...rest])}, so ${result}`, { ancestors: [node] });
+      file.message(`${reasonForProperty(contradicting, name)}, so ${result}`, { ancestors: [node] });
+    }
+
+    for (const branch of branchesInPlace(mustPass, schemaNodes, schemas)) {
+      const inBranch = typedKeywords(branch.mustPass);
+      // One that allows no types on its own is reported where it is
+      const contradicting = allowNothing(inBranch.flatMap(({ keywords }) => keywords))
+        ? undefined
+        : contradiction([...typed, ...inBranch]);
+      if (contradicting?.some(isInBranch)) {
+        file.message(`${reasonFor(contradicting.map(typesText))}, so ${branch.name} never matches`, { ancestors: [branch.node] });
+        continue;
+      }
+
+      // Without a property that isn't required, the branch can still match
+      const propertiesInBranch = propertiesIn(branch.mustPass);
+      for (const name of new Set([...required, ...propertiesInBranch.required])) {
+        const contradicting = contradiction([...typedProperty(properties, name), ...typedProperty(propertiesInBranch, name)]);
+        if (contradicting?.some(isInBranch) && !contradicting.every(isInBranch)) {
+          file.message(`${reasonForProperty(contradicting, name)}, so ${branch.name} never matches`, { ancestors: [branch.node] });
+          break;
+        }
+      }
     }
   }
 });
 
 export default contradictoryTypes;
+
+/** @type (mustPass: MustPass[]) => Typed[] */
+const typedKeywords = (mustPass) => mustPass
+  .filter(({ keyword }) => hasTypes(keyword))
+  .map((entry) => ({ entry, keywords: [entry.keyword] }));
+
+/** @type (typed: Typed) => boolean */
+const isInBranch = ({ entry }) => entry.branch !== undefined;
 
 /** @type (keyword: LoweredKeyword) => boolean */
 const hasTypes = (keyword) => typeIsOf([keyword]) !== undefined;
@@ -175,6 +210,12 @@ const propertiesIn = (mustPass) => {
 
 /** @type (allows: string[]) => string */
 const reasonFor = (allows) => allows.length === 2 ? allows.join(", but ") : list(allows);
+
+/** @type (contradicting: Typed[], name: string) => string */
+const reasonForProperty = (contradicting, name) => {
+  const [first, ...rest] = contradicting.map(typesText);
+  return reasonFor([`${first} for '${name}'`, ...rest]);
+};
 
 /**
  * What something allows, like "'type' in '$ref' allows only strings"

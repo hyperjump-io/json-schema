@@ -40,8 +40,53 @@ describe("contradictory-types", () => {
     expect(await reasons(`{ "$schema": "${draft2020}", "type": "number", "allOf": [{ "type": "integer" }] }`)).to.eql([]);
   });
 
+  test("a branch that never matches", async () => {
+    const json = `{ "$schema": "${draft2020}", "type": "string", "oneOf": [{ "minLength": 1 }, { "type": "number" }] }`;
+    const file = await lint(json);
+    expect(file.messages.map((message) => message.reason)).to.eql(["'type' allows only strings, but 'type' in 'oneOf/1' allows only numbers, so 'oneOf/1' never matches"]);
+    expect(file.messages[0].column).to.equal(json.indexOf(`{ "type": "number" }`) + 1);
+
+    // Every one is reported
+    expect(await reasons(`{ "$schema": "${draft2020}", "anyOf": [{ "type": "number" }, { "type": "null" }], "type": "string" }`)).to.have.length(2);
+  });
+
+  test("a branch that's a draft-07 reference", async () => {
+    expect(await reasons(`{
+      "$schema": "${draft07}",
+      "type": "string",
+      "oneOf": [{ "$ref": "#/definitions/a" }, { "minLength": 1 }],
+      "definitions": { "a": { "type": "object" } }
+    }`)).to.eql(["'type' allows only strings, but 'type' in 'oneOf/0' allows only objects, so 'oneOf/0' never matches"]);
+  });
+
+  test("a branch in a schema that has to pass", async () => {
+    expect(await reasons(`{ "$schema": "${draft2020}", "type": "string", "allOf": [{ "anyOf": [{ "type": "number" }, {}] }] }`))
+      .to.eql(["'type' allows only strings, but 'type' in 'anyOf/0' in 'allOf' allows only numbers, so 'anyOf/0' in 'allOf' never matches"]);
+    // Reported in the applied schema only
+    expect(await reasons(`{ "$schema": "${draft2020}", "allOf": [{ "type": "string", "anyOf": [{ "type": "number" }, {}] }] }`))
+      .to.eql(["'type' allows only strings, but 'type' in 'anyOf/0' allows only numbers, so 'anyOf/0' never matches"]);
+  });
+
+  test("a branch with a contradiction of its own is reported there", async () => {
+    expect(await reasons(`{ "$schema": "${draft2020}", "type": "string", "anyOf": [{ "type": "string", "allOf": [{ "type": "number" }] }, {}] }`))
+      .to.eql(["'type' allows only strings, but 'type' in 'allOf' allows only numbers, so nothing is valid"]);
+  });
+
+  test("a branch with another type for a property", async () => {
+    /** @type (required: string) => Promise<string[]> */
+    const withRequired = (required) => reasons(`{ "$schema": "${draft2020}", ${required} "properties": { "id": { "type": "string" } }, "anyOf": [{ "properties": { "id": { "type": "integer" } } }, {}] }`);
+
+    expect(await withRequired(`"required": ["id"],`)).to.eql(["'properties' allows only strings for 'id', but 'properties' in 'anyOf/0' allows only integers, so 'anyOf/0' never matches"]);
+    // It matches without the property
+    expect(await withRequired("")).to.eql([]);
+  });
+
+  test("a branch for each type", async () => {
+    expect(await reasons(`{ "$schema": "${draft2020}", "type": ["string", "null"], "anyOf": [{ "type": "string" }, { "type": "null" }] }`)).to.eql([]);
+  });
+
   test("schemas that don't have to pass", async () => {
-    expect(await reasons(`{ "$schema": "${draft2020}", "type": "string", "anyOf": [{ "type": "number" }, {}], "not": { "type": "number" }, "if": { "type": "number" } }`)).to.eql([]);
+    expect(await reasons(`{ "$schema": "${draft2020}", "type": "string", "not": { "type": "number" }, "if": { "type": "number" } }`)).to.eql([]);
   });
 
   test("a property with another type in a referenced schema", async () => {

@@ -33,6 +33,11 @@ don't have to pass, and telling them apart would take keyword URIs.
   could evaluate a name doesn't.
 - A message names the keyword that applied a schema ("'maximum' in
   '$ref'"), because the applied schema can be anywhere.
+- `branchesInPlace` finds the schemas in `anyOf` and `oneOf`, which a rule
+  checks with what has to pass alongside them, because one that
+  contradicts it never matches. `then`, `else`, and dependent schemas
+  aren't included: one that can't pass can be a way to forbid what the
+  condition matches.
 - When both sides come from the same applied schema, it's reported in
   that schema's own group only.
 - `contradictory-limits` leaves out an applied schema's `maxProperties` if

@@ -156,12 +156,13 @@ export const namesOf = (keywordNodes) => keywordNodes.map((keywordNode) => `'${k
 
 /**
  * A keyword's name and the keyword that applies the schema it's in, like
- * "'items' in '$ref'"
+ * "'items' in '$ref'", or the branch it's in, like "'items' in 'anyOf/0'"
  *
  * @type (entry: MustPass) => string
  */
-export const nameInPlace = ({ keyword: { keywordNode }, applying }) => {
-  return `${namesOf([keywordNode])}${applying === undefined ? "" : ` in ${namesOf([applying])}`}`;
+export const nameInPlace = ({ keyword: { keywordNode }, applying, branch }) => {
+  const where = branch ?? (applying === undefined ? undefined : namesOf([applying]));
+  return `${namesOf([keywordNode])}${where === undefined ? "" : ` in ${where}`}`;
 };
 
 /**
