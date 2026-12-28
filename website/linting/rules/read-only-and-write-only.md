@@ -2,49 +2,91 @@
 
 In `recommended`, as a warning.
 
-`readOnly` and `writeOnly` both `true` in the same schema. A read-only
-value can't be changed, and a write-only value is never retrieved, so the
-value can't be used at all. One of them is probably a mistake. The JSON
-Schema specs allow it, so this is a lint rule rather than an error.
+`readOnly` and `writeOnly` both `true` for the same value. A read-only value
+can't be changed, and a write-only value is never retrieved, so there's nothing
+you can do with one that's both. Remove the one that's a mistake. If the value is
+different when you read it and when you write it, use a separate schema for each.
 
-It only looks at one schema at a time. The annotations also combine across
-schemas that apply to the same value, such as two in an `allOf`, but which
-schemas apply depends on the instance. It has no options.
+The keywords can be in the same schema, or in schemas that apply to the value
+together, like the ones in `allOf` and the one `$ref` refers to. If either
+keyword is `true` in any of those schemas, it's `true` for the value. You can't
+turn it off by adding `"writeOnly": false` next to a `$ref`.
+
+Each schema in `anyOf` and `oneOf` is checked too, together with what applies
+alongside it. The message says which one it is, like `'anyOf/0'` for the first
+schema in `anyOf`. Schemas in `then` and `else` aren't checked with what's around
+them.
+
+The rule applies to draft-07 and later. Draft-04 and draft-06 don't have these
+keywords. It has no options.
 
 ## Examples
 
 ### Reported
 
-#### `readOnly` and `writeOnly` both `true`
+#### `readOnly` and `writeOnly` in the same schema
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "readOnly": true,
-  "writeOnly": true
+  "type": "object",
+  "properties": {
+    "password": {
+      "type": "string",
+      "readOnly": true,
+      "writeOnly": true
+    }
+  }
 }
 ```
 
 > 'readOnly' and 'writeOnly' are both true, so the value is never retrieved and can't be changed
 
-### Not reported
+#### `readOnly` next to a `$ref`
 
-#### Only one is true
+Every `secret` is write-only, so `password` is both.
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "readOnly": true,
-  "writeOnly": false
+  "type": "object",
+  "properties": {
+    "password": { "$ref": "#/$defs/secret", "readOnly": true }
+  },
+  "$defs": {
+    "secret": { "type": "string", "writeOnly": true }
+  }
 }
 ```
 
-#### In different schemas
+> 'readOnly' and 'writeOnly' in '$ref' are both true, so the value is never retrieved and can't be changed
+
+### Not reported
+
+#### Different properties
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "readOnly": true,
-  "properties": { "foo": { "writeOnly": true } }
+  "type": "object",
+  "properties": {
+    "id": { "type": "string", "readOnly": true },
+    "password": { "type": "string", "writeOnly": true }
+  }
+}
+```
+
+#### Different schemas in an `anyOf`
+
+No value is both an integer and a string, so nothing is both read-only and
+write-only.
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "anyOf": [
+    { "type": "integer", "readOnly": true },
+    { "type": "string", "writeOnly": true }
+  ]
 }
 ```

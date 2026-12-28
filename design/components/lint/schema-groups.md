@@ -53,6 +53,9 @@ don't have to pass, and telling them apart would take keyword URIs.
   contradicts it never matches. `then`, `else`, and dependent schemas
   aren't included: one that can't pass can be a way to forbid what the
   condition matches.
+- `read-only-and-write-only` uses both too. The spec says either keyword
+  is true for a value if any schema that applies to it says so, so a
+  `false` doesn't undo a `true` in another schema.
 - When both sides come from the same applied schema, it's reported in
   that schema's own group only.
 - `contradictory-limits` leaves out an applied schema's `maxProperties` if

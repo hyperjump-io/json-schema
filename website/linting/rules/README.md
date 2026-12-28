@@ -30,7 +30,7 @@ its options, and has examples of what it reports and what it doesn't.
 | [`keyword-for-disallowed-type`](keyword-for-disallowed-type.md) | A keyword or known format for one type of value, like `minimum`, `properties`, or the `date` format, where `type` doesn't allow that type, in the same schema or another that has to pass. It has no effect. |
 | [`keyword-implied-by-value`](keyword-implied-by-value.md) | A keyword next to `const` or `enum` that allows every value, like `minLength` or `allOf`. It has no effect. |
 | [`keyword-without-type`](keyword-without-type.md) | A keyword or known format for one type of value, like `properties`, `minimum`, or the `date` format, when no `type`, `const`, or `enum` says what type the value is. Values of other types are valid. |
-| [`read-only-and-write-only`](read-only-and-write-only.md) | `readOnly` and `writeOnly` both `true` in the same schema |
+| [`read-only-and-write-only`](read-only-and-write-only.md) | `readOnly` and `writeOnly` both `true` for the same value |
 | [`single-type-array`](single-type-array.md) | `type` that's an array of one type, like `["string"]`, instead of the type on its own |
 | [`single-value-enum`](single-value-enum.md) | `enum` with only one value. `const` says it more directly (draft-06 and later). |
 | [`type-implied-by-value`](type-implied-by-value.md) | `type` that allows the `const` value or every value in `enum`. It has no effect. Turn it off if your tools need `type`. |
