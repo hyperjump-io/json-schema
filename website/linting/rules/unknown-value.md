@@ -20,10 +20,22 @@ evaluates items the same way, including `items: true`. It's what
 `unevaluatedItems` would see.
 
 The properties of an object that nothing describes, like one whose schema
-is only `{ "type": "object" }`, are all reported. Add
-`additionalProperties: true` to say any property is expected. Likewise,
-the items of an array whose schema is only `{ "type": "array" }` are all
-reported. Add `items: true` to say any item is expected.
+is only `{ "type": "object" }`, are all reported, and so are the items of an
+array whose schema is only `{ "type": "array" }`.
+
+If the value is a mistake, fix the instance. If it's expected, describe it in
+the schema:
+
+- For a property you know the name of, add it to `properties` with its type.
+- For properties with any name, say what their values are with
+  `additionalProperties`, like
+  `"additionalProperties": { "type": "string" }`.
+- For items, say what they are with `items`, like
+  `"items": { "type": "string" }`.
+
+If the values can be anything, use a schema with a `description` that says what
+they're for. A schema that's only `true` works for this rule, but
+[`no-effect`](no-effect.md) usually reports it.
 
 Only the value nothing describes is reported, not the properties or items
 in it.
@@ -97,13 +109,16 @@ reports nothing until its errors are fixed. It has no options.
 { "name": "Jason" }
 ```
 
-#### Any property is expected
+#### Properties with any name
 
 ```json schema
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "properties": {
-    "metadata": { "type": "object", "additionalProperties": true }
+    "metadata": {
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    }
   }
 }
 ```
@@ -112,17 +127,20 @@ reports nothing until its errors are fixed. It has no options.
 { "metadata": { "owner": "Jason" } }
 ```
 
-#### Any item is expected
+#### Items that can be anything
 
 ```json schema
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "properties": {
-    "tags": { "type": "array", "items": true }
+    "arguments": {
+      "type": "array",
+      "items": { "description": "An argument to pass to the command" }
+    }
   }
 }
 ```
 
 ```json instance
-{ "tags": ["new", "sale"] }
+{ "arguments": ["--port", 8080] }
 ```
