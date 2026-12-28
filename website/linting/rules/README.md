@@ -40,7 +40,7 @@ its options, and has examples of what it reports and what it doesn't.
 
 | Rule | Reports |
 | --- | --- |
-| [`contradictory-limits`](contradictory-limits.md) | A lower limit above its upper limit, like `minimum` above `maximum` or `minLength` above `maxLength`. Also `minItems` above the number of items allowed, and more required properties than `maxProperties` allows. |
+| [`contradictory-limits`](contradictory-limits.md) | A lower limit above its upper limit, like `minimum` above `maximum` or `minLength` above `maxLength`. Also `minItems` or `minProperties` above the number of items or properties allowed, and more required properties than `maxProperties` allows. |
 | [`exclusive-limit-without-limit`](exclusive-limit-without-limit.md) | `exclusiveMaximum` without `maximum`, or `exclusiveMinimum` without `minimum`, in draft-04. It has no effect. It's an error. |
 | [`fractional-limit-for-integer`](fractional-limit-for-integer.md) | A numeric limit that isn't an integer when `type` only allows integers. It's the same as an integer limit. |
 | [`multiple-of-one`](multiple-of-one.md) | `multipleOf: 1` when `type` allows numbers, where `type: "integer"` says it more clearly. Also when `type` only allows integers, where it has no effect. |

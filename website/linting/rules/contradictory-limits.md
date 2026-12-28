@@ -19,6 +19,12 @@ It checks these limits:
   `additionalItems: false` in older drafts, limits an array to the items
   that `prefixItems` or an `items` array describes. `unevaluatedItems` isn't
   checked, because which items it applies to depends on the array.
+- **`minProperties` and the properties that are allowed.**
+  `additionalProperties: false` limits an object to the names in
+  `properties`, except any that are `false`. Names that `patternProperties`
+  allows have no limit, so the rule doesn't report a schema with those.
+  `unevaluatedProperties` isn't checked, for the same reason as
+  `unevaluatedItems`.
 - **More required properties than `maxProperties` allows.** It counts the
   distinct properties that are required, from `required` and from any
   other keyword that requires properties, like v1's `requireAllExcept`. To
@@ -110,6 +116,23 @@ like two schemas in `properties`. It has no options.
 ```
 
 > 'minItems' is 3, but 'items' allows at most 2 items, so no array is valid
+
+#### `minProperties` with `additionalProperties: false`
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "email": { "type": "string" },
+    "phone": { "type": "string" }
+  },
+  "additionalProperties": false,
+  "minProperties": 3
+}
+```
+
+> 'minProperties' is 3, but 'additionalProperties' allows at most 2 properties, so no object is valid
 
 ### Not reported
 

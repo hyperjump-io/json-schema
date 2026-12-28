@@ -1,5 +1,5 @@
 import { allowsNothing } from "../allows-nothing.js";
-import { operationsOf } from "../analysis.js";
+import { operationsOf, propertyOperations } from "../analysis.js";
 import { boundsInPlace, fromSameApplied, namesOf, second, tightestMax, tightestMin } from "../bounds.js";
 import { documentForLint } from "../document.js";
 import { keywordsThatMustPass } from "../in-place.js";
@@ -23,7 +23,8 @@ import { fewestProperties, propertiesText, propertyAlternatives } from "../requi
  * (`boundsInPlace`), except that limits from the same applied schema are
  * reported there, and so is a `maxProperties` that what's required in its
  * applied schema is already too many for. A schema for items that allows
- * nothing, like `items: false`, limits how many there are too.
+ * nothing, like `items: false`, limits how many there are too, and so does
+ * one for properties, like `additionalProperties: false`.
  *
  * @type import("unified-lint-rule").Plugin<JsonSchemaDocumentNode, void>
  */
@@ -103,6 +104,19 @@ const contradictoryLimits = lintRule({ origin: "json-schema-lint:contradictory-l
       file.message(`${minItems.label} is ${minItems.value}, but ${label} allows ${allows}, so no array is valid`, { ancestors: [node] });
     }
 
+    const minProperties = tightestMin(bounds.object.min);
+    const allowedProperties = minProperties ? propertiesAllowed(document, mustPass) : undefined;
+    if (minProperties && allowedProperties && minProperties.value > allowedProperties.count) {
+      const { count, rejecting } = allowedProperties;
+      if (minProperties.via === undefined || rejecting.some(({ via }) => via !== minProperties.via)) {
+        const labels = [...new Set(rejecting.map(labelInPlace))];
+        const allow = labels.length === 1 ? "allows" : "allow";
+        const allowed = count === 0 ? "no properties" : `at most ${count} ${count === 1 ? "property" : "properties"}`;
+        const node = second(minProperties.keywordNode, rejecting[0].applying ?? rejecting[0].keyword.keywordNode);
+        file.message(`${minProperties.label} is ${minProperties.value}, but ${list(labels)} ${allow} ${allowed}, so no object is valid`, { ancestors: [node] });
+      }
+    }
+
     for (const [reason, node] of containsMessages) {
       file.message(reason, { ancestors: [node] });
     }
@@ -148,7 +162,8 @@ export default contradictoryLimits;
  *
  * @type (document: LintDocument, entry: MustPass) => Bound[]
  */
-const itemsAllowed = (document, { keyword: { group, keywordNode }, applying, via }) => {
+const itemsAllowed = (document, entry) => {
+  const { keyword: { group, keywordNode }, applying, via } = entry;
   return operationsOf(group.expression).flatMap((operation) => {
     // The first item it's for, which is how many can come before it
     let first;
@@ -167,13 +182,78 @@ const itemsAllowed = (document, { keyword: { group, keywordNode }, applying, via
     return [{
       value: first,
       exclusive: false,
-      label: `${nameOf(keywordNode)}${applying === undefined ? "" : ` in ${nameOf(applying)}`}`,
+      label: labelInPlace(entry),
       keywordNode: applying ?? keywordNode,
       limitNodes: [keywordNode],
       alone: false,
       via
     }];
   });
+};
+
+/**
+ * The fewest properties that keywords like `additionalProperties: false`
+ * allow, and the keywords that say so: the one that only allows the
+ * properties others name, and any that don't allow some of those, like
+ * `properties` with `false`. It's undefined if nothing limits them that way.
+ * One that leaves out the names a pattern matches doesn't, unless the
+ * pattern's properties aren't allowed either. `unevaluatedProperties` isn't
+ * included, because which properties it's for depends on the object.
+ *
+ * @type (document: LintDocument, mustPass: MustPass[]) => { count: number; rejecting: MustPass[] } | undefined
+ */
+const propertiesAllowed = (document, mustPass) => {
+  const keywords = mustPass.map(({ keyword }) => keyword);
+  const entries = new Map(mustPass.map((entry) => [entry.keyword, entry]));
+
+  let result;
+  for (const entry of mustPass) {
+    for (const operation of operationsOf(entry.keyword.group.expression)) {
+      if (operation.op !== "eachProperty" || !("except" in operation.select) || !allowsNothing(document, operation.of)) {
+        continue;
+      }
+
+      const { names, patterns } = operation.select.except;
+      const rejectingPatterns = patterns.map((pattern) => mustPass.find(({ keyword, schema }) => {
+        return schema === entry.schema && operationsOf(keyword.group.expression).some((other) => {
+          return other.op === "eachProperty" && "pattern" in other.select && other.select.pattern === pattern && allowsNothing(document, other.of);
+        });
+      }));
+      if (rejectingPatterns.includes(undefined)) {
+        continue;
+      }
+
+      let count = 0;
+      const rejecting = new Set([entry, .../** @type MustPass[] */ (rejectingPatterns)]);
+      for (const name of new Set(names)) {
+        const rejectingName = (propertyOperations(keywords, name) ?? [])
+          .filter(({ of }) => allowsNothing(document, of))
+          .map(({ keyword }) => /** @type MustPass */ (entries.get(keyword)));
+        // One from the same schema, if there is one, because it's closer
+        const found = rejectingName.find(({ schema }) => schema === entry.schema) ?? rejectingName[0];
+        if (found === undefined) {
+          count++;
+        } else {
+          rejecting.add(found);
+        }
+      }
+
+      if (result === undefined || count < result.count) {
+        result = { count, rejecting: [...rejecting] };
+      }
+    }
+  }
+  return result;
+};
+
+/**
+ * A keyword's name and the keyword that applies the schema it's in, like
+ * "'items' in '$ref'"
+ *
+ * @type (entry: MustPass) => string
+ */
+const labelInPlace = ({ keyword: { keywordNode }, applying }) => {
+  return `${nameOf(keywordNode)}${applying === undefined ? "" : ` in ${nameOf(applying)}`}`;
 };
 
 /** @type (keywordNode: JsonSchemaKeywordNode) => string */

@@ -287,6 +287,25 @@ describe("contradictory-limits", () => {
     expect(await inSchema(`"anyOf": [{ "items": false }, {}], "minItems": 2`)).to.eql([]);
   });
 
+  test("minProperties with properties that aren't allowed", async () => {
+    /** @type (keywords: string) => Promise<string[]> */
+    const inSchema = (keywords) => reasons(`{ "$schema": "${draft2020}", ${keywords} }`);
+
+    expect(await inSchema(`"properties": { "a": {}, "b": {} }, "additionalProperties": false, "minProperties": 3`)).to.eql(["'minProperties' is 3, but 'additionalProperties' allows at most 2 properties, so no object is valid"]);
+    expect(await inSchema(`"additionalProperties": false, "minProperties": 1`)).to.eql(["'minProperties' is 1, but 'additionalProperties' allows no properties, so no object is valid"]);
+    expect(await inSchema(`"properties": { "a": {}, "b": false }, "additionalProperties": false, "minProperties": 2`)).to.eql(["'minProperties' is 2, but 'additionalProperties' and 'properties' allow at most 1 property, so no object is valid"]);
+    expect(await inSchema(`"properties": { "a": {} }, "patternProperties": { "^x-": false }, "additionalProperties": false, "minProperties": 2`)).to.eql(["'minProperties' is 2, but 'additionalProperties' and 'patternProperties' allow at most 1 property, so no object is valid"]);
+    expect(await inSchema(`"minProperties": 2, "$ref": "#/$defs/a", "$defs": { "a": { "properties": { "a": {} }, "additionalProperties": false } }`)).to.eql(["'minProperties' is 2, but 'additionalProperties' in '$ref' allows at most 1 property, so no object is valid"]);
+    // Neither schema's properties are allowed by the other
+    expect(await inSchema(`"minProperties": 1, "properties": { "a": {} }, "additionalProperties": false, "allOf": [{ "properties": { "b": {} }, "additionalProperties": false }]`)).to.eql(["'minProperties' is 1, but 'additionalProperties' and 'additionalProperties' in 'allOf' allow no properties, so no object is valid"]);
+    expect(await inSchema(`"$ref": "#/$defs/a", "$defs": { "a": { "additionalProperties": false, "minProperties": 1 } }`)).to.have.length(1);
+
+    expect(await inSchema(`"properties": { "a": {}, "b": {} }, "additionalProperties": false, "minProperties": 2`)).to.eql([]);
+    expect(await inSchema(`"properties": { "a": {} }, "patternProperties": { "^x-": {} }, "additionalProperties": false, "minProperties": 2`)).to.eql([]);
+    expect(await inSchema(`"properties": { "a": {} }, "additionalProperties": { "type": "string" }, "minProperties": 2`)).to.eql([]);
+    expect(await inSchema(`"anyOf": [{ "additionalProperties": false }, {}], "minProperties": 2`)).to.eql([]);
+  });
+
   test("properties named like limits aren't keywords", async () => {
     expect(await reasons(`{ "$schema": "${v1}", "properties": { "minimum": { "const": 10 }, "maximum": { "const": 5 } } }`)).to.eql([]);
   });
