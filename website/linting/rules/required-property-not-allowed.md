@@ -14,8 +14,14 @@ It also looks at the schemas that have to pass with the schema, like the
 ones in `allOf` and the one `$ref` refers to. A property one of them
 requires, or one of them doesn't allow, counts. The message names the
 keyword that applies that schema, like `'b' is required in 'allOf'`.
-Schemas in `anyOf`, `oneOf`, `not`, and `if`/`then`/`else` don't count,
-because they don't always have to pass. It has no options.
+Schemas in `not` and `if`/`then`/`else` don't count, because they don't
+always have to pass.
+
+Each schema in `anyOf` and `oneOf` is checked too, together with what has to
+pass alongside it. If one requires a property that the other doesn't allow, no
+object matches that schema, even though it might match others. The message
+says which schema it is, like `'oneOf/0'` for the first one in `oneOf`. It has
+no options.
 
 For `unevaluatedProperties`, a property that a schema in `anyOf`, `oneOf`,
 `if`/`then`/`else`, or `dependentSchemas` defines isn't reported, because
@@ -104,6 +110,27 @@ what's evaluated, like with `$dynamicRef` or a reference that isn't found.
 ```
 
 > 'b' is required in '$ref', but 'additionalProperties' doesn't allow it, so no object is valid
+
+#### Required in a schema in `oneOf`
+
+`phone` isn't in `properties`, so an object with a `phone` is never valid.
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "email": { "type": "string" }
+  },
+  "additionalProperties": false,
+  "oneOf": [
+    { "required": ["email"] },
+    { "required": ["phone"] }
+  ]
+}
+```
+
+> 'phone' is required in 'oneOf/1', but 'additionalProperties' doesn't allow it, so no object matches 'oneOf/1'
 
 ### Not reported
 

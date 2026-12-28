@@ -175,8 +175,45 @@ describe("required-property-not-allowed", () => {
     ]);
   });
 
+  test("a branch and what's around it", async () => {
+    /** @type (keywords: string) => Promise<string[]> */
+    const inSchema = (keywords) => reasons(`{ "$schema": "${draft2020}", ${keywords} }`);
+
+    // Required in the branch
+    expect(await inSchema(`"properties": { "a": {} }, "additionalProperties": false, "oneOf": [{ "required": ["a"] }, { "required": ["b"] }]`)).to.eql([
+      "'b' is required in 'oneOf/1', but 'additionalProperties' doesn't allow it, so no object matches 'oneOf/1'"
+    ]);
+    // Rejected in the branch
+    expect(await inSchema(`"required": ["a"], "anyOf": [{ "properties": { "b": {} }, "additionalProperties": false }, {}]`)).to.eql([
+      "'a' is required, but 'additionalProperties' in 'anyOf/0' doesn't allow it, so no object matches 'anyOf/0'"
+    ]);
+    expect(await inSchema(`"required": ["a"], "anyOf": [{ "properties": { "b": {} }, "unevaluatedProperties": false }, {}]`)).to.eql([
+      "'a' is required, but 'unevaluatedProperties' in 'anyOf/0' doesn't allow it, so no object matches 'anyOf/0'"
+    ]);
+    expect(await inSchema(`"properties": { "a": false }, "allOf": [{ "anyOf": [{ "required": ["a"] }, {}] }]`)).to.eql([
+      "'a' is required in 'anyOf/0' in 'allOf', but 'properties' doesn't allow it, so no object matches 'anyOf/0' in 'allOf'"
+    ]);
+
+    // Another schema in the `anyOf` might evaluate it
+    expect(await inSchema(`"unevaluatedProperties": false, "anyOf": [{ "required": ["a"] }, { "properties": { "a": {} } }]`)).to.eql([]);
+  });
+
+  test("a branch isn't reported for what one side says", async () => {
+    /** @type (keywords: string) => Promise<string[]> */
+    const inSchema = (keywords) => reasons(`{ "$schema": "${draft2020}", ${keywords} }`);
+
+    expect(await inSchema(`"anyOf": [{ "required": ["a"], "properties": { "a": false } }, {}], "properties": { "a": false }`)).to.eql([
+      "'a' is required, but 'properties' doesn't allow it, so no object is valid"
+    ]);
+    expect(await inSchema(`"required": ["a"], "additionalProperties": false, "anyOf": [{ "required": ["a"] }, {}]`)).to.eql([
+      "'a' is required, but 'additionalProperties' doesn't allow it, so no object is valid"
+    ]);
+    // Both are in the applied schema
+    expect(await inSchema(`"$ref": "#/$defs/a", "$defs": { "a": { "additionalProperties": false, "anyOf": [{ "required": ["a"] }, {}] } }`)).to.have.length(1);
+  });
+
   test("schemas that don't have to pass aren't considered", async () => {
-    expect(await reasons(`{ "$schema": "${draft2020}", "additionalProperties": false, "anyOf": [{ "required": ["b"] }, true] }`)).to.eql([]);
+    expect(await reasons(`{ "$schema": "${draft2020}", "additionalProperties": false, "if": { "required": ["b"] }, "then": {} }`)).to.eql([]);
     expect(await reasons(`{ "$schema": "${draft2020}", "additionalProperties": false, "not": { "required": ["b"] } }`)).to.eql([]);
   });
 });
