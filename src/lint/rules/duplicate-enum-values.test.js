@@ -6,7 +6,7 @@ import duplicateEnumValues from "./duplicate-enum-values.js";
 describe("duplicate-enum-values", () => {
   test("a duplicate string", async () => {
     const file = await lint(`{ "$schema": "https://json-schema.org/v1", "enum": ["a", "b", "a"] }`);
-    expect(file.messages.map((message) => message.reason)).to.eql(["This value is already in 'enum'"]);
+    expect(file.messages.map((message) => message.reason)).to.eql(["'a' is already in 'enum'"]);
     expect(file.messages[0].ruleId).to.equal("duplicate-enum-values");
     expect(file.messages[0].source).to.equal("json-schema-lint");
     expect(file.messages[0].fatal).to.equal(false);
@@ -23,7 +23,7 @@ describe("duplicate-enum-values", () => {
 
   test("numbers that are equal", async () => {
     const file = await lint(`{ "$schema": "https://json-schema.org/v1", "enum": [1, 1.0] }`);
-    expect(file.messages).to.have.length(1);
+    expect(file.messages.map((message) => message.reason)).to.eql(["This value is already in 'enum'"]);
   });
 
   test("objects with properties in a different order", async () => {

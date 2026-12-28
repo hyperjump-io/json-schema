@@ -24,7 +24,7 @@ its options, and has examples of what it reports and what it doesn't.
 | --- | --- |
 | [`content-schema-without-media-type`](content-schema-without-media-type.md) | `contentSchema` without `contentMediaType` to say what kind of content the string has. It has no effect. |
 | [`contradictory-types`](contradictory-types.md) | `type` keywords that apply to the same value but have no type in common, like `type` next to a `$ref` to a schema with another `type`, so nothing is valid. Also a property whose types have none in common, so it's never valid, and a schema in `anyOf` or `oneOf` that never matches. |
-| [`duplicate-enum-values`](duplicate-enum-values.md) | A value in `enum` that's equal to one before it |
+| [`duplicate-enum-values`](duplicate-enum-values.md) | A value in `enum` that's equal to one before it. It has no effect. |
 | [`impossible-value`](impossible-value.md) | A `const` value or a value in `enum` that's never valid, because `type` doesn't allow it or another keyword rejects it, like `multipleOf` or `properties`. Also a schema in `anyOf` or `oneOf` that never matches because of its values. |
 | [`invalid-default-or-example`](invalid-default-or-example.md) | A `default` value or a value in `examples` that isn't valid against its schema, or against a schema that applies it, like one with `allOf` |
 | [`keyword-for-disallowed-type`](keyword-for-disallowed-type.md) | A keyword or known format for one type of value, like `minimum`, `properties`, or the `date` format, in a schema whose `type` doesn't allow that type |
