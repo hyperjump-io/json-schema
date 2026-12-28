@@ -260,6 +260,17 @@ describe("contradictory-limits", () => {
     expect(await reasons(`{ "$schema": "${v1}", "allOf": [{ "maxProperties": 1, "required": ["a", "b"] }] }`)).to.have.length(2);
   });
 
+  test("maxProperties in an applied schema with what others require", async () => {
+    expect(await reasons(`{ "$schema": "${v1}", "allOf": [{ "maxProperties": 1 }, { "required": ["a", "b"] }] }`)).to.eql([
+      "2 properties are required, but 'maxProperties' in 'allOf' allows at most 1, so no object is valid"
+    ]);
+    expect(await reasons(`{ "$schema": "${v1}", "required": ["a", "b"], "$ref": "#/$defs/a", "$defs": { "a": { "maxProperties": 1 } } }`)).to.eql([
+      "'required' requires 2 properties, but 'maxProperties' in '$ref' allows at most 1, so no object is valid",
+      "2 properties are required, but 'maxProperties' in '$ref' allows at most 1, so no object is valid"
+    ]);
+    expect(await reasons(`{ "$schema": "${v1}", "required": ["a"], "allOf": [{ "maxProperties": 1 }] }`)).to.eql([]);
+  });
+
   test("properties named like limits aren't keywords", async () => {
     expect(await reasons(`{ "$schema": "${v1}", "properties": { "minimum": { "const": 10 }, "maximum": { "const": 5 } } }`)).to.eql([]);
   });

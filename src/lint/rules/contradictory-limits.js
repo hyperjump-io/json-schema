@@ -8,6 +8,8 @@ import { fewestProperties, propertiesText, propertyAlternatives } from "../requi
 
 /**
  * @import { JsonSchemaDocumentNode, JsonSchemaKeywordNode, JsonSchemaNode } from "../../schema/schema-ast.d.ts"
+ * @import { Bound } from "../bounds.js"
+ * @import { LoweredKeyword } from "../lower.d.ts"
  */
 
 /**
@@ -16,7 +18,8 @@ import { fewestProperties, propertiesText, propertyAlternatives } from "../requi
  * and required properties are `hasProperty`, so no keyword is named. The
  * limits of schemas that have to pass with the schema count too
  * (`boundsInPlace`), except that limits from the same applied schema are
- * reported there, and `maxProperties` is only compared in its own schema.
+ * reported there, and so is a `maxProperties` that what's required in its
+ * applied schema is already too many for.
  *
  * @type import("unified-lint-rule").Plugin<JsonSchemaDocumentNode, void>
  */
@@ -27,7 +30,20 @@ const contradictoryLimits = lintRule({ origin: "json-schema-lint:contradictory-l
   }
 
   const lowered = document.schemas;
+  /** @type Map<string, LoweredKeyword[]> */
   const schemas = new Map([...lowered].map(([schemaNode, keywords]) => [schemaNode.location, keywords]));
+  /** @type Map<string, JsonSchemaNode> */
+  const schemaNodes = new Map([...lowered.keys()].map((schemaNode) => [schemaNode.location, schemaNode]));
+
+  // Whether an applied schema requires more properties than a limit on its
+  // own, so it's reported there
+  /** @type (schema: string, limit: number) => boolean */
+  const requiresMoreThan = (schema, limit) => {
+    const schemaNode = /** @type JsonSchemaNode */ (schemaNodes.get(schema));
+    const alternatives = propertyAlternatives(schemaNode, schemas.get(schema) ?? [], schemas);
+    return alternatives.length > 0 && fewestProperties(alternatives).count > limit;
+  };
+
   for (const [schemaNode, keywords] of lowered) {
     const bounds = boundsInPlace(keywordsThatMustPass(schemaNode, keywords, schemas));
     /** @type [string, JsonSchemaKeywordNode][] */
@@ -81,13 +97,16 @@ const contradictoryLimits = lintRule({ origin: "json-schema-lint:contradictory-l
     // allowed. The message on the limit doesn't name the keywords that
     // require them, and each of those names the others, so it's clear any of
     // them could change.
-    // Only the schema's own `maxProperties`. What's required follows applied
-    // schemas, so one in an applied schema is compared there, and here it
-    // would be reported again
-    const maxProperties = tightestMax(bounds.object.max.filter(({ via }) => via === undefined));
-    const alternatives = maxProperties ? propertyAlternatives(schemaNode, keywords, schemas) : [];
+    const alternatives = bounds.object.max.length > 0 ? propertyAlternatives(schemaNode, keywords, schemas) : [];
     const fewest = alternatives.length > 0 ? fewestProperties(alternatives) : undefined;
-    if (maxProperties && fewest && fewest.count > maxProperties.value) {
+    /** @type (bound: Bound) => boolean */
+    const isExceeded = ({ value, via }) => {
+      return fewest !== undefined && fewest.count > value && (via === undefined || !requiresMoreThan(via, value));
+    };
+    // The schema's own first, because it's easier to follow
+    const exceeded = bounds.object.max.filter(isExceeded);
+    const maxProperties = tightestMax(exceeded.filter(({ via }) => via === undefined)) ?? tightestMax(exceeded);
+    if (maxProperties && fewest) {
       const count = propertiesText(fewest);
       const are = fewest.count === 1 ? "is" : "are";
       const allowed = `but ${maxProperties.label} allows at most ${maxProperties.value}, so no object is valid`;
@@ -96,7 +115,8 @@ const contradictoryLimits = lintRule({ origin: "json-schema-lint:contradictory-l
       const requiring = new Set(alternatives.flatMap(({ keywordNodes }) => [...keywordNodes]));
       const children = /** @type JsonSchemaKeywordNode[] */ (schemaNode.jsonType === "object" ? schemaNode.children : []);
       const keywordNodes = children.filter((keywordNode) => requiring.has(keywordNode));
-      for (const keywordNode of keywordNodes) {
+      // The keyword that applies the limit already has the message about it
+      for (const keywordNode of keywordNodes.filter((keywordNode) => keywordNode !== maxProperties.keywordNode)) {
         const others = keywordNodes.filter((other) => other !== keywordNode);
         const requires = others.length === 0 ? "requires" : "require";
         file.message(`${list([keywordNode, ...others].map(nameOf))} ${requires} ${count}, ${allowed}`, { ancestors: [keywordNode] });

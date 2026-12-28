@@ -32,10 +32,8 @@ with it, like the ones in `allOf` and the one `$ref` refers to. When a
 limit comes from one of those, the message names it by the keyword that
 applies it, like `'maximum' in '$ref'`. Limits in `anyOf`, `oneOf`, `not`,
 and `if`/`then`/`else` don't count, because those schemas don't always
-have to pass. The rule compares `maxProperties` only with what its own
-schema and the schemas that schema applies require. It doesn't compare
-limits in different subschemas, like two schemas in `properties`. It has
-no options.
+have to pass. The rule doesn't compare limits in different subschemas,
+like two schemas in `properties`. It has no options.
 
 ## Examples
 

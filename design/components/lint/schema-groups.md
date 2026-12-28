@@ -35,8 +35,8 @@ don't have to pass, and telling them apart would take keyword URIs.
   '$ref'"), because the applied schema can be anywhere.
 - When both sides come from the same applied schema, it's reported in
   that schema's own group only.
-- `contradictory-limits` compares only a schema's own `maxProperties`
-  with what's required, which already follows applied schemas, so it
-  isn't reported twice.
+- `contradictory-limits` leaves out an applied schema's `maxProperties` if
+  what that schema requires is already too many, so it isn't reported
+  twice.
 - `impossible-property` still credits a schema to the keyword whose value
   it's in, by location, which is about the document.
