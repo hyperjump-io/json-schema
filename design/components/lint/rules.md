@@ -92,8 +92,8 @@
 - Each rule gets a `.d.ts` with a one-sentence summary and an `@see` link
   to its page, tests (including a dialect without the keyword and a
   property with the keyword's name), a page in `website/linting/rules/`
-  that explains why it matters, with examples, a README row, and a place
-  in a preset.
+  that explains why it matters, with examples, a README row, in its topic's
+  table and in alphabetical order, and a place in a preset.
 - Rejected: `invalid-default-or-example` reporting a value when any
   schema that applies it rejects it. It fired on shared definitions and
   base schemas, which have a value for themselves.
