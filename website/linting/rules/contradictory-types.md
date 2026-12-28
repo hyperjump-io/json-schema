@@ -12,6 +12,12 @@ one of those, the message names the keyword that applies it, like
 `'type' in '$ref'`. Types in `anyOf`, `oneOf`, `not`, and `if`/`then`/`else`
 don't count, because those schemas don't always have to pass.
 
+The rule also checks a property's types, from every schema that applies to it.
+That finds an attempt to override a property's `type`. Schemas can't do that,
+because a value has to be valid against all of them. If the property is
+optional, objects without it are still valid, but the property never is. The
+rule doesn't check the types of items, or of a property's own properties.
+
 When a `const` or `enum` has the wrong type, `const-or-enum-value-rejected` or
 `const-or-enum-value-for-disallowed-type` reports it instead. It has no
 options.
@@ -64,6 +70,32 @@ An address can't be both an object and a string. If either one is fine, use
 ```
 
 > 'type' in 'allOf' allows only objects, but 'type' in 'allOf' allows only strings, so nothing is valid
+
+#### A property with another type
+
+This tries to override `id`, but `id` has to be both a string and an integer.
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$ref": "#/$defs/user",
+  "properties": {
+    "id": { "type": "integer" }
+  },
+  "$defs": {
+    "user": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" }
+      },
+      "required": ["id"]
+    }
+  }
+}
+```
+
+> 'properties' in '$ref' allows only strings for 'id', but 'properties' allows only integers, so no object is valid
 
 ### Not reported
 

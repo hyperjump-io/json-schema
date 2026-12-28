@@ -44,6 +44,45 @@ describe("contradictory-types", () => {
     expect(await reasons(`{ "$schema": "${draft2020}", "type": "string", "anyOf": [{ "type": "number" }, {}], "not": { "type": "number" }, "if": { "type": "number" } }`)).to.eql([]);
   });
 
+  test("a property with another type in a referenced schema", async () => {
+    const json = `{ "$schema": "${draft2020}", "$ref": "#/$defs/a", "properties": { "id": { "type": "integer" } }, "$defs": { "a": { "properties": { "id": { "type": "string" } } } } }`;
+    const file = await lint(json);
+    expect(file.messages.map((message) => message.reason)).to.eql(["'properties' in '$ref' allows only strings for 'id', but 'properties' allows only integers, so 'id' is never valid"]);
+    expect(file.messages[0].column).to.equal(json.indexOf(`"id"`) + 1);
+
+    expect(await reasons(json.replace(`"$ref"`, `"required": ["id"], "$ref"`))).to.eql(["'properties' in '$ref' allows only strings for 'id', but 'properties' allows only integers, so no object is valid"]);
+  });
+
+  test("a property that patternProperties or additionalProperties applies to", async () => {
+    expect(await reasons(`{ "$schema": "${draft2020}", "properties": { "id": { "type": "integer" } }, "patternProperties": { "^i": { "type": "string" } } }`))
+      .to.eql(["'properties' allows only integers for 'id', but 'patternProperties' allows only strings, so 'id' is never valid"]);
+    expect(await reasons(`{ "$schema": "${draft2020}", "properties": { "id": { "type": "integer" } }, "allOf": [{ "additionalProperties": { "type": "string" } }] }`))
+      .to.eql(["'properties' allows only integers for 'id', but 'additionalProperties' in 'allOf' allows only strings, so 'id' is never valid"]);
+    expect(await reasons(`{ "$schema": "${draft2020}", "properties": { "id": { "type": "integer" } }, "additionalProperties": { "type": "string" } }`)).to.eql([]);
+  });
+
+  test("a property's type behind a reference", async () => {
+    expect(await reasons(`{
+      "$schema": "${draft07}",
+      "allOf": [{ "$ref": "#/definitions/a" }, { "properties": { "id": { "$ref": "#/definitions/id" } } }],
+      "definitions": { "a": { "properties": { "id": { "type": "string" } } }, "id": { "type": "integer" } }
+    }`)).to.eql(["'properties' in 'allOf' allows only strings for 'id', but 'properties' in 'allOf' allows only integers, so 'id' is never valid"]);
+  });
+
+  test("a property's types that overlap or that don't have to pass", async () => {
+    expect(await reasons(`{ "$schema": "${draft2020}", "properties": { "id": { "type": "integer" } }, "allOf": [{ "properties": { "id": { "type": "number" } } }] }`)).to.eql([]);
+    expect(await reasons(`{ "$schema": "${draft2020}", "properties": { "id": { "type": "integer" } }, "allOf": [{ "properties": { "id": { "minLength": 1 } } }] }`)).to.eql([]);
+    expect(await reasons(`{ "$schema": "${draft2020}", "properties": { "id": { "type": "integer" } }, "anyOf": [{ "properties": { "id": { "type": "string" } } }, {}] }`)).to.eql([]);
+  });
+
+  test("a property's types in the same schema are reported there", async () => {
+    // In the property's own schema
+    expect(await reasons(`{ "$schema": "${draft2020}", "properties": { "id": { "type": "integer", "allOf": [{ "type": "string" }] } } }`))
+      .to.eql(["'type' allows only integers, but 'type' in 'allOf' allows only strings, so nothing is valid"]);
+    // In the applied schema that has both
+    expect(await reasons(`{ "$schema": "${draft2020}", "$ref": "#/$defs/a", "$defs": { "a": { "properties": { "id": { "type": "integer" } }, "patternProperties": { "^i": { "type": "string" } } } } }`)).to.have.length(1);
+  });
+
   test("types of different values", async () => {
     expect(await reasons(`{ "$schema": "${draft2020}", "type": "object", "properties": { "a": { "type": "string" } } }`)).to.eql([]);
   });
