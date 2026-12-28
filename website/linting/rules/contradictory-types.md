@@ -19,12 +19,21 @@ for the first schema in `oneOf`.
 
 The rule also checks a property's types, from every schema that applies to it.
 That finds an attempt to override a property's `type`. Schemas can't do that,
-because a value has to be valid against all of them. If the property is
-optional, objects without it are still valid, but the property never is. The
-rule doesn't check the types of items, or of a property's own properties.
+because a value has to be valid against all of them. Instead, allow both types
+in the shared schema, like `["string", "integer"]`, and narrow them down where
+you use it, or take the property out of the shared schema.
+
+If the property is optional, objects without it are still valid, but the
+property never is. In `anyOf` and `oneOf`, a schema like that can still match,
+so it's only reported if the property is required. The rule doesn't check the
+types of items, or of a property's own properties.
 
 When a `const` or `enum` has the wrong type,
-[`impossible-value`](impossible-value.md) reports it instead. It has no options.
+[`impossible-value`](impossible-value.md) reports it instead.
+
+The rule applies to every dialect. In draft-04 through draft-07, `$ref` replaces
+the keywords next to it, so a `type` there is ignored, which
+[`ignored-ref-siblings`](ignored-ref-siblings.md) reports. It has no options.
 
 ## Examples
 
@@ -145,7 +154,33 @@ An integer is a number, so integers are valid.
 }
 ```
 
+#### A property with a narrower type
+
+The shared schema allows both types for `id`, so this schema can allow only one.
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$ref": "#/$defs/user",
+  "properties": {
+    "id": { "type": "integer" }
+  },
+  "$defs": {
+    "user": {
+      "type": "object",
+      "properties": {
+        "id": { "type": ["string", "integer"] },
+        "name": { "type": "string" }
+      },
+      "required": ["id"]
+    }
+  }
+}
+```
+
 #### Schemas in `anyOf`
+
+A value only has to match one of them.
 
 ```json
 {
