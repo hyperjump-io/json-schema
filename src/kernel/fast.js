@@ -1310,6 +1310,8 @@ const equal = (a, b) => {
   return true;
 };
 
+/** @typedef {{ items: Json[], keys: Set<string> | undefined }} ObjectBucket */
+
 /**
  * Whether an array's items are unique. Short arrays compare every pair.
  * In longer ones, scalars are looked up in a set, arrays are compared with
@@ -1336,50 +1338,86 @@ const unique = (array) => {
   const scalars = new Set();
   /** @type Map<number, Json[]> */
   const arrays = new Map();
-  /** @type Map<unknown, Json[]> */
+  /** @type Map<unknown, ObjectBucket> */
   const objects = new Map();
   /** @type string | undefined */
   let probe;
+
   for (const item of array) {
-    /** @type Json[] | undefined */
-    let bucket;
     if (typeof item !== "object" || item === null) {
       if (scalars.has(item)) {
         return false;
       }
       scalars.add(item);
       continue;
-    } else if (Array.isArray(item)) {
-      bucket = arrays.get(item.length);
+    }
+
+    if (Array.isArray(item)) {
+      let bucket = arrays.get(item.length);
       if (bucket === undefined) {
         bucket = [];
         arrays.set(item.length, bucket);
       }
-    } else {
-      if (probe === undefined) {
-        for (const name in item) {
-          probe = name;
-          break;
+      for (let index = 0; index < bucket.length; index++) {
+        if (equal(bucket[index], item)) {
+          return false;
         }
       }
-      // Objects whose value is an array or object share a bucket
-      const value = probe === undefined ? undefined : item[probe];
-      const key = typeof value === "object" && value !== null ? objects : value;
-      bucket = objects.get(key);
-      if (bucket === undefined) {
-        bucket = [];
-        objects.set(key, bucket);
-      }
+      bucket.push(item);
+      continue;
     }
 
-    for (let index = 0; index < bucket.length; index++) {
-      if (equal(bucket[index], item)) {
-        return false;
+    if (probe === undefined) {
+      for (const name in item) {
+        probe = name;
+        break;
       }
     }
-    bucket.push(item);
+    const value = probe === undefined ? undefined : item[probe];
+    const key = typeof value === "object" && value !== null ? objects : value;
+
+    /** @type ObjectBucket | undefined */
+    let bucket = objects.get(key);
+    if (bucket === undefined) {
+      bucket = { items: [], keys: undefined };
+      objects.set(key, bucket);
+    }
+
+    if (bucket.keys !== undefined) {
+      const itemKey = canonicalKey(item);
+      if (bucket.keys.has(itemKey)) {
+        return false;
+      }
+      bucket.keys.add(itemKey);
+    } else {
+      for (let index = 0; index < bucket.items.length; index++) {
+        if (equal(bucket.items[index], item)) {
+          return false;
+        }
+      }
+      bucket.items.push(item);
+      if (bucket.items.length >= 32) {
+        // This bucket grew large, so the probe property isn't
+        // discriminating these items. Switch to canonical keys so
+        // further growth in this bucket stays close to linear.
+        bucket.keys = new Set(bucket.items.map(canonicalKey));
+        bucket.items = [];
+      }
+    }
   }
   return true;
+};
+
+/** @type (value: Json) => string */
+const canonicalKey = (value) => {
+  if (value === null || typeof value !== "object") {
+    return JSON.stringify(value);
+  }
+  if (Array.isArray(value)) {
+    return "[" + value.map(canonicalKey).join(",") + "]";
+  }
+  const keys = Object.keys(value).sort();
+  return "{" + keys.map((k) => JSON.stringify(k) + ":" + canonicalKey(value[k])).join(",") + "}";
 };
 
 /** @type (marks: Marks, more: Set<string | number>) => void */
