@@ -3,9 +3,10 @@ import unknownKeyword from "../keywords/unknown.js";
 import { visitKeywords } from "./utilities.js";
 
 /**
- * @import { Point, Position } from "unist"
+ * @import { Node } from "unist"
  * @import { Processor } from "unified"
  * @import { VFile } from "vfile"
+ * @import { VFileMessage } from "vfile-message"
  * @import { Meta, Plugin, Rule } from "unified-lint-rule"
  * @import { JsonDocumentNode } from "@hyperjump/browser"
  * @import { JsonSchemaDocumentNode, JsonSchemaNode } from "../schema/schema-ast.d.ts"
@@ -13,7 +14,7 @@ import { visitKeywords } from "./utilities.js";
 
 /**
  * A `$comment` directive. It covers the schema it's in, from `start` to
- * `end`. `enabled` is undefined for a directive that isn't
+ * `end` ({@link spanOf}). `enabled` is undefined for a directive that isn't
  * `json-schema-lint-disable` or `json-schema-lint-enable`, which is only
  * reported. `ruleIds` is undefined if it covers every rule.
  *
@@ -122,7 +123,7 @@ export const lintRule = (meta, rule) => {
       transform(tree, file, (error, ...rest) => {
         if (error === undefined) {
           removeDisabled(tree, file, from, ruleId);
-          sortMessages(file, from);
+          sortMessages(tree, file, from);
         }
         next(error, ...rest);
       });
@@ -167,7 +168,7 @@ export const instanceLintRule = (meta, rule) => {
       const from = file.messages.length;
       transform(tree, file, (error, ...rest) => {
         if (error === undefined) {
-          sortMessages(file, from);
+          sortMessages(tree, file, from);
         }
         next(error, ...rest);
       });
@@ -192,9 +193,8 @@ const directives = (tree) => {
     for (const commentUri of commentUris) {
       visitKeywords(tree, commentUri, (keywordNode, schemaNode) => {
         const valueNode = keywordNode.children[1];
-        const start = schemaNode.position?.start.offset;
-        const end = schemaNode.position?.end.offset;
-        if (valueNode.jsonType !== "string" || start === undefined || end === undefined) {
+        const span = spanOf(tree, schemaNode);
+        if (valueNode.jsonType !== "string" || span === undefined) {
           return;
         }
 
@@ -204,8 +204,8 @@ const directives = (tree) => {
             name: name,
             enabled: directiveStates[name],
             ruleIds: ruleIds.length === 0 ? undefined : ruleIds,
-            start: start,
-            end: end,
+            start: span.start,
+            end: span.end,
             node: valueNode
           });
         }
@@ -249,26 +249,78 @@ const checkDirectives = (tree, file, processor) => {
   }
 };
 
-/** @type (place: Point | Position | undefined) => number | undefined */
-const startOffset = (place) => {
-  if (place === undefined) {
+/**
+ * @typedef {{ start: number; end: number }} Span
+ */
+
+/**
+ * The spans of the nodes of a tree without positions
+ *
+ * @type WeakMap<Node, Map<Node, Span>>
+ */
+const spansByTree = new WeakMap();
+
+/**
+ * Where a node is in its document: from its start to its end in the text,
+ * or, in a tree made from a value, which has no positions, in the order its
+ * nodes are in. Either way, a node's span has the spans of what's in it.
+ *
+ * @type (tree: Node, node: Node) => Span | undefined
+ */
+const spanOf = (tree, node) => {
+  const start = node.position?.start.offset;
+  const end = node.position?.end.offset;
+  if (start !== undefined && end !== undefined) {
+    return { start, end };
+  } else if (/** @type {{ children?: Node[] }} */ (tree).children?.[0]?.position !== undefined) {
+    // The document is text, so its order can't be compared with offsets
     return;
   }
 
-  return "start" in place ? place.start.offset : place.offset;
+  let spans = spansByTree.get(tree);
+  if (spans === undefined) {
+    spans = new Map();
+    let next = 0;
+    /** @type (node: Node) => void */
+    const add = (node) => {
+      const span = { start: next++, end: next };
+      /** @type Map<Node, Span> */ (spans).set(node, span);
+      for (const child of /** @type {{ children?: Node[] }} */ (node).children ?? []) {
+        add(child);
+      }
+      span.end = next;
+    };
+    add(tree);
+    spansByTree.set(tree, spans);
+  }
+  return spans.get(node);
 };
 
 /**
- * Whether a rule is on at an offset. The innermost schema with a directive
- * that covers the rule decides. Rules are on where none does.
+ * Where what a message is about starts, in the same terms as `spanOf`
  *
- * @type (applicable: Directive[], offset: number) => boolean
+ * @type (tree: Node, message: VFileMessage) => number | undefined
  */
-const isEnabled = (applicable, offset) => {
+const startOf = (tree, { place, ancestors }) => {
+  if (place !== undefined) {
+    return "start" in place ? place.start.offset : place.offset;
+  }
+
+  const node = ancestors?.at(-1);
+  return node === undefined ? undefined : spanOf(tree, node)?.start;
+};
+
+/**
+ * Whether a rule is on at a place in a document. The innermost schema with
+ * a directive that covers the rule decides. Rules are on where none does.
+ *
+ * @type (applicable: Directive[], start: number) => boolean
+ */
+const isEnabled = (applicable, start) => {
   /** @type Directive | undefined */
   let innermost;
   for (const directive of applicable) {
-    if (directive.start <= offset && offset < directive.end && (innermost === undefined || directive.start >= innermost.start)) {
+    if (directive.start <= start && start < directive.end && (innermost === undefined || directive.start >= innermost.start)) {
       innermost = directive;
     }
   }
@@ -280,13 +332,13 @@ const isEnabled = (applicable, offset) => {
  * Puts the messages a rule added in document order. Rules that work from
  * what keywords lower to find things in the order the operations are in.
  * The sort is stable, so messages in the same place stay in the order
- * they were found, and ones without a position go last.
+ * they were found, and ones that aren't about a place go last.
  *
- * @type (file: VFile, from: number) => void
+ * @type (tree: Node, file: VFile, from: number) => void
  */
-const sortMessages = (file, from) => {
+const sortMessages = (tree, file, from) => {
   const sorted = file.messages.slice(from).toSorted((a, b) => {
-    return (startOffset(a.place) ?? Infinity) - (startOffset(b.place) ?? Infinity);
+    return (startOf(tree, a) ?? Infinity) - (startOf(tree, b) ?? Infinity);
   });
   file.messages.splice(from, sorted.length, ...sorted);
 };
@@ -301,8 +353,8 @@ const removeDisabled = (tree, file, from, ruleId) => {
   }
 
   for (let index = file.messages.length - 1; index >= from; index--) {
-    const offset = startOffset(file.messages[index].place);
-    if (offset !== undefined && !isEnabled(applicable, offset)) {
+    const start = startOf(tree, file.messages[index]);
+    if (start !== undefined && !isEnabled(applicable, start)) {
       file.messages.splice(index, 1);
     }
   }

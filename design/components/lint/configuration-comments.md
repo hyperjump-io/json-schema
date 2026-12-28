@@ -20,6 +20,9 @@ How directives work is in `src/lint/lint-rule.d.ts`.
 - The prefix is the rules' source, `json-schema-lint`, spelled like
   `json-schema`, the source of schema and validation errors, so neither
   looks like a misspelling of the other.
+- A directive covers a span of the document, and a message is in it if what
+  it's about starts there. In text, that's offsets. A tree made from a value
+  has no positions, so there it's the order its nodes are in (`spanOf`).
 - The first rule to run on a file reports the directive warnings before
   it runs, because `unified-lint-rule` gives every message added while a
   rule runs that rule's ID.

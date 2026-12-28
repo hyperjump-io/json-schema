@@ -149,6 +149,56 @@ describe("lint", () => {
     expect(results).to.eql([]);
   });
 
+  describe("a schema given as a value, which has no positions", () => {
+    const disable = "json-schema-lint-disable then-else-without-if";
+    const enable = "json-schema-lint-enable then-else-without-if";
+
+    /** @type (schema: any, plugins?: import("unified").PluggableList) => Promise<[string, string | undefined][]> */
+    const lintValue = async (schema, plugins = [thenElseWithoutIf]) => {
+      const results = await lint(jsonSchemaWith(a), { $schema: v1DialectUri, ...schema }, { plugins });
+      return results.map(({ ruleId, valueLocation }) => [ruleId, valueLocation?.replace(/^urn:uuid:[^#]*/, "")]);
+    };
+
+    test("a configuration comment applies to its schema and what's in it", async () => {
+      expect(await lintValue({ $comment: disable, then: true })).to.eql([]);
+      // Wherever the comment is in the schema
+      expect(await lintValue({ then: true, properties: { a: { then: true } }, $comment: disable })).to.eql([]);
+    });
+
+    test("a configuration comment doesn't apply outside its schema", async () => {
+      expect(await lintValue({
+        else: true,
+        properties: { a: { then: true, $comment: disable }, b: { then: true } }
+      })).to.eql([
+        ["then-else-without-if", "#/else"],
+        ["then-else-without-if", "#/properties/b/then"]
+      ]);
+    });
+
+    test("the innermost configuration comment wins", async () => {
+      expect(await lintValue({ $comment: disable, then: true, properties: { a: { $comment: enable, then: true }, b: { then: true } } })).to.eql([
+        ["then-else-without-if", "#/properties/a/then"]
+      ]);
+    });
+
+    test("a configuration comment applies to an embedded resource", async () => {
+      expect(await lintValue({ $id: "https://example.com/value", $comment: disable, $defs: { a: { $id: "embedded", then: true } } })).to.eql([]);
+    });
+
+    test("a mistake in a configuration comment is reported", async () => {
+      expect(await lintValue({ $comment: "json-schema-lint-disable nope" })).to.eql([["unknown-rule", "#/$comment"]]);
+    });
+
+    test("a rule's messages are in document order", async () => {
+      // The rule finds every `then` before any `else`
+      expect(await lintValue({ else: true, properties: { a: { else: true } }, then: true })).to.eql([
+        ["then-else-without-if", "#/else"],
+        ["then-else-without-if", "#/properties/a/else"],
+        ["then-else-without-if", "#/then"]
+      ]);
+    });
+  });
+
   test("a document's schema problems are returned, not thrown", async () => {
     const results = await lint(jsonSchemaWith(`{
       "$schema": "${v1DialectUri}",

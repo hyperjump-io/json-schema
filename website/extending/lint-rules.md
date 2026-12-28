@@ -42,9 +42,9 @@ export default lintRule({
   and the file. It reports with `file.message`, passing the node the
   message is about as `ancestors`, which gives the message the node's
   position and, in `lint`'s results, its `valueLocation`. A schema given as
-  a value has no positions, so `valueLocation` is how its messages say where
-  they are. A property name has no location, so
-  to report one, give its property before it, as in
+  a value has no positions, so its messages need `ancestors` to say where they
+  are, and for configuration comments to turn them off. A property name has no
+  location, so to report one, give its property before it, as in
   `{ ancestors: [propertyNode, propertyNode.children[0]] }`. The message's
   position is the name's, and its location is the property's.
 
@@ -126,7 +126,7 @@ import { visit } from "unist-util-visit";
 visit(tree, "jref-reference", (node) => {
   const result = document.found.get(node.href);
   if (result?.status === "missing") {
-    file.message(result.reason.message, { place: node.position });
+    file.message(result.reason.message, { ancestors: [node] });
   }
 });
 ```
@@ -182,7 +182,7 @@ for (const keywords of document.schemas.values()) {
     const types = keywordAppliesTo(document, keywords, keywordNode);
     if (types.length === 0) {
       file.message("This keyword has no effect", {
-        place: keywordNode.position
+        ancestors: [keywordNode]
       });
     }
   }
@@ -201,7 +201,7 @@ annotate the value or mark part of it as evaluated.
 ```typescript
 const evaluator = evaluatorForLint(document);
 if (evaluator.schema(schemaNode, defaultNode.children[1]).valid === false) {
-  file.message("The default isn't valid", { place: defaultNode.position });
+  file.message("The default isn't valid", { ancestors: [defaultNode] });
 }
 ```
 

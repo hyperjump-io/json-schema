@@ -35,14 +35,15 @@ import type { JsonSchemaDocumentNode } from "../schema/schema-ast.d.ts";
  * it's off.
  *
  * Directives are applied to each rule's messages as it finishes, so they
- * work whatever order rules are used in. A message without a position can't
- * be turned off. A rule made with `unified-lint-rule` directly ignores
- * directives.
+ * work whatever order rules are used in. A message has to have the node it's
+ * about (`ancestors`) or a position (`place`) to be turned off. A schema
+ * given as a value has no positions, so there it has to have the node. A
+ * rule made with `unified-lint-rule` directly ignores directives.
  *
  * Then the rule's messages are put in document order, by where they start,
  * so a rule can report things in whatever order it finds them. Messages in
- * the same place stay in the order they were reported, and ones without a
- * position go last.
+ * the same place stay in the order they were reported, and ones with
+ * neither a node nor a position go last.
  *
  * Schema rules and instance rules can be in the same list of plugins, so a
  * rule made with this function does nothing on an instance's tree. A rule
