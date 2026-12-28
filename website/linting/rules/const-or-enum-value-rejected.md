@@ -8,6 +8,11 @@ that a keyword rejects is reported too, and it means nothing is valid. Each
 value is reported once, and the message lists every keyword that rejects
 it.
 
+It also reports a `const` or `enum` in `allOf` or behind a `$ref` when
+something else that has to pass rejects every one of its values, because
+nothing is valid. An `enum` like that with only some values rejected isn't
+reported, because narrowing down a shared `enum` is fine.
+
 It checks the same keywords as `keyword-implied-by-const-or-enum`,
 including keywords that apply schemas, like `properties` and `anyOf`. A
 value that a keyword only might reject isn't reported, which happens when a
@@ -59,7 +64,33 @@ It has no options.
 
 > 'minLength', 'maxLength', and 'pattern' reject this value, so it's never valid
 
+#### `enum`s in `allOf` with no values in common
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "allOf": [
+    { "enum": ["pending", "shipped"] },
+    { "enum": ["delivered", "returned"] }
+  ]
+}
+```
+
+> 'enum' in 'allOf' rejects every value of 'enum' in 'allOf', so nothing is valid
+
 ### Not reported
+
+#### `enum`s in `allOf` with a value in common
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "allOf": [
+    { "enum": ["pending", "shipped"] },
+    { "enum": ["shipped", "delivered"] }
+  ]
+}
+```
 
 #### Values every assertion allows
 

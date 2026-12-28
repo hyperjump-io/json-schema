@@ -106,14 +106,22 @@ const evaluate = (document) => {
 };
 
 /**
+ * @typedef {{
+ *   valuesNode: JsonSchemaKeywordNode;
+ *   isConst: boolean;
+ *   valueNodes: JsonSchemaTolerantNode[];
+ * }} KeywordValues
+ */
+
+/**
  * The values a keyword allows, and their nodes: what `equals` allows is
  * one value, and what `oneOfValues` allows is a list. A list of one value
  * (`"enum": [1]`) lowers to `equals` too, so `equals` of an array of one
  * item that isn't the value is a list.
  *
- * @type (keyword: LoweredKeyword) => { valuesNode: JsonSchemaKeywordNode; isConst: boolean; valueNodes: JsonSchemaTolerantNode[] } | undefined
+ * @type (keyword: LoweredKeyword) => KeywordValues | undefined
  */
-const valuesOf = ({ group, keywordNode }) => {
+export const valuesOf = ({ group, keywordNode }) => {
   const { expression } = group;
   const valueNode = keywordNode.children[1];
   if (expression.op === "oneOfValues") {

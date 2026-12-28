@@ -97,6 +97,28 @@ describe("const-or-enum-value-rejected", () => {
     ]);
   });
 
+  test("values and what rejects them in different schemas that have to pass", async () => {
+    /** @type (keywords: string) => Promise<string[]> */
+    const inSchema = (keywords) => reasons(`{ "$schema": "${draft202012}", ${keywords} }`);
+
+    // It's reported once, not once for each
+    expect(await inSchema(`"allOf": [{ "const": "a" }, { "const": "b" }]`)).to.eql(["'const' in 'allOf' rejects the value of 'const' in 'allOf', so nothing is valid"]);
+    expect(await inSchema(`"allOf": [{ "enum": ["a", "b"] }, { "enum": ["c"] }]`)).to.eql(["'enum' in 'allOf' rejects every value of 'enum' in 'allOf', so nothing is valid"]);
+    expect(await inSchema(`"allOf": [{ "const": "a" }, { "type": "number" }]`)).to.eql(["'type' in 'allOf' rejects the value of 'const' in 'allOf', so nothing is valid"]);
+    expect(await inSchema(`"minLength": 2, "$ref": "#/$defs/a", "$defs": { "a": { "enum": ["a", "b"] } }`)).to.eql(["'minLength' rejects every value of 'enum' in '$ref', so nothing is valid"]);
+    expect(await inSchema(`"minLength": 2, "pattern": "^b", "allOf": [{ "enum": ["b", "aa"] }]`)).to.eql(["'minLength' and 'pattern' reject every value of 'enum' in 'allOf', so nothing is valid"]);
+  });
+
+  test("an enum in an applied schema with a value that's allowed", async () => {
+    expect(await reasons(`{ "$schema": "${draft202012}", "allOf": [{ "enum": ["a", "b"] }, { "enum": ["b", "c"] }] }`)).to.eql([]);
+    expect(await reasons(`{ "$schema": "${draft202012}", "anyOf": [{ "const": "a" }, { "const": "b" }] }`)).to.eql([]);
+  });
+
+  test("a value rejected in the applied schema it's in is only reported there", async () => {
+    expect(await reasons(`{ "$schema": "${draft202012}", "$ref": "#/$defs/a", "$defs": { "a": { "const": "a", "minLength": 2 } } }`)).to.eql(["'minLength' rejects the 'const' value, so nothing is valid"]);
+    expect(await reasons(`{ "$schema": "${draft202012}", "$ref": "#/$defs/a", "$defs": { "a": { "allOf": [{ "const": "a" }, { "const": "b" }] } } }`)).to.have.length(1);
+  });
+
   test("a keyword that might reject a value isn't reported", async () => {
     expect(await reasons(`{ "$schema": "${draft202012}", "enum": [1], "$ref": "https://example.com/nope" }`)).to.eql([]);
   });
