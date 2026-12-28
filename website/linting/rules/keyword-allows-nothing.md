@@ -24,8 +24,9 @@ These aren't reported:
   has something like a `description` or an `$id`.
 - A keyword that only rejects some properties or items, like `items: false` or
   `additionalProperties: false`.
-- Schemas in `allOf` that each allow something but contradict each other.
-  Other rules report those and can say why:
+- Keywords that each allow something but contradict each other, whether they're
+  next to each other, in `allOf`, or behind a `$ref`. Other rules report those
+  and can say why:
   [`contradictory-types`](contradictory-types.md),
   [`contradictory-limits`](contradictory-limits.md),
   [`contradictory-not`](contradictory-not.md),
