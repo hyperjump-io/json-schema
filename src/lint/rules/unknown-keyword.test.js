@@ -43,9 +43,15 @@ describe("unknown-keyword", () => {
   });
 
   test("nothing close", async () => {
-    expect(await reasons(`{ "$schema": "${draft202012}", "x-internal": true }`)).to.eql([
-      "'x-internal' isn't a keyword in this dialect"
+    expect(await reasons(`{ "$schema": "${draft202012}", "markdownDescription": "a" }`)).to.eql([
+      "'markdownDescription' isn't a keyword in this dialect"
     ]);
+  });
+
+  test("names that start with x-", async () => {
+    for (const dialect of [v1, draft202012, draft07, draft04]) {
+      expect(await reasons(`{ "$schema": "${dialect}", "x-internal": true }`)).to.eql([]);
+    }
   });
 
   test("in a subschema", async () => {
@@ -55,7 +61,7 @@ describe("unknown-keyword", () => {
   });
 
   test("ignored names", async () => {
-    expect(await reasons(`{ "$schema": "${draft202012}", "x-internal": true, "tsType": "Foo", "foo": 1 }`, { ignore: ["x-internal", "tsType"] }))
+    expect(await reasons(`{ "$schema": "${draft202012}", "markdownDescription": "a", "tsType": "Foo", "foo": 1 }`, { ignore: ["markdownDescription", "tsType"] }))
       .to.eql(["'foo' isn't a keyword in this dialect"]);
   });
 
@@ -69,7 +75,9 @@ describe("unknown-keyword", () => {
   });
 
   test("v1, where the resolver reports them", async () => {
-    expect(await reasons(`{ "$schema": "${v1}", "x-internal": true }`)).to.eql([]);
+    expect(await reasons(`{ "$schema": "${v1}", "properites": {} }`)).to.eql([
+      "'properites' isn't a keyword in the 'https://json-schema.org/v1' dialect. Did you mean 'properties'?"
+    ]);
   });
 
   test("properties named like keywords", async () => {

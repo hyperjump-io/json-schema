@@ -46,7 +46,7 @@ its options.
 ```typescript
 import unknownKeyword from "@hyperjump/json-schema/lint/rules/unknown-keyword";
 
-const plugins = [[unknownKeyword, ["warn", { ignore: ["x-internal"] }]]];
+const plugins = [[unknownKeyword, ["warn", { ignore: ["markdownDescription"] }]]];
 ```
 
 ## Turning a rule off in one place

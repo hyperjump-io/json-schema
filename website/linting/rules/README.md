@@ -16,7 +16,7 @@ its options, and has examples of what it reports and what it doesn't.
 | [`keyword-allows-nothing`](keyword-allows-nothing.md) | A keyword that nothing is valid against, like an empty `enum` or `type` or `allOf` with `false` |
 | [`no-effect`](no-effect.md) | A keyword or schema you could remove without changing anything, like `minLength: 0`, `additionalProperties: true`, or `{}` in `allOf` or `then` |
 | [`unevaluated-without-effect`](unevaluated-without-effect.md) | `unevaluatedProperties` or `unevaluatedItems` when other keywords evaluate every property or item, like `additionalProperties: false`. It has no effect. |
-| [`unknown-keyword`](unknown-keyword.md) | A property of a schema that isn't a keyword in its dialect. It's usually a misspelling, and the message suggests a keyword when one is close. The `ignore` option lists names not to report. |
+| [`unknown-keyword`](unknown-keyword.md) | A property of a schema that isn't a keyword in its dialect, like a misspelled keyword or one from another dialect. The message suggests a keyword when one is close. The `ignore` option lists names not to report. |
 
 ### Types and values
 
@@ -129,5 +129,5 @@ A rule with options takes them after the severity:
 ```typescript
 import unknownKeyword from "@hyperjump/json-schema/lint/rules/unknown-keyword";
 
-const plugins = [[unknownKeyword, ["warn", { ignore: ["x-internal"] }]]];
+const plugins = [[unknownKeyword, ["warn", { ignore: ["markdownDescription"] }]]];
 ```

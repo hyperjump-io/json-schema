@@ -2,7 +2,7 @@ import type { Plugin } from "unified-lint-rule";
 import type { JsonSchemaDocumentNode } from "../../schema/schema-ast.d.ts";
 
 export type UnknownKeywordOptions = {
-  /** Names of unknown keywords that aren't reported, like `"x-internal"` */
+  /** Names of unknown keywords that aren't reported, like `"markdownDescription"` */
   ignore?: string[];
 };
 

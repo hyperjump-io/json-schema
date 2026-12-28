@@ -16,7 +16,9 @@ const definitionsNames = new Set(["definitions", "$defs"]);
 
 /**
  * A property of a schema is an unknown keyword if it isn't in the schema's
- * dialect (`https://json-schema.org/keyword/unknown#name`).
+ * dialect (`https://json-schema.org/keyword/unknown#name`). Names that start
+ * with `x-` are reserved for schema authors in every dialect, so they're
+ * never misspelled keywords.
  *
  * @type import("unified-lint-rule").Plugin<JsonSchemaDocumentNode, UnknownKeywordOptions | void>
  */
@@ -37,7 +39,7 @@ const unknownKeywordRule = lintRule({ origin: "json-schema-lint:unknown-keyword"
 
     for (const keywordNode of /** @type JsonSchemaKeywordNode[] */ (schemaNode.children)) {
       const name = keywordNode.children[0].value;
-      if (keywordDefinitionUri(keywordNode.keywordUri) === unknownKeyword.uri && name !== "$comment" && !ignore.has(name)) {
+      if (keywordDefinitionUri(keywordNode.keywordUri) === unknownKeyword.uri && name !== "$comment" && !name.startsWith("x-") && !ignore.has(name)) {
         found.push([keywordNode, schemaNode.dialectUri]);
       }
     }
@@ -48,8 +50,7 @@ const unknownKeywordRule = lintRule({ origin: "json-schema-lint:unknown-keyword"
     // resolved
     const resolved = document.dialects.get(dialectUri);
     const name = keywordNode.children[0].value;
-    // The resolver reports unknown keywords where they aren't allowed, and
-    // `x-` keywords are allowed there
+    // The resolver reports unknown keywords where they aren't allowed
     if (resolved === undefined || resolved.unknownKeywords === "error") {
       continue;
     } else if (definitionsNames.has(name) && Object.values(resolved.keywords).includes(definitionsUri)) {

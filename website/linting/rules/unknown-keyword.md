@@ -2,25 +2,41 @@
 
 In `recommended`, as a warning.
 
-A property of a schema that isn't a keyword in its dialect. It's usually a
-misspelling. When a keyword's name is close, the message suggests it.
+A property of a schema that isn't a keyword in its dialect. It doesn't affect
+which values are valid, so if you meant it to, the schema allows more than you
+think.
 
-In 2019-09 and 2020-12, an unknown keyword is an annotation. In draft-04
-through draft-07 it's ignored. Either way, a misspelled keyword silently
-does nothing. In v1 and other dialects where unknown keywords are errors,
-the resolver already reports them, with the same suggestion, so this rule
-doesn't.
+Usually, it's one of these:
+
+- A misspelled keyword. The message suggests a keyword when one is close.
+- A keyword from another dialect, like `prefixItems` in draft-07 or
+  `dependencies` in 2020-12. Use the keyword your dialect has for it, or change
+  the schema's dialect.
+- A property that another tool reads, like `markdownDescription` in VS Code.
+  List it in the `ignore` option.
+
+The rule applies to every dialect that allows unknown keywords, which is
+draft-04 through 2020-12 and custom dialects that allow them. In v1, an unknown
+keyword is an error, whether this rule is on or not.
 
 These aren't reported:
 
-- `$comment`, in dialects that don't have it
-- `definitions` or `$defs` in a dialect that uses the other one.
-  `misnamed-definitions` reports those.
-- A property next to `$ref` in draft-04 through draft-07.
-  `ignored-ref-siblings` reports those.
+- Names that start with `x-`, which are for your own properties
+- `$comment` in draft-04 and draft-06, which don't have it
+- `definitions` or `$defs` in a dialect that uses the other one, which
+  [`misnamed-definitions`](misnamed-definitions.md) reports
+- A property next to `$ref` in draft-04 through draft-07, which
+  [`ignored-ref-siblings`](ignored-ref-siblings.md) reports
 
-It has one option, `ignore`, which lists names of unknown keywords not to
-report, like `"x-internal"`.
+## Options
+
+`ignore` lists the names of unknown keywords not to report.
+
+```typescript
+import unknownKeyword from "@hyperjump/json-schema/lint/rules/unknown-keyword";
+
+const plugins = [[unknownKeyword, ["warn", { ignore: ["markdownDescription"] }]]];
+```
 
 ## Examples
 
@@ -28,50 +44,77 @@ report, like `"x-internal"`.
 
 #### A misspelled keyword
 
-```json
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "properites": {}
-}
-```
-
-> 'properites' isn't a keyword in this dialect. Did you mean 'properties'?
-
-#### Nothing close
+`name` can be missing, because nothing is required.
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "x-internal": true
+  "type": "object",
+  "properties": {
+    "name": { "type": "string" }
+  },
+  "requried": ["name"]
 }
 ```
 
-> 'x-internal' isn't a keyword in this dialect
+> 'requried' isn't a keyword in this dialect. Did you mean 'required'?
 
-#### In a subschema
+#### A keyword from another dialect
 
-```json
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "properties": { "foo": { "tpye": "string" } }
-}
-```
-
-> 'tpye' isn't a keyword in this dialect. Did you mean 'type'?
-
-### Not reported
-
-#### v1, where the resolver reports them
-
-```json
-{ "$schema": "https://json-schema.org/v1", "x-internal": true }
-```
-
-#### A draft-07 reference's siblings
+Draft-07 doesn't have `prefixItems`, so the items can be anything. In draft-07,
+use an array in `items` instead.
 
 ```json
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "properties": { "a": { "$ref": "#", "foo": 1 } }
+  "type": "array",
+  "prefixItems": [
+    { "type": "number" },
+    { "type": "number" }
+  ]
+}
+```
+
+> 'prefixItems' isn't a keyword in this dialect
+
+#### A property for another tool
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "string",
+  "markdownDescription": "The **full** name"
+}
+```
+
+> 'markdownDescription' isn't a keyword in this dialect
+
+### Not reported
+
+#### A name that starts with `x-`
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "string",
+  "x-internal": true
+}
+```
+
+#### A property next to `$ref` in draft-07
+
+`$ref` replaces the whole schema, so `ignored-ref-siblings` reports `nullable`
+instead.
+
+```json
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "address": { "$ref": "#/definitions/address", "nullable": true }
+  },
+  "definitions": {
+    "address": { "type": "string" }
+  }
 }
 ```
