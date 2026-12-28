@@ -2,165 +2,183 @@
 
 In `recommended`, as a warning.
 
-A keyword that only applies to one type of value, like `properties` to
-objects or `minimum` to numbers, when nothing says what type the value is.
-Formats can work the same way: `date` only applies to strings. The keyword
-ignores values of other types, so they're valid, which means
-`{ "properties": { … } }` accepts `"hello"` and `42`. That's rarely
-what's meant.
+A keyword that only applies to one type of value, like `properties` to objects or
+`minimum` to numbers, when nothing says what type the value is. The keyword
+ignores values of other types, so they're valid. For example, a schema with only
+`properties` and `required` accepts `"hello"` and `42`.
 
-A `type`, `const`, or `enum` says what type the value is, and it counts
-anywhere it has to pass whenever the keyword applies:
+To fix it, add `type`. If other types should be valid too, list them, like
+`["object", "null"]`. A `const` or `enum` works as well, because it says exactly
+which values are valid.
 
-- Next to the keyword
-- In a schema the keyword's schema applies, like one in its `allOf`, or
-  the schema its `$ref` refers to
-- In a schema that applies the keyword's schema. `required` in an `anyOf`
-  is fine if `type` is next to the `anyOf`. A schema in `$defs` is fine if
-  everything that references it has a `type`.
-- In a condition the keyword's schema depends on, like an `if` with a
-  `type` for a keyword in `then`
+Formats are checked the same way. `date` only applies to strings, for example. A
+custom format is only checked if its definition has [`types`](../../extending/formats.md).
 
-A `type` in another schema of the same `anyOf` or `oneOf` doesn't count,
-because that schema doesn't have to pass. An `anyOf` says the type itself
-only if every one of its schemas does.
+If the `type` is there but doesn't allow the keyword's type,
+[`keyword-for-disallowed-type`](keyword-for-disallowed-type.md) reports it
+instead.
 
-It's reported once for each group of schemas that apply to the same value,
-on the first keyword for one type that nothing says the type for.
+## Where the type can be
 
-These aren't reported:
+The `type` doesn't have to be next to the keyword. It can be anywhere that has to
+pass for the same value:
 
-- A group that nothing in the document applies, like a schema in `$defs`
-  that's only used from other documents
-- A group with a reference that can't be followed
-- A keyword in a `not`, where other types are already rejected
-- A group with a `propertyNames` schema, which only applies to strings
+- In a schema that this one applies, like the one `$ref` refers to
+- Next to the keyword this schema is in, like `anyOf`
+- Next to every `$ref` to a definition
+- In `if`, for a keyword in `then`
 
-A format's types come from its definition's `types`, so a custom format
-that doesn't list them isn't reported, and neither is a format the dialect
-doesn't support. A `type` that doesn't allow the keyword's type is reported
-by `keyword-for-disallowed-type`. It has no options.
+It can't be in another schema of the same `anyOf` or `oneOf`, because a value
+doesn't have to match that one. If every schema in the `anyOf` has a `type`,
+that's enough for the keywords next to it.
+
+Every keyword that needs a `type` is reported, but one `type` can fix several of
+them. If several schemas apply to the same value, the outermost one is usually
+the best place for it, because it covers the schemas inside it too.
+
+If only some of the schemas that use a definition have a `type`, the ones that
+don't are reported, on the `$ref`. If none of them do, the keywords in the
+definition are reported, because that's where one `type` covers every use. A
+definition in another document is always reported on the `$ref`.
+
+## When it isn't reported
+
+- In a definition that nothing in the document uses, because the schemas that use
+  it might have a `type`
+- When a reference can't be followed, because it might lead to a `type`
+- In `not`, because values of other types are already rejected there
+- In `propertyNames`, because property names are always strings
+
+The rule applies to every dialect. It has no options.
 
 ## Examples
 
 ### Reported
 
-#### Properties without type
+#### `properties` without `type`
 
-```json
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "properties": { "a": {} },
-  "required": ["a"]
-}
-```
-
-> 'properties' applies only to objects, but there's no 'type', so values of other types are valid
-
-#### Each type
+Adding `"type": "object"` fixes both.
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "properties": {
-                  "a": { "minimum": 0 },
-                  "b": { "maxLength": 1 },
-                  "c": { "minItems": 1 }
-                }
+    "name": { "type": "string" }
+  },
+  "required": ["name"]
 }
 ```
 
 > 'properties' applies only to objects, but there's no 'type', so values of other types are valid
 >
-> 'minimum' applies only to numbers, but there's no 'type', so values of other types are valid
->
-> 'maxLength' applies only to strings, but there's no 'type', so values of other types are valid
->
-> 'minItems' applies only to arrays, but there's no 'type', so values of other types are valid
+> 'required' applies only to objects, but there's no 'type', so values of other types are valid
 
-#### Once for each group
+#### Several schemas for the same value
+
+Adding `"type": "object"` next to `properties` covers the schemas in `anyOf` too.
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "anyOf": [{ "required": ["a"] }, { "required": ["b"] }],
-  "properties": { "a": {}, "b": {} }
+  "anyOf": [
+    { "required": ["email"] },
+    { "required": ["phone"] }
+  ],
+  "properties": {
+    "email": { "type": "string" },
+    "phone": { "type": "string" }
+  }
 }
 ```
 
 > 'required' applies only to objects, but there's no 'type', so values of other types are valid
+>
+> 'required' applies only to objects, but there's no 'type', so values of other types are valid
+>
+> 'properties' applies only to objects, but there's no 'type', so values of other types are valid
 
 #### A type in another schema of an `anyOf`
 
-The `enum` only says what the first schema allows. The second one allows
-every value that isn't a string.
+This is meant to allow an empty string or a currency code. `const` only says what
+the first schema allows, and `pattern` ignores values that aren't strings, so
+`42` is valid.
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "anyOf": [{ "enum": ["default"] }, { "pattern": "^[dD]efault$" }]
+  "anyOf": [
+    { "const": "" },
+    { "pattern": "^[A-Z]{3}$" }
+  ]
 }
 ```
 
 > 'pattern' applies only to strings, but there's no 'type', so values of other types are valid
 
-#### A schema that's referenced with a type and without one
+#### A definition that's used with and without a `type`
+
+`firstName` has a `type`, but `lastName` doesn't, so `lastName` is reported.
+Adding the `type` to the definition instead would cover both.
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "a": { "type": "string", "$ref": "#/$defs/name" },
-    "b": { "$ref": "#/$defs/name" }
+    "firstName": { "$ref": "#/$defs/name", "type": "string" },
+    "lastName": { "$ref": "#/$defs/name" }
   },
-  "$defs": { "name": { "minLength": 1 } }
+  "$defs": {
+    "name": { "minLength": 1 }
+  }
 }
 ```
 
-> 'minLength' applies only to strings, but there's no 'type', so values of other types are valid
+> 'minLength' in '$ref' applies only to strings, but there's no 'type', so values of other types are valid
 
 ### Not reported
 
-#### Every schema of an `anyOf` says the type
+#### `type` next to `anyOf`
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "minLength": 1,
-  "anyOf": [{ "type": "string" }, { "type": "null" }]
+  "type": "object",
+  "properties": {
+    "email": { "type": "string" },
+    "phone": { "type": "string" }
+  },
+  "anyOf": [
+    { "required": ["email"] },
+    { "required": ["phone"] }
+  ]
 }
 ```
 
-#### A condition that says the type
+#### A condition with a `type`
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "if": { "type": "object" },
-  "then": { "required": ["a"] }
+  "then": {
+    "properties": {
+      "name": { "type": "string" }
+    },
+    "required": ["name"]
+  }
 }
 ```
 
-#### With type
+#### A `type` in every schema of an `anyOf`
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "type": "object",
-  "properties": { "a": {} }
-}
-```
-
-#### `const` or `enum` says what type it is
-
-```json
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "type": "object",
-  "properties": {
-                  "a": { "enum": ["x", "y"], "maxLength": 1 },
-                  "b": { "const": 1, "minimum": 0 }
-                }
+  "minLength": 1,
+  "anyOf": [
+    { "type": "string" },
+    { "type": "null" }
+  ]
 }
 ```

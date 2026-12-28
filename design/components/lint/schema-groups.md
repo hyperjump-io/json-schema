@@ -16,6 +16,14 @@ instead of the URIs of `not` and `if`.
   referenced both with and without a `type`).
 - Rejected: fine if any schema that applies it says. The others still
   pass other types.
+- Every keyword that nothing says the type for is reported. Rejected: one
+  for each group, because one `type` fixes the others too.
+- If some uses of a definition have a type, the ones that don't are
+  reported, on the reference, because the definition is fine for the
+  others. If none do, the definition's keywords are, unless it's in
+  another document. Rejected: always the references, which repeats one
+  missing `type` at every use (86 reports instead of 51 on the benchmark
+  corpora schemas).
 
 ## What type a keyword's value can be (`keyword-for-disallowed-type`)
 

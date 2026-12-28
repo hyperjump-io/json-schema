@@ -4,19 +4,16 @@ import { canPass, formatOfKeyword, keywordAppliesTo, operationsOf } from "../ana
 import { appliedSchemas } from "../applied.js";
 import { documentForLint } from "../document.js";
 import { lintRule } from "../lint-rule.js";
-import { isAppliedToAValue, isNegated, schemaGroup } from "../schema-group.js";
+import { list } from "../list.js";
+import { isAppliedToAValue, schemaGroup } from "../schema-group.js";
+import { findKeyword } from "../utilities.js";
 
 /**
+ * @import { Node } from "unist"
  * @import { JsonType } from "@hyperjump/browser"
  * @import { Expression } from "../../kernel/kernel.d.ts"
  * @import { JsonSchemaDocumentNode, JsonSchemaKeywordNode, JsonSchemaNode } from "../../schema/schema-ast.d.ts"
- * @import { SchemaGroup } from "../schema-group.d.ts"
- */
-
-/**
- * A keyword that applies only to some types, and what to call it
- *
- * @typedef {{ keywordNode: JsonSchemaKeywordNode; label: string; types: string[] }} TypedKeyword
+ * @import { SchemaLink } from "../schema-group.d.ts"
  */
 
 /** @type Record<string, string> */
@@ -36,8 +33,6 @@ const keywordWithoutType = lintRule({ origin: "json-schema-lint:keyword-without-
     return;
   }
 
-  const lowered = document.schemas;
-
   /** @type JsonSchemaNode[] */
   const schemas = [];
   visit(tree, "json-schema", (node) => {
@@ -46,14 +41,12 @@ const keywordWithoutType = lintRule({ origin: "json-schema-lint:keyword-without-
   });
 
   // Property names are always strings, so there are no other types to allow
-  /** @type Set<string> */
+  /** @type Set<JsonSchemaNode> */
   const propertyNamesSchemas = new Set();
-  for (const keywords of lowered.values()) {
-    for (const { group } of keywords) {
-      for (const operation of operationsOf(group.expression)) {
-        if (operation.op === "eachPropertyName" && operation.of.op === "apply") {
-          propertyNamesSchemas.add(operation.of.schema);
-        }
+  for (const keywords of document.schemas.values()) {
+    for (const { group, keywordNode } of keywords) {
+      if (operationsOf(group.expression).some((operation) => operation.op === "eachPropertyName" && operation.of.op === "apply")) {
+        propertyNamesSchemas.add(/** @type JsonSchemaNode */ (keywordNode.children[1]));
       }
     }
   }
@@ -116,79 +109,114 @@ const keywordWithoutType = lintRule({ origin: "json-schema-lint:keyword-without-
     });
   };
 
-  // Whether something says what type a schema's value is: it can't pass
-  // every type, or every schema that applies it in place has something that
-  // says or only applies it where a condition says. A sibling in an `anyOf` doesn't say, because it doesn't have to
-  // pass. A schema that's applied to a value of its own has nothing above
-  // it, and one nothing here applies is used from other documents, which
-  // may say.
-  /** @type Map<JsonSchemaNode, boolean> */
-  const typed = new Map();
-  /** @type (schemaNode: JsonSchemaNode, group: SchemaGroup) => boolean */
-  const isTyped = (schemaNode, group) => {
-    let result = typed.get(schemaNode);
-    if (result === undefined) {
-      typed.set(schemaNode, true);
-      const types = typesOf(schemaNode);
-      if (types !== undefined && types.size < everyType) {
-        result = true;
-      } else if (isAppliedToAValue(document, schemaNode)) {
-        result = false;
-      } else {
-        result = group.links.every(({ from, to }) => to !== schemaNode || appliesWhereTyped(from, to) || isTyped(from, group));
+  // Where a schema is applied to a value that nothing says the type of, going
+  // up through what applies it in place: the last reference on the way there,
+  // or undefined if there isn't one. `someTyped` is whether something says it
+  // in another place it's applied. A sibling in an `anyOf` doesn't say the
+  // type, because it doesn't have to pass. A `not` rejects the type a keyword
+  // in it is for, so other types are already invalid.
+  /** @type (schemaNode: JsonSchemaNode, links: SchemaLink[]) => { uses: Set<SchemaLink | undefined>; someTyped: boolean } */
+  const untypedUses = (schemaNode, links) => {
+    /** @type Set<SchemaLink | undefined> */
+    const uses = new Set();
+    /** @type Map<SchemaLink | undefined, Set<JsonSchemaNode>> */
+    const seen = new Map();
+    let someTyped = false;
+
+    /** @type (node: JsonSchemaNode, reference: SchemaLink | undefined, negated: boolean) => void */
+    const follow = (node, reference, negated) => {
+      const seenNodes = seen.get(reference) ?? new Set();
+      seen.set(reference, seenNodes);
+      if (seenNodes.has(node)) {
+        return;
       }
-      typed.set(schemaNode, result);
-    }
-    return result;
+      seenNodes.add(node);
+
+      const types = typesOf(node);
+      if ((types !== undefined && types.size < everyType) || propertyNamesSchemas.has(node)) {
+        someTyped = true;
+        return;
+      }
+
+      if (!negated && isAppliedToAValue(document, node)) {
+        uses.add(reference);
+      }
+      for (const link of links.filter(({ to }) => to === node)) {
+        if (appliesWhereTyped(link.from, node)) {
+          someTyped = true;
+        } else {
+          follow(link.from, link.reference ? link : reference, negated !== link.negated);
+        }
+      }
+    };
+    follow(schemaNode, undefined, false);
+
+    return { uses, someTyped };
   };
 
-  // The first keyword for some types in each group that nothing says the
-  // type for, which is reported once
-  /** @type Map<SchemaGroup, TypedKeyword> */
-  const firsts = new Map();
-  for (const schemaNode of schemas) {
-    if (schemaNode.jsonType !== "object") {
+  /** @type (keywordNode: Node, labels: string[], typeList: string) => void */
+  const report = (keywordNode, labels, typeList) => {
+    const names = list(labels);
+    const verb = labels.length === 1 ? "applies" : "apply";
+    file.message(`${names[0].toUpperCase()}${names.slice(1)} ${verb} only to ${typeList}, but there's no 'type', so values of other types are valid`, { ancestors: [keywordNode] });
+  };
+
+  // What each reference finds that needs a type, by the types it's for
+  /** @type Map<SchemaLink, Map<string, Set<string>>> */
+  const byReference = new Map();
+
+  for (const group of new Set(schemas.map((schemaNode) => schemaGroup(document, schemaNode)))) {
+    // What can't be followed might say the type
+    if (group.unknown) {
       continue;
     }
 
-    /** @type TypedKeyword | undefined */
-    let typedKeyword;
-    const keywords = lowered.get(schemaNode) ?? [];
-    for (const keywordNode of /** @type JsonSchemaKeywordNode[] */ (schemaNode.children)) {
+    for (const schemaNode of group.schemas) {
+      if (schemaNode.jsonType !== "object") {
+        continue;
+      }
+
       // A format that could apply to any type isn't reported, and neither is
       // a keyword with no effect, which applies to nothing
-      const applies = keywordAppliesTo(document, keywords, keywordNode);
-      if (applies.length > 0 && applies.length < everyType) {
-        const format = formatOfKeyword(keywords, keywordNode);
-        const label = format === undefined ? `'${keywordNode.children[0].value}'` : `The '${format}' format`;
-        typedKeyword = { keywordNode, label, types: applies };
-        break;
+      const keywords = keywordsOf(schemaNode) ?? [];
+      const typedKeywords = /** @type JsonSchemaKeywordNode[] */ (schemaNode.children)
+        .map((keywordNode) => ({ keywordNode, types: keywordAppliesTo(document, keywords, keywordNode) }))
+        .filter(({ types }) => types.length > 0 && types.length < everyType);
+      if (typedKeywords.length === 0) {
+        continue;
       }
-    }
-    if (typedKeyword === undefined) {
-      continue;
-    }
 
-    const group = schemaGroup(document, schemaNode);
+      // A definition that's used with a type somewhere is meant to be, so the
+      // uses without one are reported. Otherwise, the definition is, unless
+      // it's in another document.
+      const { uses, someTyped } = untypedUses(schemaNode, group.links);
+      const reportHere = uses.has(undefined) || (uses.size > 0 && !someTyped && document.schemas.has(schemaNode));
+      for (const { keywordNode, types } of typedKeywords) {
+        const format = formatOfKeyword(keywords, keywordNode);
+        const label = format === undefined ? `'${keywordNode.children[0].value}'` : `the '${format}' format`;
+        const typeList = types.map((type) => plurals[type]).join(" or ");
+        if (reportHere) {
+          report(keywordNode, [label], typeList);
+          continue;
+        }
 
-    // A group that nothing here applies is used from other documents, which
-    // may say what type it is. A keyword in a `not` rejects the type it's for,
-    // so other types are already valid. A schema for property names only
-    // sees strings.
-    if (group.unknown || !group.applied || isNegated(group, schemaNode) || group.schemas.some((member) => propertyNamesSchemas.has(member.location))) {
-      continue;
-    }
-
-    const first = firsts.get(group);
-    const offset = /** @type number */ (typedKeyword.keywordNode.position?.start.offset);
-    if ((first === undefined || offset < /** @type number */ (first.keywordNode.position?.start.offset)) && !isTyped(schemaNode, group)) {
-      firsts.set(group, typedKeyword);
+        for (const reference of /** @type Set<SchemaLink> */ (uses)) {
+          const byTypes = byReference.get(reference) ?? new Map();
+          byReference.set(reference, byTypes);
+          byTypes.set(typeList, (byTypes.get(typeList) ?? new Set()).add(label));
+        }
+      }
     }
   }
 
-  for (const { keywordNode, label, types } of firsts.values()) {
-    const typeList = types.map((type) => plurals[type]).join(" or ");
-    file.message(`${label} applies only to ${typeList}, but there's no 'type', so values of other types are valid`, { ancestors: [keywordNode] });
+  for (const [{ from, keywordUri }, byTypes] of byReference) {
+    // A schema that's a reference (draft-04 through draft-07) has no keywords
+    const keywordNode = findKeyword(from, keywordUri);
+    for (const [typeList, labels] of byTypes) {
+      const names = [...labels];
+      names[names.length - 1] += ` in '${keywordNode?.children[0].value ?? "$ref"}'`;
+      report(keywordNode ?? from, names, typeList);
+    }
   }
 });
 

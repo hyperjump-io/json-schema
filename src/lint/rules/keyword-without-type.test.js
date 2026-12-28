@@ -1,5 +1,7 @@
 import { describe, test, expect } from "vitest";
 import { VFile } from "vfile";
+import { SchemaRegistry } from "../../registry/schema-registry.js";
+import { draft202012Dialect, jsonSchemaConfig, lint as lintSchema } from "../../index.js";
 import { linter } from "../test-linter.js";
 import keywordWithoutType from "./keyword-without-type.js";
 
@@ -11,7 +13,10 @@ describe("keyword-without-type", () => {
   test("properties without type", async () => {
     const json = `{ "$schema": "${draft2020}", "properties": { "a": {} }, "required": ["a"] }`;
     const file = await lint(json);
-    expect(file.messages.map((message) => message.reason)).to.eql([objects]);
+    expect(file.messages.map((message) => message.reason)).to.eql([
+      objects,
+      "'required' applies only to objects, but there's no 'type', so values of other types are valid"
+    ]);
     expect(file.messages[0].ruleId).to.equal("keyword-without-type");
     expect(file.messages[0].source).to.equal("json-schema-lint");
     expect(file.messages[0].fatal).to.equal(false);
@@ -73,18 +78,70 @@ describe("keyword-without-type", () => {
     expect(await reasons(`{ "$schema": "${draft07}", "if": { "type": "object" }, "else": { "$ref": "#/definitions/o" }, "definitions": { "o": { "required": ["a"] } } }`)).to.have.length(1);
   });
 
-  test("a schema that's referenced with a type and without one", async () => {
-    expect(await reasons(`{
+  test("a definition that's used with a type and without one", async () => {
+    const json = `{
       "$schema": "${draft2020}",
       "type": "object",
       "properties": { "a": { "type": "string", "$ref": "#/$defs/name" }, "b": { "$ref": "#/$defs/name" } },
+      "$defs": { "name": { "minLength": 1, "pattern": "^a" } }
+    }`;
+    const file = await lint(json);
+    expect(file.messages.map((message) => message.reason)).to.eql([
+      "'minLength' and 'pattern' in '$ref' apply only to strings, but there's no 'type', so values of other types are valid"
+    ]);
+    const { start } = /** @type {{ start: { offset: number } }} */ (file.messages[0].place);
+    expect(start.offset).to.equal(json.lastIndexOf(`"$ref"`));
+  });
+
+  test("a definition that's used without a type more than once", async () => {
+    expect(await reasons(`{
+      "$schema": "${draft2020}",
+      "type": "object",
+      "properties": { "a": { "$ref": "#/$defs/name" }, "b": { "$ref": "#/$defs/name" } },
       "$defs": { "name": { "minLength": 1 } }
     }`)).to.eql(["'minLength' applies only to strings, but there's no 'type', so values of other types are valid"]);
   });
 
-  test("once for each group", async () => {
+  test("a definition for property names that's used without a type", async () => {
+    expect(await reasons(`{
+      "$schema": "${draft2020}",
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/name" },
+      "properties": { "a": { "$ref": "#/$defs/name" } },
+      "$defs": { "name": { "minLength": 1 } }
+    }`)).to.eql(["'minLength' in '$ref' applies only to strings, but there's no 'type', so values of other types are valid"]);
+  });
+
+  test("a definition in another document that's used without a type", async () => {
+    const name = `{ "$schema": "${draft2020}", "$id": "https://example.com/name", "minLength": 1 }`;
+    const jsonSchema = jsonSchemaConfig({
+      dialects: [draft202012Dialect],
+      registry: new SchemaRegistry([{ schema: name }])
+    });
+    const messages = await lintSchema(jsonSchema, {
+      $schema: draft2020,
+      type: "object",
+      properties: { a: { $ref: "https://example.com/name" } }
+    }, { plugins: [keywordWithoutType] });
+    expect(messages.map(({ message }) => message)).to.eql([
+      "'minLength' in '$ref' applies only to strings, but there's no 'type', so values of other types are valid"
+    ]);
+  });
+
+  test("a definition that's used with a type and without one in draft-07", async () => {
+    expect(await reasons(`{
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": { "a": { "type": "string", "allOf": [{ "$ref": "#/definitions/name" }] }, "b": { "$ref": "#/definitions/name" } },
+      "definitions": { "name": { "minLength": 1 } }
+    }`)).to.eql(["'minLength' in '$ref' applies only to strings, but there's no 'type', so values of other types are valid"]);
+  });
+
+  test("every keyword in every schema for the same value", async () => {
     expect(await reasons(`{ "$schema": "${draft2020}", "anyOf": [{ "required": ["a"] }, { "required": ["b"] }], "properties": { "a": {}, "b": {} } }`)).to.eql([
-      "'required' applies only to objects, but there's no 'type', so values of other types are valid"
+      "'required' applies only to objects, but there's no 'type', so values of other types are valid",
+      "'required' applies only to objects, but there's no 'type', so values of other types are valid",
+      objects
     ]);
   });
 
