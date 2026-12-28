@@ -5,9 +5,10 @@ In `recommended`, as an error.
 An item that's equal to one before it, in an array the specs say must be
 unique: `required`, `type`, `dependentRequired`, the arrays in `dependencies`
 in draft-04 through draft-07, v1's `requireAllExcept`, and `enum` in draft-04.
-It has no effect, so remove it, unless it's a typo for an item that's missing.
-This implementation accepts it, but other implementations might not, so it's
-an error in the recommended preset.
+Listing an item twice doesn't do anything. If you meant to list a different
+item, correct the duplicate. Otherwise, remove it. This implementation accepts
+duplicates, but other implementations might not, so it's an error in the
+recommended preset.
 
 Values are compared the way JSON Schema compares them, so `1` and `1.0` are
 equal, and so are objects with the same properties in a different order. Each
