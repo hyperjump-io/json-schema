@@ -1,5 +1,5 @@
 import { typeIsOf } from "../analysis.js";
-import { namesOf, second } from "../bounds.js";
+import { nameInPlace, second } from "../bounds.js";
 import { documentForLint } from "../document.js";
 import { keywordsThatMustPass } from "../in-place.js";
 import { lintRule } from "../lint-rule.js";
@@ -70,8 +70,7 @@ const allowNothing = (entries) => typeIsOf(entries.map(({ keyword }) => keyword)
  *
  * @type (entry: MustPass) => string
  */
-const typesText = ({ keyword, applying }) => {
-  const types = [...typeIsOf([keyword])?.types ?? []].map((type) => plurals[type]);
-  const where = applying === undefined ? "" : ` in ${namesOf([applying])}`;
-  return `${namesOf([keyword.keywordNode])}${where} allows only ${types.join(" or ")}`;
+const typesText = (entry) => {
+  const types = [...typeIsOf([entry.keyword])?.types ?? []].map((type) => plurals[type]);
+  return `${nameInPlace(entry)} allows only ${types.join(" or ")}`;
 };

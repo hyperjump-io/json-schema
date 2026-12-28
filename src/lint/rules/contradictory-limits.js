@@ -1,6 +1,6 @@
 import { allowsNothing } from "../allows-nothing.js";
 import { operationsOf, propertyOperations } from "../analysis.js";
-import { boundsInPlace, fromSameApplied, namesOf, second, tightestMax, tightestMin } from "../bounds.js";
+import { boundsInPlace, fromSameApplied, nameInPlace, namesOf, second, tightestMax, tightestMin } from "../bounds.js";
 import { documentForLint } from "../document.js";
 import { keywordsThatMustPass } from "../in-place.js";
 import { lintRule } from "../lint-rule.js";
@@ -109,7 +109,7 @@ const contradictoryLimits = lintRule({ origin: "json-schema-lint:contradictory-l
     if (minProperties && allowedProperties && minProperties.value > allowedProperties.count) {
       const { count, rejecting } = allowedProperties;
       if (minProperties.via === undefined || rejecting.some(({ via }) => via !== minProperties.via)) {
-        const labels = [...new Set(rejecting.map(labelInPlace))];
+        const labels = [...new Set(rejecting.map(nameInPlace))];
         const allow = labels.length === 1 ? "allows" : "allow";
         const allowed = count === 0 ? "no properties" : `at most ${count} ${count === 1 ? "property" : "properties"}`;
         const node = second(minProperties.keywordNode, rejecting[0].applying ?? rejecting[0].keyword.keywordNode);
@@ -182,7 +182,7 @@ const itemsAllowed = (document, entry) => {
     return [{
       value: first,
       exclusive: false,
-      label: labelInPlace(entry),
+      label: nameInPlace(entry),
       keywordNode: applying ?? keywordNode,
       limitNodes: [keywordNode],
       alone: false,
@@ -244,16 +244,6 @@ const propertiesAllowed = (document, mustPass) => {
     }
   }
   return result;
-};
-
-/**
- * A keyword's name and the keyword that applies the schema it's in, like
- * "'items' in '$ref'"
- *
- * @type (entry: MustPass) => string
- */
-const labelInPlace = ({ keyword: { keywordNode }, applying }) => {
-  return `${nameOf(keywordNode)}${applying === undefined ? "" : ` in ${nameOf(applying)}`}`;
 };
 
 /** @type (keywordNode: JsonSchemaKeywordNode) => string */

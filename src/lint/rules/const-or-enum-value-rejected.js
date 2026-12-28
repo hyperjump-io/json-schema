@@ -1,6 +1,6 @@
 import { isErrorNode } from "../../keywords/checks.js";
 import { operationsOf } from "../analysis.js";
-import { namesOf, second } from "../bounds.js";
+import { nameInPlace, second } from "../bounds.js";
 import { constOrEnumKeywords, valuesOf } from "../const-or-enum-keywords.js";
 import { documentForLint } from "../document.js";
 import { evaluatorForLint } from "../evaluate.js";
@@ -121,14 +121,4 @@ const rejectedInPlace = (document) => {
     }
   }
   return result;
-};
-
-/**
- * A keyword's name and the keyword that applies the schema it's in, like
- * "'minLength' in 'allOf'"
- *
- * @type (entry: MustPass) => string
- */
-const nameInPlace = ({ keyword, applying }) => {
-  return `${namesOf([keyword.keywordNode])}${applying === undefined ? "" : ` in ${namesOf([applying])}`}`;
 };

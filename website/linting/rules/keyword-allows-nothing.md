@@ -28,6 +28,7 @@ These aren't reported:
   Other rules report those and can say why:
   [`contradictory-types`](contradictory-types.md),
   [`contradictory-limits`](contradictory-limits.md),
+  [`contradictory-not`](contradictory-not.md),
   [`const-or-enum-value-rejected`](const-or-enum-value-rejected.md), and
   [`required-property-not-allowed`](required-property-not-allowed.md).
 

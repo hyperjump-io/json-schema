@@ -154,6 +154,16 @@ export const tightestMax = (bounds) => tightest(bounds, (a, b) => a < b);
 export const namesOf = (keywordNodes) => keywordNodes.map((keywordNode) => `'${keywordNode.children[0].value}'`).join(" and ");
 
 /**
+ * A keyword's name and the keyword that applies the schema it's in, like
+ * "'items' in '$ref'"
+ *
+ * @type (entry: MustPass) => string
+ */
+export const nameInPlace = ({ keyword: { keywordNode }, applying }) => {
+  return `${namesOf([keywordNode])}${applying === undefined ? "" : ` in ${namesOf([applying])}`}`;
+};
+
+/**
  * The second of two keywords in the document. A message about both goes on
  * it, because it's the one that contradicts the other.
  *

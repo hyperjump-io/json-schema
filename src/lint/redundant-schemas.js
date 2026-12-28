@@ -215,7 +215,7 @@ export const exclusiveSchemas = (document) => {
  *
  * @type (document: LintDocument) => (schemaNode: JsonSchemaNode) => SchemaRelations
  */
-const schemaRelations = (document) => {
+export const schemaRelations = (document) => {
   /** @type (schemas: ReadonlyMap<string, Expression[]>) => SchemaRelations */
   const relationsOf = (schemas) => ({
     schemas,

@@ -55,7 +55,7 @@ valid-looking values are rejected.
   them in `keyword-allows-nothing`. It could only say they have no values
   in common. A rule for each kind of conflict says what conflicts, and
   sees keywords next to the `allOf` and behind `$ref` too:
-  `contradictory-types`, `contradictory-limits`,
+  `contradictory-types`, `contradictory-limits`, `contradictory-not`,
   `const-or-enum-value-rejected`, and `required-property-not-allowed`.
 
 ## Open questions and limitations
