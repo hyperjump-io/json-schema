@@ -119,6 +119,37 @@ describe("const-or-enum-value-rejected", () => {
     expect(await reasons(`{ "$schema": "${draft202012}", "$ref": "#/$defs/a", "$defs": { "a": { "allOf": [{ "const": "a" }, { "const": "b" }] } } }`)).to.have.length(1);
   });
 
+  test("a branch and what's around it", async () => {
+    /** @type (keywords: string) => Promise<string[]> */
+    const inSchema = (keywords) => reasons(`{ "$schema": "${draft202012}", ${keywords} }`);
+
+    // Values in the branch
+    expect(await inSchema(`"type": "string", "anyOf": [{ "const": 1 }, { "minLength": 1 }]`)).to.eql(["'type' rejects the value of 'const' in 'anyOf/0', so 'anyOf/0' never matches"]);
+    expect(await inSchema(`"minLength": 2, "oneOf": [{ "enum": ["a", "b"] }, {}]`)).to.eql(["'minLength' rejects every value of 'enum' in 'oneOf/0', so 'oneOf/0' never matches"]);
+    expect(await inSchema(`"minLength": 2, "allOf": [{ "anyOf": [{ "const": "a" }, {}] }]`)).to.eql(["'minLength' rejects the value of 'const' in 'anyOf/0' in 'allOf', so 'anyOf/0' in 'allOf' never matches"]);
+    expect(await inSchema(`"anyOf": [{ "const": "a" }, { "const": "b" }], "oneOf": [{ "const": "b" }, { "const": "c" }]`)).to.eql([
+      "'oneOf' rejects the value of 'const' in 'anyOf/0', so 'anyOf/0' never matches",
+      "'anyOf' rejects the value of 'const' in 'oneOf/1', so 'oneOf/1' never matches"
+    ]);
+
+    // Values around it
+    expect(await inSchema(`"$ref": "#/$defs/a", "anyOf": [{ "pattern": "^c" }, {}], "$defs": { "a": { "enum": ["a", "b"] } }`)).to.eql(["'pattern' in 'anyOf/0' rejects every value of 'enum' in '$ref', so 'anyOf/0' never matches"]);
+    expect(await inSchema(`"enum": ["a", "b"], "anyOf": [{ "const": "c" }, {}]`)).to.eql(["'enum' rejects the value of 'const' in 'anyOf/0', so 'anyOf/0' never matches"]);
+  });
+
+  test("a branch that can match, or that's reported another way", async () => {
+    /** @type (keywords: string) => Promise<string[]> */
+    const inSchema = (keywords) => reasons(`{ "$schema": "${draft202012}", ${keywords} }`);
+
+    expect(await inSchema(`"enum": ["a", "b"], "oneOf": [{ "const": "a" }, { "enum": ["b", "c"] }]`)).to.eql([]);
+    // No branch matches
+    expect(await inSchema(`"const": "a", "anyOf": [{ "type": "number" }, { "type": "null" }]`)).to.eql(["'anyOf' rejects the 'const' value, so nothing is valid"]);
+    // The branch's own
+    expect(await inSchema(`"type": "number", "anyOf": [{ "const": "a", "minLength": 2 }, {}]`)).to.eql(["'minLength' rejects the 'const' value, so nothing is valid"]);
+    // Both are in the applied schema
+    expect(await inSchema(`"$ref": "#/$defs/a", "$defs": { "a": { "type": "string", "anyOf": [{ "const": 1 }, {}] } }`)).to.have.length(1);
+  });
+
   test("a keyword that might reject a value isn't reported", async () => {
     expect(await reasons(`{ "$schema": "${draft202012}", "enum": [1], "$ref": "https://example.com/nope" }`)).to.eql([]);
   });

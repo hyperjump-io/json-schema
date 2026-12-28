@@ -20,12 +20,12 @@ import { operationsOf } from "./analysis.js";
 
 /**
  * A schema in a keyword like `anyOf` or `oneOf`, where only some have to
- * pass. `name` is what a message calls it, like "'anyOf/0'", and `node` is
- * where it is in the schema that's checked. `mustPass` are the keywords that
+ * pass. `keyword` is that keyword, `name` is what a message calls the branch,
+ * like "'anyOf/0'", and `node` is where it is in the schema that's checked. `mustPass` are the keywords that
  * have to pass for it to match. `via` is the keyword's own, and theirs too, so
  * a branch and a keyword from the same applied schema are known to be.
  *
- * @typedef {{ name: string; node: Node; via?: string; mustPass: MustPass[] }} Branch
+ * @typedef {{ keyword: LoweredKeyword; name: string; node: Node; via?: string; mustPass: MustPass[] }} Branch
  */
 
 /**
@@ -75,7 +75,8 @@ export const keywordsThatMustPass = (schemaNode, keywords, schemas) => {
  * @type (mustPass: MustPass[], schemaNodes: Map<string, JsonSchemaNode>, schemas: Map<string, LoweredKeyword[]>) => Branch[]
  */
 export const branchesInPlace = (mustPass, schemaNodes, schemas) => {
-  return mustPass.flatMap(({ keyword: { group: { expression }, keywordNode }, applying, via }) => {
+  return mustPass.flatMap(({ keyword, applying, via }) => {
+    const { group: { expression }, keywordNode } = keyword;
     const valueNode = keywordNode.children[1];
     if ((expression.op !== "any" && expression.op !== "one") || valueNode.jsonType !== "array" || valueNode.children.length !== expression.of.length) {
       return [];
@@ -90,6 +91,7 @@ export const branchesInPlace = (mustPass, schemaNodes, schemas) => {
       const branch = `'${keywordNode.children[0].value}/${index}'`;
       const name = applying === undefined ? branch : `${branch} in '${applying.children[0].value}'`;
       return [{
+        keyword,
         name,
         node: applying ?? valueNode.children[index],
         via,

@@ -23,7 +23,7 @@ its options, and has examples of what it reports and what it doesn't.
 | Rule | Reports |
 | --- | --- |
 | [`const-or-enum-value-for-disallowed-type`](const-or-enum-value-for-disallowed-type.md) | A `const` value or a value in `enum` that `type` doesn't allow. It's never valid. |
-| [`const-or-enum-value-rejected`](const-or-enum-value-rejected.md) | A `const` value or a value in `enum` that a keyword next to it rejects, like `multipleOf` or `properties`. It's never valid. |
+| [`const-or-enum-value-rejected`](const-or-enum-value-rejected.md) | A `const` value or a value in `enum` that a keyword next to it rejects, like `multipleOf` or `properties`. It's never valid. Also a schema in `anyOf` or `oneOf` that never matches because of its values. |
 | [`content-schema-without-media-type`](content-schema-without-media-type.md) | `contentSchema` without `contentMediaType` |
 | [`contradictory-types`](contradictory-types.md) | `type` keywords that apply to the same value but have no type in common, like `type` next to a `$ref` to a schema with another `type`, so nothing is valid. Also a property whose types have none in common, so it's never valid, and a schema in `anyOf` or `oneOf` that never matches. |
 | [`duplicate-enum-values`](duplicate-enum-values.md) | A value in `enum` that's equal to one before it |

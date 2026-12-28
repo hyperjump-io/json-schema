@@ -719,6 +719,25 @@ const buildEvaluator = (document) => {
     return evaluatePredicate;
   };
 
+  /** @type API.LintEvaluator["keywords"] */
+  const evaluateKeywords = (schemaNode, instance) => {
+    evaluated.clear();
+    const lastNames = withLastNames(/** @type InstanceNode */ (instance), false);
+    const keywords = orderedKeywords(schemaNode) ?? [];
+    const own = noMarks();
+    own.anything = !isWhollyLowered(document, schemaNode, keywords);
+    /** @type Map<LoweredKeyword, API.LintEvaluation> */
+    const evaluations = new Map();
+    for (const keyword of keywords) {
+      const before = markCount(own);
+      const { valid, annotates } = evaluate(keyword.group.expression, lastNames, own);
+      evaluations.set(keyword, { valid, annotates, marks: markCount(own) > before });
+    }
+    evaluated.clear();
+
+    return (lowered.get(schemaNode) ?? []).map((keyword) => [keyword, /** @type API.LintEvaluation */ (evaluations.get(keyword))]);
+  };
+
   return {
     schema: (schemaNode, instance) => {
       evaluated.clear();
@@ -728,22 +747,20 @@ const buildEvaluator = (document) => {
       return { valid, annotates, marks: markCount(marks) > 0 };
     },
 
-    keywords: (schemaNode, instance) => {
-      evaluated.clear();
-      const lastNames = withLastNames(/** @type InstanceNode */ (instance), false);
-      const keywords = orderedKeywords(schemaNode) ?? [];
-      const own = noMarks();
-      own.anything = !isWhollyLowered(document, schemaNode, keywords);
-      /** @type Map<LoweredKeyword, API.LintEvaluation> */
-      const evaluations = new Map();
-      for (const keyword of keywords) {
-        const before = markCount(own);
-        const { valid, annotates } = evaluate(keyword.group.expression, lastNames, own);
-        evaluations.set(keyword, { valid, annotates, marks: markCount(own) > before });
-      }
-      evaluated.clear();
+    keywords: evaluateKeywords,
 
-      return (lowered.get(schemaNode) ?? []).map((keyword) => [keyword, /** @type API.LintEvaluation */ (evaluations.get(keyword))]);
+    keyword: (schemaNode, keyword, instance) => {
+      const { expression } = keyword.group;
+      if (readsMarks(expression)) {
+        const [, evaluation] = /** @type [LoweredKeyword, API.LintEvaluation] */ (evaluateKeywords(schemaNode, instance).find(([other]) => other === keyword));
+        return evaluation;
+      }
+
+      evaluated.clear();
+      const marks = noMarks();
+      const { valid, annotates } = evaluate(expression, withLastNames(/** @type InstanceNode */ (instance), false), marks);
+      evaluated.clear();
+      return { valid, annotates, marks: markCount(marks) > 0 };
     }
   };
 };

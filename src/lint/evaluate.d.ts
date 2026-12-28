@@ -24,10 +24,13 @@ export type LintEvaluation = {
  *   in the order they're in the schema. A group that reads marks, like
  *   `unevaluatedProperties`, gets what the groups evaluated before it
  *   marked. It's empty for a schema that wasn't lowered.
+ * - `keyword`: Evaluate one keyword group of an object schema on a value.
+ *   The others are only evaluated if it reads marks.
  */
 export type LintEvaluator = {
   schema: (schemaNode: JsonSchemaNode, instance: JsonSchemaTolerantNode) => LintEvaluation;
   keywords: (schemaNode: JsonSchemaNode, instance: JsonSchemaTolerantNode) => [LoweredKeyword, LintEvaluation][];
+  keyword: (schemaNode: JsonSchemaNode, keyword: LoweredKeyword, instance: JsonSchemaTolerantNode) => LintEvaluation;
 };
 
 /**
