@@ -106,6 +106,9 @@
   property with the keyword's name), a page in `website/linting/rules/`
   that explains why it matters, with examples, a README row, in its topic's
   table and in alphabetical order, and a place in a preset.
-- Rejected: `invalid-default-or-example` reporting a value when any
-  schema that applies it rejects it. It fired on shared definitions and
-  base schemas, which have a value for themselves.
+- `invalid-default-or-example` reports a value that a schema gets from one
+  it applies on the schema that rejects it, whatever else applies the same
+  one. Rejected: reporting it where the value is, if any schema that applies
+  it rejects it, which fired on shared definitions and base schemas, which
+  have a value for themselves, or if they all do, which missed a use that
+  rejects it whenever another allowed it.

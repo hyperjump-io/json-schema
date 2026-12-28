@@ -13,8 +13,8 @@ import invalidDefaultOrExample from "./invalid-default-or-example.js";
 const draft2020 = "https://json-schema.org/draft/2020-12/schema";
 const uri = "https://example.com/schemas/a.schema.json";
 
-const invalidDefault = "The 'default' value isn't valid against the schema it's in";
-const invalidExample = "This example isn't valid against the schema it's in";
+const invalidDefault = "'type' rejects the 'default' value";
+const invalidExample = "'type' rejects this example";
 
 describe("invalid-default-or-example", () => {
   test("an invalid default", async () => {
@@ -49,42 +49,81 @@ describe("invalid-default-or-example", () => {
     expect(await reasons(`{ "$schema": "${draft2020}", "type": "integer", "examples": [42, "a", 1.5] }`)).to.eql([invalidExample, invalidExample]);
   });
 
+  test("more than one keyword rejects the value", async () => {
+    expect(await reasons(`{ "$schema": "${draft2020}", "type": "string", "minLength": 3, "pattern": "^b", "default": "a" }`)).to.eql(["'minLength' and 'pattern' reject the 'default' value"]);
+  });
+
   test("in a subschema", async () => {
     expect(await reasons(`{
       "$schema": "${draft2020}",
       "type": "object",
       "properties": { "flag": { "type": "boolean", "default": "maybe" } },
       "default": { "flag": "maybe" }
-    }`)).to.eql([invalidDefault, invalidDefault]);
+    }`)).to.eql([invalidDefault, "'properties' rejects the 'default' value"]);
   });
 
-  test("a default in a shared definition that one of the schemas applying it allows", async () => {
-    expect(await reasons(`{
+  test("a definition's default is checked where it's used", async () => {
+    const used = `{
       "$schema": "${draft2020}",
       "properties": { "first": { "$ref": "#/$defs/name" }, "short": { "$ref": "#/$defs/name", "maxLength": 3 } },
+      "$defs": { "name": { "type": "string", "default": "unknown" } }
+    }`;
+    const file = await lint(used);
+    expect(file.messages.map((message) => message.reason)).to.eql(["'maxLength' rejects the 'default' value from '$ref'"]);
+    expect(file.messages[0].place).to.have.nested.property("start.offset", used.indexOf(`"maxLength"`));
+  });
+
+  test("a schema with its own default doesn't get a definition's", async () => {
+    expect(await reasons(`{
+      "$schema": "${draft2020}",
+      "properties": { "short": { "$ref": "#/$defs/name", "maxLength": 3, "default": "Al" } },
       "$defs": { "name": { "type": "string", "default": "unknown" } }
     }`)).to.eql([]);
   });
 
-  test("a default in a shared definition that none of the schemas applying it allows", async () => {
-    expect(await reasons(`{
+  test("a default through more than one schema is reported at the first that rejects it", async () => {
+    /** @type (short: string, nickname: string) => string */
+    const json = (short, nickname) => `{
       "$schema": "${draft2020}",
-      "properties": { "short": { "$ref": "#/$defs/name", "maxLength": 3 }, "shorter": { "$ref": "#/$defs/name", "maxLength": 2 } },
-      "$defs": { "name": { "type": "string", "default": "unknown" } }
-    }`)).to.eql(["The 'default' value is valid against the schema it's in, but not against any of the schemas that apply it"]);
+      "properties": { "short": { "$ref": "#/$defs/nickname", ${short} } },
+      "$defs": {
+        "nickname": { "$ref": "#/$defs/name", ${nickname} },
+        "name": { "type": "string", "default": "unknown" }
+      }
+    }`;
+    expect(await reasons(json(`"maxLength": 3`, `"title": "Nickname"`))).to.eql(["'maxLength' rejects the 'default' value from '$ref'"]);
+    expect(await reasons(json(`"pattern": "^A"`, `"maxLength": 5`))).to.eql(["'maxLength' rejects the 'default' value from '$ref'"]);
   });
 
-  test("an example of a schema that only one schema applies", async () => {
-    expect(await reasons(`{
+  test("examples from a definition", async () => {
+    /** @type (examples: string) => string */
+    const json = (examples) => `{
       "$schema": "${draft2020}",
       "$ref": "#/$defs/base",
       "required": ["name"],
-      "$defs": { "base": { "type": "object", "examples": [{ "id": 1 }] } }
-    }`)).to.eql(["This example is valid against the schema it's in, but not against the schema that applies it with '$ref'"]);
+      "$defs": { "base": { "type": "object", "examples": ${examples} } }
+    }`;
+    expect(await reasons(json(`[{ "name": "Al" }, {}]`))).to.eql(["'required' rejects an example from '$ref'"]);
+    expect(await reasons(json(`[{ "id": 1 }, {}]`))).to.eql(["'required' rejects 2 examples from '$ref'"]);
+  });
+
+  test("a default from a definition in another document", async () => {
+    const file = new VFile(`{ "$schema": "${draft2020}", "$ref": "https://example.com/name", "maxLength": 5 }`);
+    const name = `{ "$schema": "${draft2020}", "type": "string", "default": "unknown" }`;
+    const session = new Hyperjump({
+      ...jsonSchemaConfig({ dialects: [draft202012Dialect] }),
+      registry: new SchemaRegistry([{ schema: name, retrievalUri: "https://example.com/name" }])
+    });
+    const processor = unified()
+      .use(rejsonParse, { url: uri })
+      .use(jsonSchemaResolve, { session })
+      .use(invalidDefaultOrExample);
+    await processor.run(processor.parse(file), file);
+    expect(file.messages.map((message) => message.reason)).to.eql(["'maxLength' rejects the 'default' value from '$ref'"]);
   });
 
   test("what the schema references counts", async () => {
-    expect(await reasons(`{ "$schema": "${draft2020}", "$defs": { "a": { "minimum": 10 } }, "$ref": "#/$defs/a", "default": 5 }`)).to.eql([invalidDefault]);
+    expect(await reasons(`{ "$schema": "${draft2020}", "$defs": { "a": { "minimum": 10 } }, "$ref": "#/$defs/a", "default": 5 }`)).to.eql(["'$ref' rejects the 'default' value"]);
   });
 
   test("a default that a schema applying it with allOf rejects", async () => {
@@ -94,7 +133,7 @@ describe("invalid-default-or-example", () => {
       "maximum": 10,
       "allOf": [{ "minimum": 0, "default": 20 }]
     }`)).to.eql([
-      "The 'default' value is valid against the schema it's in, but not against the schema that applies it with 'allOf'"
+      "'maximum' rejects the 'default' value from 'allOf/0'"
     ]);
   });
 
@@ -108,7 +147,7 @@ describe("invalid-default-or-example", () => {
         "count": { "type": "integer", "default": 20 }
       }
     }`)).to.eql([
-      "The 'default' value is valid against the schema it's in, but not against the schema that applies it with '$ref'"
+      "'maximum' rejects the 'default' value from '$ref'"
     ]);
   });
 
@@ -119,7 +158,7 @@ describe("invalid-default-or-example", () => {
       "required": ["a"],
       "anyOf": [{ "allOf": [{ "examples": [{ "a": 1 }, { "b": 1 }] }] }]
     }`)).to.eql([
-      "This example is valid against the schema it's in, but not against the schema that applies it with 'anyOf'"
+      "'required' rejects an example from 'anyOf/0'"
     ]);
   });
 
@@ -138,7 +177,7 @@ describe("invalid-default-or-example", () => {
   });
 
   test("an invalid default is only reported against its own schema", async () => {
-    expect(await reasons(`{ "$schema": "${draft2020}", "type": "integer", "allOf": [{ "minimum": 0, "default": -1 }] }`)).to.eql([invalidDefault]);
+    expect(await reasons(`{ "$schema": "${draft2020}", "type": "integer", "allOf": [{ "minimum": 0, "default": -1 }] }`)).to.eql(["'minimum' rejects the 'default' value"]);
   });
 
   test("a value that might be valid isn't reported", async () => {
@@ -163,7 +202,7 @@ describe("invalid-default-or-example", () => {
       "prefixItems": [{ "type": "integer" }],
       "unevaluatedItems": { "type": "string" },
       "examples": [[1, "a"], [1, 2]]
-    }`)).to.eql([invalidExample]);
+    }`)).to.eql(["'unevaluatedItems' rejects this example"]);
   });
 
   test("without the schema in a registry", async () => {
