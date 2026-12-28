@@ -20,7 +20,7 @@ Only what's marked whenever the schema passes counts, so something that
 every branch of an `anyOf`, `oneOf`, or `if` marks counts, but something
 only one branch marks doesn't count. A keyword with a schema that allows
 everything, like `unevaluatedProperties: true`, is also reported by
-`empty-catch-all-schema`.
+`no-effect`.
 
 ## Examples
 

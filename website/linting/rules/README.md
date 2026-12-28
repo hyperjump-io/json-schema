@@ -11,7 +11,6 @@ its options, and has examples of what it reports and what it doesn't.
 | --- | --- |
 | [`then-else-without-if`](then-else-without-if.md) | `then` or `else` without `if` |
 | [`if-without-then-else`](if-without-then-else.md) | `if` without `then` or `else` |
-| [`empty-then-else`](empty-then-else.md) | `then`, `else`, or another branch of a condition that every value is valid against, like `{}`. It has no effect. |
 | [`false-then-else`](false-then-else.md) | `then` or `else` that allows nothing when `not` or the `if` schema would say the same thing. Also `then` and `else` that both allow nothing, so nothing is valid. |
 | [`duplicate-enum-values`](duplicate-enum-values.md) | A value in `enum` that's equal to one before it |
 | [`empty-array`](empty-array.md) | An empty `allOf`, `anyOf`, `oneOf`, `prefixItems`, or another array the specs say can't be empty. It's an error. |
@@ -53,8 +52,7 @@ its options, and has examples of what it reports and what it doesn't.
 | [`read-only-and-write-only`](read-only-and-write-only.md) | `readOnly` and `writeOnly` both `true` in the same schema |
 | [`min-max-contains-without-contains`](min-max-contains-without-contains.md) | `minContains` or `maxContains` without `contains` |
 | [`min-contains-zero-without-max-contains`](min-contains-zero-without-max-contains.md) | `minContains: 0` next to `contains` without `maxContains`. `contains` never fails. |
-| [`keyword-without-effect`](keyword-without-effect.md) | A keyword that's the same as leaving it out, like `properties: {}`, `minLength: 0`, `uniqueItems: false`, or `minContains: 1`. Also a keyword that only marks properties or items that nothing reads. |
-| [`empty-catch-all-schema`](empty-catch-all-schema.md) | A keyword that applies an allow-everything schema to every property or item other keywords don't cover, like `additionalProperties: true` or `items: {}` |
+| [`no-effect`](no-effect.md) | A keyword or schema you could remove without changing anything, like `minLength: 0`, `additionalProperties: true`, or `{}` in `allOf` or `then` |
 | [`unevaluated-without-effect`](unevaluated-without-effect.md) | `unevaluatedProperties` or `unevaluatedItems` when other keywords evaluate every property or item, like `additionalProperties: false`. It has no effect. |
 | [`unknown-keyword`](unknown-keyword.md) | A property of a schema that isn't a keyword in its dialect. It's usually a misspelling, and the message suggests a keyword when one is close. The `ignore` option lists names not to report. |
 | [`non-canonical-dialect-uri`](non-canonical-dialect-uri.md) | A `$schema` that other implementations might not recognize. It has a fragment that isn't empty, isn't normalized, or doesn't match its dialect's official URI, like draft-07 without `#`. |

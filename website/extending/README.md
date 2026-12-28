@@ -42,7 +42,7 @@ Every built-in keyword works this way.
 That's what lets one keyword definition work with everything: validation,
 the output formats, annotations, the optimizer, bundling, and even lint
 rules that need to know what a keyword means, like
-[`keyword-without-effect`](../linting/rules/keyword-without-effect.md).
+[`no-effect`](../linting/rules/no-effect.md).
 
 For things the kernel can't express, there are escape hatches that let
 your keyword evaluate values with its own code. See

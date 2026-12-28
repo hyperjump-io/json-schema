@@ -48,11 +48,11 @@
   see [Lint reports what's true](../../principles/lint-reports-whats-true.md)).
   It leaves something
   out only so it's reported once, at the severity of a rule for a MUST
-  (`keyword-allows-nothing` and `keyword-without-effect` skip what
+  (`keyword-allows-nothing` and `no-effect` skip what
   `empty-array` reports), or so another rule's configuration works:
   `keyword-implied-by-const-or-enum` skips `type`, so
   `type-implied-by-const-or-enum` can be off alone, and
-  `keyword-without-effect` skips unknown keywords, so `unknown-keyword`'s
+  `no-effect` skips unknown keywords, so `unknown-keyword`'s
   `ignore` works.
 
 ## Writing a rule

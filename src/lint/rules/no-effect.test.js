@@ -1,17 +1,18 @@
 import { describe, test, expect } from "vitest";
 import { VFile } from "vfile";
 import { linter } from "../test-linter.js";
-import keywordWithoutEffect from "./keyword-without-effect.js";
+import noEffect from "./no-effect.js";
 
 const draft04 = "http://json-schema.org/draft-04/schema#";
 const draft07 = "http://json-schema.org/draft-07/schema#";
+const draft201909 = "https://json-schema.org/draft/2019-09/schema";
 const draft202012 = "https://json-schema.org/draft/2020-12/schema";
 
-describe("keyword-without-effect", () => {
+describe("no-effect", () => {
   test("properties: {}", async () => {
     const file = await lint(`{ "$schema": "${draft202012}", "properties": {} }`);
     expect(file.messages.map((message) => message.reason)).to.eql(["'properties' has no effect"]);
-    expect(file.messages[0].ruleId).to.equal("keyword-without-effect");
+    expect(file.messages[0].ruleId).to.equal("no-effect");
     expect(file.messages[0].source).to.equal("json-schema-lint");
     expect(file.messages[0].fatal).to.equal(false);
     expect(file.messages[0].place).to.eql({
@@ -135,7 +136,7 @@ describe("keyword-without-effect", () => {
 
   test("marks every property nothing reads", async () => {
     expect(await reasons(`{ "$schema": "${draft202012}", "properties": { "foo": { "additionalProperties": true } } }`)).to.eql(["'additionalProperties' has no effect"]);
-    expect(await reasons(`{ "$schema": "${draft202012}", "additionalProperties": true }`)).to.eql([]);
+    expect(await reasons(`{ "$schema": "${draft202012}", "additionalProperties": true }`)).to.eql(["'additionalProperties' has no effect"]);
   });
 
   test("a keyword without effect because of its siblings", async () => {
@@ -159,8 +160,7 @@ describe("keyword-without-effect", () => {
   test("a reference to a schema with no effect", async () => {
     expect(await reasons(`{ "$schema": "${draft202012}", "$ref": "#/$defs/a", "$defs": { "a": {} } }`)).to.eql(["'$ref' has no effect"]);
     expect(await reasons(`{ "$schema": "${draft202012}", "allOf": [{ "$ref": "#/$defs/a" }], "$defs": { "a": true } }`)).to.eql([
-      "'allOf' has no effect",
-      "'$ref' has no effect"
+      "'allOf' has no effect"
     ]);
     expect(await reasons(`{ "$schema": "${draft07}", "allOf": [{ "$ref": "#/definitions/a" }], "definitions": { "a": {} } }`)).to.eql(["'allOf' has no effect"]);
     expect(await reasons(`{ "$schema": "${draft07}", "allOf": [{ "$ref": "#/definitions/%61" }], "definitions": { "a": {} } }`)).to.eql(["'allOf' has no effect"]);
@@ -185,7 +185,7 @@ describe("keyword-without-effect", () => {
 
   test("an empty required in draft-04 is a schema error", async () => {
     const file = await lint(`{ "$schema": "${draft04}", "required": [] }`);
-    expect(file.messages.filter((message) => message.ruleId === "keyword-without-effect")).to.eql([]);
+    expect(file.messages.filter((message) => message.ruleId === "no-effect")).to.eql([]);
   });
 
   test("values with an effect", async () => {
@@ -211,6 +211,68 @@ describe("keyword-without-effect", () => {
     expect(await reasons(`{ "$schema": "${draft202012}", "properties": { "properties": {}, "minLength": { "type": "number" } } }`)).to.eql([]);
   });
 
+  test("marks every item or property nothing reads", async () => {
+    expect(await reasons(`{
+      "$schema": "${draft202012}",
+      "prefixItems": [{ "type": "string" }],
+      "items": true,
+      "unevaluatedItems": {},
+      "unevaluatedProperties": true
+    }`)).to.eql(["'items' has no effect", "'unevaluatedItems' has no effect", "'unevaluatedProperties' has no effect"]);
+    expect(await reasons(`{ "$schema": "${draft201909}", "items": [{ "type": "string" }], "additionalItems": true }`)).to.eql(["'additionalItems' has no effect"]);
+    expect(await reasons(`{ "$schema": "${draft07}", "items": {} }`)).to.eql(["'items' has no effect"]);
+    expect(await reasons(`{ "$schema": "${draft202012}", "$defs": { "foo": { "additionalProperties": { "$ref": "#/$defs/a" } }, "a": {} } }`)).to.eql(["'additionalProperties' has no effect"]);
+  });
+
+  test("marks every property something reads", async () => {
+    expect(await reasons(`{ "$schema": "${draft202012}", "allOf": [{ "additionalProperties": true }], "unevaluatedProperties": false }`)).to.eql([]);
+  });
+
+  test("a schema for every property that has an effect", async () => {
+    expect(await reasons(`{ "$schema": "${draft202012}", "additionalProperties": { "type": "string" } }`)).to.eql([]);
+    expect(await reasons(`{ "$schema": "${draft202012}", "additionalProperties": { "title": "a" } }`)).to.eql([]);
+    expect(await reasons(`{ "$schema": "${draft07}", "additionalProperties": { "$ref": "#/additionalProperties" } }`)).to.eql([]);
+  });
+
+  test("an empty then or else", async () => {
+    expect(await reasons(`{ "$schema": "${draft202012}", "if": { "required": ["a"] }, "then": {} }`)).to.eql(["'then' has no effect"]);
+    expect(await reasons(`{ "$schema": "${draft202012}", "if": { "required": ["a"] }, "then": { "$ref": "#/$defs/a" }, "else": { "$comment": "todo" }, "$defs": { "a": {} } }`)).to.eql([
+      "'then' has no effect",
+      "'else' has no effect"
+    ]);
+    expect(await reasons(`{ "$schema": "${draft202012}", "if": { "required": ["a"] }, "then": { "title": "a" }, "else": false }`)).to.eql([]);
+  });
+
+  test("without if, then-else-without-if reports then", async () => {
+    expect(await reasons(`{ "$schema": "${draft202012}", "then": {} }`)).to.eql([]);
+  });
+
+  test("an empty schema next to one that isn't", async () => {
+    expect(await reasons(`{ "$schema": "${draft202012}", "allOf": [{}, { "minLength": 1 }] }`)).to.eql(["This schema has no effect, because every value is valid against it"]);
+    expect(await reasons(`{ "$schema": "${draft202012}", "dependentSchemas": { "a": {}, "b": { "required": ["c"] } } }`)).to.eql(["This schema has no effect, because every value is valid against it"]);
+    expect(await reasons(`{ "$schema": "https://json-schema.org/v1", "conditional": [{ "required": ["a"] }, {}, { "required": ["b"] }] }`)).to.eql(["This schema has no effect, because every value is valid against it"]);
+    expect(await reasons(`{ "$schema": "https://json-schema.org/v1", "propertyDependencies": { "a": { "b": {}, "c": { "required": ["d"] } } } }`)).to.eql(["This schema has no effect, because every value is valid against it"]);
+  });
+
+  test("an empty schema that decides what's valid", async () => {
+    expect(await reasons(`{ "$schema": "${draft202012}", "anyOf": [{}, { "minLength": 1 }], "oneOf": [{}, { "minLength": 1 }], "not": {}, "contains": {} }`)).to.eql([]);
+  });
+
+  test("something a reference finds, or could", async () => {
+    expect(await reasons(`{ "$schema": "${draft202012}", "allOf": [{}, { "$anchor": "a" }], "properties": { "b": { "$ref": "#/allOf/0" } } }`)).to.eql(["'$ref' has no effect"]);
+  });
+
+  test("what's in something with no effect isn't reported", async () => {
+    expect(await reasons(`{ "$schema": "${draft202012}", "if": { "required": ["a"] }, "then": { "properties": {}, "allOf": [{}] } }`)).to.eql(["'then' has no effect"]);
+  });
+
+  test("a draft-07 reference is reported where it is, not what it refers to", async () => {
+    const json = `{ "$schema": "${draft07}", "if": { "required": ["a"] }, "then": { "$ref": "#/definitions/a" }, "allOf": [{ "$ref": "#/definitions/a" }, { "minLength": 1 }], "definitions": { "a": {} } }`;
+    const file = await lint(json);
+    expect(file.messages.map((message) => message.reason)).to.eql(["'then' has no effect", "This schema has no effect, because every value is valid against it"]);
+    expect(file.messages.map((message) => message.column)).to.eql([json.indexOf(`"then"`) + 1, json.indexOf(`{ "$ref"`, json.indexOf(`"allOf"`)) + 1]);
+  });
+
   // The keyword's value is an error, so what the schema allows isn't known
   test("a schema with a keyword whose value isn't valid", async () => {
     expect(await reasons(`{ "$schema": "https://json-schema.org/draft/2020-12/schema", "type": "string", "allOf": [{ "pattern": "[" }] }`)).to.eql(["Expected a regular expression"]);
@@ -223,6 +285,12 @@ describe("keyword-without-effect", () => {
     expect(await reasons(`{ "$schema": "https://json-schema.org/draft/2020-12/schema", "properties": { "p": { "type": "object", "properties": { "name": true }, "allOf": [{ "required": ["name"] }] } } }`)).to.eql([]);
   });
 
+  test("a required property that something else defines", async () => {
+    expect(await reasons(`{ "$schema": "${draft202012}", "properties": { "p": { "type": "object", "properties": { "name": true }, "allOf": [{ "properties": { "name": { "type": "string" } } }], "required": ["name"] } } }`)).to.eql(["'properties' has no effect"]);
+    expect(await reasons(`{ "$schema": "${draft202012}", "required": ["name"], "properties": { "name": { "type": "string" } }, "allOf": [{ "additionalProperties": true }] }`)).to.eql(["'additionalProperties' has no effect"]);
+    expect(await reasons(`{ "$schema": "${draft202012}", "required": ["name"], "additionalProperties": true }`)).to.eql([]);
+  });
+
   test("properties that only says a property that isn't required can have any value", async () => {
     expect(await reasons(`{ "$schema": "https://json-schema.org/draft/2020-12/schema", "properties": { "p": { "type": "object", "properties": { "other": true }, "required": ["name"] } } }`)).to.eql(["'properties' has no effect"]);
   });
@@ -232,7 +300,7 @@ describe("keyword-without-effect", () => {
 const lint = async (json) => {
   const file = new VFile({ path: "/schemas/a.schema.json", value: json });
   await linter()
-    .use(keywordWithoutEffect)
+    .use(noEffect)
     .process(file);
   return file;
 };

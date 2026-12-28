@@ -10,7 +10,7 @@ import { documentForLint } from "./document.js";
 import { evaluatorForLint } from "./evaluate.js";
 import { provenance } from "./provenance.js";
 import impossibleProperty from "./rules/impossible-property.js";
-import keywordWithoutEffect from "./rules/keyword-without-effect.js";
+import noEffect from "./rules/no-effect.js";
 import { noUrl } from "../identifiers.js";
 
 /**
@@ -83,9 +83,9 @@ describe("the switches in lint", () => {
   });
 
   test("a switch whose branches have no effect has none", async () => {
-    expect(await reasons(keywordWithoutEffect, `{ "$schema": "${draft2020}", "byType": { "string": {}, "number": true } }`))
+    expect(await reasons(noEffect, `{ "$schema": "${draft2020}", "byType": { "string": {}, "number": true } }`))
       .to.eql(["'byType' has no effect"]);
-    expect(await reasons(keywordWithoutEffect, `{ "$schema": "${draft2020}", "byType": { "string": { "minLength": 1 } } }`)).to.eql([]);
+    expect(await reasons(noEffect, `{ "$schema": "${draft2020}", "byType": { "string": { "minLength": 1 } } }`)).to.eql([]);
   });
 
   test("a property a switch is by can be impossible", async () => {

@@ -89,7 +89,9 @@ export const isNegated: (group: SchemaGroup, schemaNode: JsonSchemaNode) => bool
  * Whether something in a group could read what its schemas mark as
  * evaluated: one of them has a keyword that reads marks, like
  * `unevaluatedProperties`, or isn't known, because it's in another
- * document, or the group is `unknown`. A group that's `open` could be
+ * document, or the group is `unknown`. One that allows everything, like
+ * `unevaluatedProperties: true`, isn't counted, because it does the same
+ * whatever is marked. A group that's `open` could be
  * applied with an `unevaluated*` from another document too, which this
  * doesn't count.
  */

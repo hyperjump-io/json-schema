@@ -1,6 +1,7 @@
 import { readsMarks, subexpressions } from "../kernel/kernel.js";
 import { isReferenceSchema } from "../schema/schema-nodes.js";
 import { appliedSchemas } from "./applied.js";
+import { effectOf } from "./effect.js";
 
 /**
  * @import { Expression } from "../kernel/kernel.d.ts"
@@ -104,7 +105,7 @@ export const marksAreRead = (document, group) => {
     const keywords = document.schemas.get(node);
     return keywords === undefined
       ? node.type === "json-schema" && node.jsonType === "object"
-      : keywords.some(({ group }) => readsMarks(group.expression));
+      : keywords.some((keyword) => readsMarks(keyword.group.expression) && effectOf(document, keyword) !== "marksAll");
   });
 };
 

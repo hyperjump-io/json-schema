@@ -12,7 +12,7 @@ might not accept it, so it's an error in the recommended preset.
 
 Where an empty array is allowed, like `enum` after draft-04,
 [`keyword-allows-nothing`](keyword-allows-nothing.md) and
-[`keyword-without-effect`](keyword-without-effect.md) report what it does
+[`no-effect`](no-effect.md) report what it does
 instead. It has no options.
 
 ## Examples

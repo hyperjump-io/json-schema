@@ -24,7 +24,6 @@ import invalidContent from "./rules/invalid-content.js";
 import invalidFormat from "./rules/invalid-format.js";
 import keywordWithoutType from "./rules/keyword-without-type.js";
 import redundantNumericLimit from "./rules/redundant-numeric-limit.js";
-import emptyThenElse from "./rules/empty-then-else.js";
 import falseThenElse from "./rules/false-then-else.js";
 import minContainsZeroWithoutMaxContains from "./rules/min-contains-zero-without-max-contains.js";
 import fractionalLimitForInteger from "./rules/fractional-limit-for-integer.js";
@@ -38,8 +37,7 @@ import nonCanonicalDialectUri from "./rules/non-canonical-dialect-uri.js";
 import invalidDialectUri from "./rules/invalid-dialect-uri.js";
 import relativeRootId from "./rules/relative-root-id.js";
 import implicitDialect from "./rules/implicit-dialect.js";
-import keywordWithoutEffect from "./rules/keyword-without-effect.js";
-import emptyCatchAllSchema from "./rules/empty-catch-all-schema.js";
+import noEffect from "./rules/no-effect.js";
 import unevaluatedWithoutEffect from "./rules/unevaluated-without-effect.js";
 import unknownKeyword from "./rules/unknown-keyword.js";
 import multipleOfOne from "./rules/multiple-of-one.js";
@@ -91,7 +89,6 @@ const recommended = {
     [requiredPropertyNotDefined, ["warn"]],
     [keywordWithoutType, ["warn"]],
     [redundantNumericLimit, ["warn"]],
-    [emptyThenElse, ["warn"]],
     [falseThenElse, ["warn"]],
     [minContainsZeroWithoutMaxContains, ["warn"]],
     [fractionalLimitForInteger, ["warn"]],
@@ -102,8 +99,7 @@ const recommended = {
     [relativeRootId, ["warn"]],
     [implicitDialect, ["warn"]],
     [referenceByLocation, ["warn"]],
-    [keywordWithoutEffect, ["warn"]],
-    [emptyCatchAllSchema, ["warn"]],
+    [noEffect, ["warn"]],
     [unevaluatedWithoutEffect, ["warn"]],
     [unknownKeyword, ["warn"]],
     [multipleOfOne, ["warn"]],
