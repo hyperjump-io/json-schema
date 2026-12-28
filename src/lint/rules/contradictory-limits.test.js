@@ -271,6 +271,22 @@ describe("contradictory-limits", () => {
     expect(await reasons(`{ "$schema": "${v1}", "required": ["a"], "allOf": [{ "maxProperties": 1 }] }`)).to.eql([]);
   });
 
+  test("minItems with items that aren't allowed", async () => {
+    /** @type (keywords: string, dialect?: string) => Promise<string[]> */
+    const inSchema = (keywords, dialect = draft2020) => reasons(`{ "$schema": "${dialect}", ${keywords} }`);
+
+    expect(await inSchema(`"prefixItems": [{}, {}], "items": false, "minItems": 3`)).to.eql(["'minItems' is 3, but 'items' allows at most 2 items, so no array is valid"]);
+    expect(await inSchema(`"prefixItems": [{}, false], "minItems": 2`)).to.eql(["'minItems' is 2, but 'prefixItems' allows at most 1 item, so no array is valid"]);
+    expect(await inSchema(`"items": false, "minItems": 1`)).to.eql(["'minItems' is 1, but 'items' allows no items, so no array is valid"]);
+    expect(await inSchema(`"items": [{}], "additionalItems": false, "minItems": 2`, draft07)).to.eql(["'minItems' is 2, but 'additionalItems' allows at most 1 item, so no array is valid"]);
+    expect(await inSchema(`"minItems": 2, "$ref": "#/$defs/a", "$defs": { "a": { "prefixItems": [{}], "items": false } }`)).to.eql(["'minItems' is 2, but 'items' in '$ref' allows at most 1 item, so no array is valid"]);
+    expect(await inSchema(`"$ref": "#/$defs/a", "$defs": { "a": { "minItems": 1, "items": false } }`)).to.have.length(1);
+
+    expect(await inSchema(`"prefixItems": [{}, {}], "items": false, "minItems": 2`)).to.eql([]);
+    expect(await inSchema(`"prefixItems": [{}], "items": { "type": "string" }, "minItems": 2`)).to.eql([]);
+    expect(await inSchema(`"anyOf": [{ "items": false }, {}], "minItems": 2`)).to.eql([]);
+  });
+
   test("properties named like limits aren't keywords", async () => {
     expect(await reasons(`{ "$schema": "${v1}", "properties": { "minimum": { "const": 10 }, "maximum": { "const": 5 } } }`)).to.eql([]);
   });

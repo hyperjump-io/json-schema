@@ -15,6 +15,10 @@ It checks these limits:
   either one is exclusive.
 - **Strings, arrays, and objects.** `minLength` and `maxLength`,
   `minItems` and `maxItems`, and `minProperties` and `maxProperties`.
+- **`minItems` and the items that are allowed.** `items: false`, or
+  `additionalItems: false` in older drafts, limits an array to the items
+  that `prefixItems` or an `items` array describes. `unevaluatedItems` isn't
+  checked, because which items it applies to depends on the array.
 - **More required properties than `maxProperties` allows.** It counts the
   distinct properties that are required, from `required` and from any
   other keyword that requires properties, like v1's `requireAllExcept`. To
@@ -89,6 +93,23 @@ like two schemas in `properties`. It has no options.
 ```
 
 > 'minimum' is greater than 'maximum' in '$ref', so no number is valid
+
+#### `minItems` with `items: false`
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "prefixItems": [
+    { "type": "number", "title": "Latitude" },
+    { "type": "number", "title": "Longitude" }
+  ],
+  "items": false,
+  "minItems": 3
+}
+```
+
+> 'minItems' is 3, but 'items' allows at most 2 items, so no array is valid
 
 ### Not reported
 

@@ -1,3 +1,4 @@
+import { allowsNothing } from "../allows-nothing.js";
 import { operationsOf } from "../analysis.js";
 import { boundsInPlace, fromSameApplied, namesOf, second, tightestMax, tightestMin } from "../bounds.js";
 import { documentForLint } from "../document.js";
@@ -9,7 +10,9 @@ import { fewestProperties, propertiesText, propertyAlternatives } from "../requi
 /**
  * @import { JsonSchemaDocumentNode, JsonSchemaKeywordNode, JsonSchemaNode } from "../../schema/schema-ast.d.ts"
  * @import { Bound } from "../bounds.js"
+ * @import { LintDocument } from "../document.d.ts"
  * @import { LoweredKeyword } from "../lower.d.ts"
+ * @import { MustPass } from "../in-place.js"
  */
 
 /**
@@ -19,7 +22,8 @@ import { fewestProperties, propertiesText, propertyAlternatives } from "../requi
  * limits of schemas that have to pass with the schema count too
  * (`boundsInPlace`), except that limits from the same applied schema are
  * reported there, and so is a `maxProperties` that what's required in its
- * applied schema is already too many for.
+ * applied schema is already too many for. A schema for items that allows
+ * nothing, like `items: false`, limits how many there are too.
  *
  * @type import("unified-lint-rule").Plugin<JsonSchemaDocumentNode, void>
  */
@@ -45,7 +49,8 @@ const contradictoryLimits = lintRule({ origin: "json-schema-lint:contradictory-l
   };
 
   for (const [schemaNode, keywords] of lowered) {
-    const bounds = boundsInPlace(keywordsThatMustPass(schemaNode, keywords, schemas));
+    const mustPass = keywordsThatMustPass(schemaNode, keywords, schemas);
+    const bounds = boundsInPlace(mustPass);
     /** @type [string, JsonSchemaKeywordNode][] */
     const containsMessages = [];
 
@@ -89,6 +94,15 @@ const contradictoryLimits = lintRule({ origin: "json-schema-lint:contradictory-l
       }
     }
 
+    const minItems = tightestMin(bounds.array.min);
+    const maxFromItems = tightestMax(mustPass.flatMap((entry) => itemsAllowed(document, entry)));
+    if (minItems && maxFromItems && !fromSameApplied(minItems, maxFromItems) && minItems.value > maxFromItems.value) {
+      const { value, label } = maxFromItems;
+      const allows = value === 0 ? "no items" : `at most ${value} ${value === 1 ? "item" : "items"}`;
+      const node = second(minItems.keywordNode, maxFromItems.keywordNode);
+      file.message(`${minItems.label} is ${minItems.value}, but ${label} allows ${allows}, so no array is valid`, { ancestors: [node] });
+    }
+
     for (const [reason, node] of containsMessages) {
       file.message(reason, { ancestors: [node] });
     }
@@ -126,6 +140,41 @@ const contradictoryLimits = lintRule({ origin: "json-schema-lint:contradictory-l
 });
 
 export default contradictoryLimits;
+
+/**
+ * The limits a keyword puts on how many items an array has by not allowing
+ * anything for some of them, like `items: false`. `unevaluatedItems` isn't
+ * included, because which items it's for depends on the array.
+ *
+ * @type (document: LintDocument, entry: MustPass) => Bound[]
+ */
+const itemsAllowed = (document, { keyword: { group, keywordNode }, applying, via }) => {
+  return operationsOf(group.expression).flatMap((operation) => {
+    // The first item it's for, which is how many can come before it
+    let first;
+    if (operation.op === "item") {
+      first = operation.index;
+    } else if (operation.op === "eachItem" && "from" in operation) {
+      first = operation.from;
+    } else {
+      return [];
+    }
+
+    if (!allowsNothing(document, operation.of)) {
+      return [];
+    }
+
+    return [{
+      value: first,
+      exclusive: false,
+      label: `${nameOf(keywordNode)}${applying === undefined ? "" : ` in ${nameOf(applying)}`}`,
+      keywordNode: applying ?? keywordNode,
+      limitNodes: [keywordNode],
+      alone: false,
+      via
+    }];
+  });
+};
 
 /** @type (keywordNode: JsonSchemaKeywordNode) => string */
 const nameOf = (keywordNode) => `'${keywordNode.children[0].value}'`;
