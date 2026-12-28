@@ -13,6 +13,9 @@ It checks these limits:
   draft-04, where `exclusiveMinimum` and `exclusiveMaximum` are booleans,
   and in later drafts, where they're numbers. Equal limits are reported if
   either one is exclusive.
+- **Numbers with `type: "integer"` or `multipleOf`.** There has to be an
+  integer, or a multiple, that the limits allow. If the limits are for a
+  fraction, like a probability, `type` probably needs to be `"number"`.
 - **Strings, arrays, and objects.** `minLength` and `maxLength`,
   `minItems` and `maxItems`, and `minProperties` and `maxProperties`.
 - **`minItems` and the items that are allowed.** `items: false`, or
@@ -99,6 +102,34 @@ like two schemas in `properties`. It has no options.
 ```
 
 > 'minimum' is greater than 'maximum' in '$ref', so no number is valid
+
+#### Limits with no integer between them
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Probability",
+  "type": "integer",
+  "exclusiveMinimum": 0,
+  "exclusiveMaximum": 1
+}
+```
+
+> No integer is between 'exclusiveMinimum' and 'exclusiveMaximum', so no integer is valid
+
+#### Limits with no multiple between them
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "number",
+  "multipleOf": 10,
+  "minimum": 1,
+  "maximum": 9
+}
+```
+
+> No multiple of 10 is between 'minimum' and 'maximum', so no number is valid
 
 #### `minItems` with `items: false`
 

@@ -1,5 +1,6 @@
+import { hasMultiple } from "../../kernel/limits.js";
 import { allowsNothing } from "../allows-nothing.js";
-import { operationsOf, propertyOperations } from "../analysis.js";
+import { operationsOf, propertyOperations, typeIsOf } from "../analysis.js";
 import { boundsInPlace, fromSameApplied, nameInPlace, namesOf, second, tightestMax, tightestMin } from "../bounds.js";
 import { documentForLint } from "../document.js";
 import { keywordsThatMustPass } from "../in-place.js";
@@ -24,7 +25,8 @@ import { fewestProperties, propertiesText, propertyAlternatives } from "../requi
  * reported there, and so is a `maxProperties` that what's required in its
  * applied schema is already too many for. A schema for items that allows
  * nothing, like `items: false`, limits how many there are too, and so does
- * one for properties, like `additionalProperties: false`.
+ * one for properties, like `additionalProperties: false`. Limits on numbers
+ * also have to allow an integer or a multiple if one is required.
  *
  * @type import("unified-lint-rule").Plugin<JsonSchemaDocumentNode, void>
  */
@@ -77,12 +79,23 @@ const contradictoryLimits = lintRule({ origin: "json-schema-lint:contradictory-l
 
     const min = tightestMin(bounds.number.min);
     const max = tightestMax(bounds.number.max);
-    if (min && max && !fromSameApplied(min, max)) {
+    if (min && max) {
       const node = second(min.keywordNode, max.keywordNode);
-      if (min.value > max.value) {
-        file.message(`${min.label} is greater than ${max.label}, so no number is valid`, { ancestors: [node] });
-      } else if (min.value === max.value && (min.exclusive || max.exclusive)) {
-        file.message(`${min.label} is equal to ${max.label}, so no number is valid`, { ancestors: [node] });
+      if (min.value > max.value || (min.value === max.value && (min.exclusive || max.exclusive))) {
+        if (!fromSameApplied(min, max)) {
+          const comparison = min.value > max.value ? "greater than" : "equal to";
+          file.message(`${min.label} is ${comparison} ${max.label}, so no number is valid`, { ancestors: [node] });
+        }
+      } else {
+        const divisors = divisorsNotAllowed(min, max, mustPass);
+        const isFromSameApplied = fromSameApplied(min, max) && divisors.every(({ via }) => via === min.via);
+        if (divisors.length > 0 && !isFromSameApplied) {
+          const isInteger = divisors.some(({ divisor }) => divisor === undefined);
+          const multiples = divisors.flatMap(({ divisor }) => divisor === undefined ? [] : [String(divisor)]);
+          const multiple = multiples.length === 0 ? undefined : `multiple of ${list(multiples)}`;
+          const what = isInteger && multiple ? `integer that's a ${multiple}` : multiple ?? "integer";
+          file.message(`No ${what} is between ${min.label} and ${max.label}, so no ${isInteger ? "integer" : "number"} is valid`, { ancestors: [node] });
+        }
       }
     }
 
@@ -154,6 +167,41 @@ const contradictoryLimits = lintRule({ origin: "json-schema-lint:contradictory-l
 });
 
 export default contradictoryLimits;
+
+/** @typedef {{ divisor?: number; via?: string }} Divisor */
+
+/**
+ * What a number has to be a multiple of that the limits allow no multiple
+ * of, like `multipleOf`, or an integer, which has no `divisor`. It's the
+ * first one that's enough on its own, or all of them if the limits only
+ * don't allow a multiple of every one.
+ *
+ * @type (min: Bound, max: Bound, mustPass: MustPass[]) => Divisor[]
+ */
+const divisorsNotAllowed = (min, max, mustPass) => {
+  /** @type Divisor[] */
+  const divisors = [];
+  for (const { keyword, via } of mustPass) {
+    const types = typeIsOf([keyword])?.types;
+    if (types?.has("integer") && !types.has("number")) {
+      divisors.push({ via });
+    }
+    for (const operation of operationsOf(keyword.group.expression)) {
+      if (operation.op === "multipleOf") {
+        divisors.push({ divisor: operation.divisor, via });
+      }
+    }
+  }
+
+  const limits = { min: min.value, max: max.value, exclusiveMin: min.exclusive, exclusiveMax: max.exclusive };
+  /** @type (divisors: Divisor[]) => boolean */
+  const areAllowed = (divisors) => divisors.length === 0 || hasMultiple(limits, divisors.map(({ divisor }) => divisor ?? 1));
+  const enough = divisors.find((divisor) => !areAllowed([divisor]));
+  if (enough !== undefined) {
+    return [enough];
+  }
+  return areAllowed(divisors) ? [] : divisors;
+};
 
 /**
  * The limits a keyword puts on how many items an array has by not allowing

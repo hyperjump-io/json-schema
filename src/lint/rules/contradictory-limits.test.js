@@ -271,6 +271,27 @@ describe("contradictory-limits", () => {
     expect(await reasons(`{ "$schema": "${v1}", "required": ["a"], "allOf": [{ "maxProperties": 1 }] }`)).to.eql([]);
   });
 
+  test("limits with no integer or multiple between them", async () => {
+    /** @type (keywords: string) => Promise<string[]> */
+    const inSchema = (keywords) => reasons(`{ "$schema": "${draft2020}", ${keywords} }`);
+
+    expect(await inSchema(`"type": "integer", "exclusiveMinimum": 0, "exclusiveMaximum": 1`)).to.eql(["No integer is between 'exclusiveMinimum' and 'exclusiveMaximum', so no integer is valid"]);
+    expect(await inSchema(`"multipleOf": 10, "minimum": 1, "maximum": 9`)).to.eql(["No multiple of 10 is between 'minimum' and 'maximum', so no number is valid"]);
+    expect(await inSchema(`"type": "integer", "multipleOf": 1.5, "minimum": 1, "maximum": 2`)).to.eql(["No integer that's a multiple of 1.5 is between 'minimum' and 'maximum', so no integer is valid"]);
+    expect(await inSchema(`"multipleOf": 5, "allOf": [{ "multipleOf": 7 }], "minimum": 1, "maximum": 30`)).to.eql(["No multiple of 5 and 7 is between 'minimum' and 'maximum', so no number is valid"]);
+    expect(await inSchema(`"type": "integer", "$ref": "#/$defs/a", "$defs": { "a": { "exclusiveMinimum": 0, "exclusiveMaximum": 1 } }`)).to.eql(["No integer is between 'exclusiveMinimum' in '$ref' and 'exclusiveMaximum' in '$ref', so no integer is valid"]);
+    // It's reported where it is
+    expect(await inSchema(`"$ref": "#/$defs/a", "$defs": { "a": { "type": "integer", "exclusiveMinimum": 0, "exclusiveMaximum": 1 } }`)).to.have.length(1);
+    // Only what's wrong with the limits is reported
+    expect(await inSchema(`"type": "integer", "minimum": 5, "maximum": 1`)).to.eql(["'minimum' is greater than 'maximum', so no number is valid"]);
+
+    expect(await inSchema(`"type": "integer", "minimum": 0, "exclusiveMaximum": 1`)).to.eql([]);
+    expect(await inSchema(`"type": ["integer", "number"], "exclusiveMinimum": 0, "exclusiveMaximum": 1`)).to.eql([]);
+    expect(await inSchema(`"multipleOf": 10, "minimum": 0, "maximum": 9`)).to.eql([]);
+    expect(await inSchema(`"multipleOf": 0.1, "exclusiveMinimum": 0.1, "exclusiveMaximum": 0.3`)).to.eql([]);
+    expect(await inSchema(`"multipleOf": 10, "minimum": 1`)).to.eql([]);
+  });
+
   test("minItems with items that aren't allowed", async () => {
     /** @type (keywords: string, dialect?: string) => Promise<string[]> */
     const inSchema = (keywords, dialect = draft2020) => reasons(`{ "$schema": "${dialect}", ${keywords} }`);
