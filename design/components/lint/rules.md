@@ -50,15 +50,15 @@
   out only so it's reported once, at the severity of a rule for a MUST
   (`keyword-allows-nothing` and `no-effect` skip what
   `empty-array` reports), or so another rule's configuration works:
-  `keyword-implied-by-const-or-enum` skips `type`, so
-  `type-implied-by-const-or-enum` can be off alone, and
+  `keyword-implied-by-value` skips `type`, so
+  `type-implied-by-value` can be off alone, and
   `no-effect` skips unknown keywords, so `unknown-keyword`'s
   `ignore` works.
 
 - `impossible-value` reports a `const` or `enum` value whatever keyword
   rejects it. Rejected: a rule of its own for `type`. The problem is the
   same, `type` in an applied schema was the other rule's anyway, and nothing
-  needs one off without the other, unlike `type-implied-by-const-or-enum`.
+  needs one off without the other, unlike `type-implied-by-value`.
 - `keyword-allows-nothing` reports `not: {}` only where `false` could replace
   the schema: in a dialect with boolean schemas, and without anything `false`
   can't say, like a `description`. A dialect doesn't say whether it has
@@ -82,7 +82,7 @@
   too, which would make a MUST a warning.
 - A rule some users' tools disagree with is still in `recommended` if
   it's usually right; that's what configuration is for
-  (`type-implied-by-const-or-enum` reports a `type` code generators may
+  (`type-implied-by-value` reports a `type` code generators may
   want). Style rules are in `recommended` too, like `mergeable-schemas`
   and `exclusive-one-of-schemas`. Much more opinionated ones, like
   whether `$defs` comes first or last, go in a style preset, when there

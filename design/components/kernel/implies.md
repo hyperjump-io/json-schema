@@ -39,7 +39,7 @@ only the pairs `overlapping` and `comparable` don't rule out.
 
 ## Rejected
 
-- **Evaluating instead**, as `keyword-implied-by-const-or-enum` does.
+- **Evaluating instead**, as `keyword-implied-by-value` does.
   There's no finite set of instances to try except for `equals` and
   `oneOfValues`.
 - **Taking a pair being compared to imply**, to find that two schemas

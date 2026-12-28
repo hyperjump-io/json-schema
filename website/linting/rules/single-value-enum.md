@@ -6,7 +6,7 @@ In `recommended`, as a warning.
 directly. Draft-04 doesn't have `const`, so it isn't reported there. The
 rule looks up the dialect's name for `const`, so it covers custom dialects
 too. An `enum` next to `const` isn't reported, because `const` can't
-replace it. `keyword-implied-by-const-or-enum` or
+replace it. `keyword-implied-by-value` or
 `impossible-value` reports that case. It has no options.
 
 ## Examples

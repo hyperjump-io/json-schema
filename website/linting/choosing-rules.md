@@ -10,14 +10,14 @@ with its setting instead.
 import recommended from "@hyperjump/json-schema/lint/recommended";
 import thenElseWithoutIf from
   "@hyperjump/json-schema/lint/rules/then-else-without-if";
-import typeImpliedByConstOrEnum from
-  "@hyperjump/json-schema/lint/rules/type-implied-by-const-or-enum";
+import typeImpliedByValue from
+  "@hyperjump/json-schema/lint/rules/type-implied-by-value";
 
 const results = await lint(config, "https://example.com/person", {
   plugins: [
     recommended,
     [thenElseWithoutIf, ["error"]],
-    [typeImpliedByConstOrEnum, ["off"]]
+    [typeImpliedByValue, ["off"]]
   ]
 });
 ```

@@ -1,19 +1,19 @@
 import { describe, test, expect } from "vitest";
 import { VFile } from "vfile";
 import { linter } from "../test-linter.js";
-import typeImpliedByConstOrEnum from "./type-implied-by-const-or-enum.js";
+import typeImpliedByValue from "./type-implied-by-value.js";
 
 const draft2020 = "https://json-schema.org/draft/2020-12/schema";
 
 const enumMessage = "'type' has no effect, because it allows every value in 'enum'";
 const constMessage = "'type' has no effect, because it allows the 'const' value";
 
-describe("type-implied-by-const-or-enum", () => {
+describe("type-implied-by-value", () => {
   test("type with enum", async () => {
     const json = `{ "$schema": "${draft2020}", "type": "integer", "enum": [1, 2, 3] }`;
     const file = await lint(json);
     expect(file.messages.map((message) => message.reason)).to.eql([enumMessage]);
-    expect(file.messages[0].ruleId).to.equal("type-implied-by-const-or-enum");
+    expect(file.messages[0].ruleId).to.equal("type-implied-by-value");
     expect(file.messages[0].source).to.equal("json-schema-lint");
     expect(file.messages[0].fatal).to.equal(false);
     const keyword = `"type": "integer"`;
@@ -67,7 +67,7 @@ describe("type-implied-by-const-or-enum", () => {
 const lint = async (json) => {
   const file = new VFile({ path: "/schemas/a.schema.json", value: json });
   await linter()
-    .use(typeImpliedByConstOrEnum)
+    .use(typeImpliedByValue)
     .process(file);
   return file;
 };

@@ -16,7 +16,7 @@ import contentSchemaWithoutMediaType from "./rules/content-schema-without-media-
 import dependencyOnRequiredProperty from "./rules/dependency-on-required-property.js";
 import keywordForDisallowedType from "./rules/keyword-for-disallowed-type.js";
 import minPropertiesCoveredByRequired from "./rules/min-properties-covered-by-required.js";
-import typeImpliedByConstOrEnum from "./rules/type-implied-by-const-or-enum.js";
+import typeImpliedByValue from "./rules/type-implied-by-value.js";
 import requiredPropertyNotAllowed from "./rules/required-property-not-allowed.js";
 import requiredPropertyNotDefined from "./rules/required-property-not-defined.js";
 import unknownValue from "./rules/unknown-value.js";
@@ -49,7 +49,7 @@ import singleValueEnum from "./rules/single-value-enum.js";
 import singleValueRange from "./rules/single-value-range.js";
 import propertyNamesType from "./rules/property-names-type.js";
 import requiredDependentProperty from "./rules/required-dependent-property.js";
-import keywordImpliedByConstOrEnum from "./rules/keyword-implied-by-const-or-enum.js";
+import keywordImpliedByValue from "./rules/keyword-implied-by-value.js";
 import impossibleValue from "./rules/impossible-value.js";
 import invalidDefaultOrExample from "./rules/invalid-default-or-example.js";
 import keywordAllowsNothing from "./rules/keyword-allows-nothing.js";
@@ -86,7 +86,7 @@ const recommended = {
     [dependencyOnRequiredProperty, ["warn"]],
     [keywordForDisallowedType, ["warn"]],
     [minPropertiesCoveredByRequired, ["warn"]],
-    [typeImpliedByConstOrEnum, ["warn"]],
+    [typeImpliedByValue, ["warn"]],
     [requiredPropertyNotAllowed, ["warn"]],
     [requiredPropertyNotDefined, ["warn"]],
     [keywordWithoutType, ["warn"]],
@@ -112,7 +112,7 @@ const recommended = {
     [singleValueRange, ["warn"]],
     [propertyNamesType, ["warn"]],
     [requiredDependentProperty, ["warn"]],
-    [keywordImpliedByConstOrEnum, ["warn"]],
+    [keywordImpliedByValue, ["warn"]],
     [impossibleValue, ["warn"]],
     [invalidDefaultOrExample, ["warn"]],
     [embeddedDialectChange, ["warn"]],

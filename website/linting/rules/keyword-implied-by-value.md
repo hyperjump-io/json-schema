@@ -1,4 +1,4 @@
-# `keyword-implied-by-const-or-enum`
+# `keyword-implied-by-value`
 
 In `recommended`, as a warning.
 
@@ -24,7 +24,7 @@ a schema with both `const` and `enum`, `enum` counts as a keyword next to
 `impossible-value`, while one that only might reject a value
 isn't reported.
 
-`type` is left to `type-implied-by-const-or-enum` so that rule can be
+`type` is left to `type-implied-by-value` so that rule can be
 turned off on its own. An unknown keyword is left to `unknown-keyword`, so
 its `ignore` option works.
 

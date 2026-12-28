@@ -10,14 +10,14 @@ import { lintRule } from "../lint-rule.js";
 const unknownUri = "https://json-schema.org/keyword/unknown";
 
 /** @type import("unified-lint-rule").Plugin<JsonSchemaDocumentNode, void> */
-const keywordImpliedByConstOrEnum = lintRule({ origin: "json-schema-lint:keyword-implied-by-const-or-enum", url: "https://hyperjump.io/json-schema/linting/rules/keyword-implied-by-const-or-enum/" }, async (tree, file) => {
+const keywordImpliedByValue = lintRule({ origin: "json-schema-lint:keyword-implied-by-value", url: "https://hyperjump.io/json-schema/linting/rules/keyword-implied-by-value/" }, async (tree, file) => {
   const document = await documentForLint(tree, file);
   if (document === undefined) {
     return;
   }
 
   for (const { valuesNode, isConst, keywordNode, isType, results, marksAreRead } of constOrEnumKeywords(document)) {
-    // `type` is type-implied-by-const-or-enum's, so a user whose tools need
+    // `type` is type-implied-by-value's, so a user whose tools need
     // `type` can turn that rule off without losing the rest
     if (isType) {
       continue;
@@ -42,4 +42,4 @@ const keywordImpliedByConstOrEnum = lintRule({ origin: "json-schema-lint:keyword
   }
 });
 
-export default keywordImpliedByConstOrEnum;
+export default keywordImpliedByValue;

@@ -159,7 +159,7 @@ matches.
 #### `type` that allows every value
 
 The `type` isn't needed, because `enum` already says which values are valid.
-[`type-implied-by-const-or-enum`](type-implied-by-const-or-enum.md) reports
+[`type-implied-by-value`](type-implied-by-value.md) reports
 that.
 
 ```json

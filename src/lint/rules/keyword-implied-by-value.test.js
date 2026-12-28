@@ -1,20 +1,20 @@
 import { describe, test, expect } from "vitest";
 import { VFile } from "vfile";
 import { linter } from "../test-linter.js";
-import keywordImpliedByConstOrEnum from "./keyword-implied-by-const-or-enum.js";
+import keywordImpliedByValue from "./keyword-implied-by-value.js";
 
 const draft04 = "http://json-schema.org/draft-04/schema#";
 const draft06 = "http://json-schema.org/draft-06/schema#";
 const draft07 = "http://json-schema.org/draft-07/schema#";
 const draft202012 = "https://json-schema.org/draft/2020-12/schema";
 
-describe("keyword-implied-by-const-or-enum", () => {
+describe("keyword-implied-by-value", () => {
   test("an assertion every enum value passes", async () => {
     const file = await lint(`{ "$schema": "${draft202012}", "enum": ["one", "two"], "minLength": 3 }`);
     expect(file.messages.map((message) => message.reason)).to.eql([
       "'minLength' has no effect, because it allows every value in 'enum'"
     ]);
-    expect(file.messages[0].ruleId).to.equal("keyword-implied-by-const-or-enum");
+    expect(file.messages[0].ruleId).to.equal("keyword-implied-by-value");
     expect(file.messages[0].source).to.equal("json-schema-lint");
     expect(file.messages[0].fatal).to.equal(false);
     expect(file.messages[0].place).to.eql({
@@ -131,7 +131,7 @@ describe("keyword-implied-by-const-or-enum", () => {
 const lint = async (json) => {
   const file = new VFile({ path: "/schemas/a.schema.json", value: json });
   await linter()
-    .use(keywordImpliedByConstOrEnum)
+    .use(keywordImpliedByValue)
     .process(file);
   return file;
 };

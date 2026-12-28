@@ -6,7 +6,7 @@ import type { JsonSchemaDocumentNode } from "../../schema/schema-ast.d.ts";
  * value in `enum`, like `minLength: 3` next to `enum: ["one", "two"]`, so it
  * has no effect.
  *
- * @see https://hyperjump.io/json-schema/linting/rules/keyword-implied-by-const-or-enum/
+ * @see https://hyperjump.io/json-schema/linting/rules/keyword-implied-by-value/
  */
-declare const keywordImpliedByConstOrEnum: Plugin<JsonSchemaDocumentNode, void>;
-export default keywordImpliedByConstOrEnum;
+declare const keywordImpliedByValue: Plugin<JsonSchemaDocumentNode, void>;
+export default keywordImpliedByValue;

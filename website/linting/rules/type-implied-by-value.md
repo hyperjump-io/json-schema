@@ -1,4 +1,4 @@
-# `type-implied-by-const-or-enum`
+# `type-implied-by-value`
 
 In `recommended`, as a warning.
 

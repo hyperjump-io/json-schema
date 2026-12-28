@@ -13,7 +13,7 @@ import { lintRule } from "../lint-rule.js";
  *
  * @type import("unified-lint-rule").Plugin<JsonSchemaDocumentNode, void>
  */
-const typeImpliedByConstOrEnum = lintRule({ origin: "json-schema-lint:type-implied-by-const-or-enum", url: "https://hyperjump.io/json-schema/linting/rules/type-implied-by-const-or-enum/" }, async (tree, file) => {
+const typeImpliedByValue = lintRule({ origin: "json-schema-lint:type-implied-by-value", url: "https://hyperjump.io/json-schema/linting/rules/type-implied-by-value/" }, async (tree, file) => {
   const document = await documentForLint(tree, file);
   if (document === undefined) {
     return;
@@ -33,4 +33,4 @@ const typeImpliedByConstOrEnum = lintRule({ origin: "json-schema-lint:type-impli
   }
 });
 
-export default typeImpliedByConstOrEnum;
+export default typeImpliedByValue;
