@@ -7,6 +7,7 @@ import redundantAllOfAnyOfSchemas from "./rules/redundant-all-of-any-of-schemas.
 import coveredOneOfSchemas from "./rules/covered-one-of-schemas.js";
 import exclusiveOneOfSchemas from "./rules/exclusive-one-of-schemas.js";
 import contradictoryLimits from "./rules/contradictory-limits.js";
+import contradictoryTypes from "./rules/contradictory-types.js";
 import impossibleProperty from "./rules/impossible-property.js";
 import additionalItemsWithoutItemsArray from "./rules/additional-items-without-items-array.js";
 import ignoredRefSiblings from "./rules/ignored-ref-siblings.js";
@@ -76,6 +77,7 @@ const recommended = {
     [coveredOneOfSchemas, ["warn"]],
     [exclusiveOneOfSchemas, ["warn"]],
     [contradictoryLimits, ["warn"]],
+    [contradictoryTypes, ["warn"]],
     [impossibleProperty, ["warn"]],
     [additionalItemsWithoutItemsArray, ["warn"]],
     [ignoredRefSiblings, ["warn"]],

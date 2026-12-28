@@ -24,9 +24,12 @@ These aren't reported:
   has something like a `description` or an `$id`.
 - A keyword that only rejects some properties or items, like `items: false` or
   `additionalProperties: false`.
-- Schemas in `allOf` that each allow something but have no values in common,
-  like `{ "type": "string" }` and `{ "type": "number" }`. The rule checks each
-  schema on its own.
+- Schemas in `allOf` that each allow something but contradict each other.
+  Other rules report those and can say why:
+  [`contradictory-types`](contradictory-types.md),
+  [`contradictory-limits`](contradictory-limits.md),
+  [`const-or-enum-value-rejected`](const-or-enum-value-rejected.md), and
+  [`required-property-not-allowed`](required-property-not-allowed.md).
 
 Where a spec says an array can't be empty, like `anyOf`, or `enum` in
 draft-04, [`empty-array`](empty-array.md) reports it as an error instead. It

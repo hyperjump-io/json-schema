@@ -51,9 +51,12 @@ valid-looking values are rejected.
   that annotate the same, and "it's already there" is clearer for a copy.
 - **A rule for a `oneOf` whose schemas might match the same value.**
   `excludes` not knowing they can't isn't knowing they can.
-- **A rule for schemas in `allOf` that exclude each other.** The
-  benchmark corpora have none, and the rules for limits, values, and
-  required properties cover one schema.
+- **A rule for schemas in `allOf` that exclude each other**, or reporting
+  them in `keyword-allows-nothing`. It could only say they have no values
+  in common. A rule for each kind of conflict says what conflicts, and
+  sees keywords next to the `allOf` and behind `$ref` too:
+  `contradictory-types`, `contradictory-limits`,
+  `const-or-enum-value-rejected`, and `required-property-not-allowed`.
 
 ## Open questions and limitations
 
