@@ -43,8 +43,8 @@ don't have to pass, and telling them apart would take keyword URIs.
 - `contradictory-limits` leaves out an applied schema's `maxProperties` if
   what that schema requires is already too many, so it isn't reported
   twice.
-- `const-or-enum-value-rejected` reports an applied schema's `enum` only if
-  every value is rejected, because the schema can be used elsewhere, where
-  the others are valid.
+- `impossible-value` reports an applied schema's `enum` only if every value
+  is rejected, because the schema can be used elsewhere, where the others
+  are valid.
 - `impossible-property` still credits a schema to the keyword whose value
   it's in, by location, which is about the document.

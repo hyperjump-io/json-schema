@@ -21,7 +21,7 @@ const typeImpliedByConstOrEnum = lintRule({ origin: "json-schema-lint:type-impli
 
   for (const { valuesNode, isConst, keywordNode, isType, results } of constOrEnumKeywords(document)) {
     // Values `type` doesn't allow are reported by
-    // const-or-enum-value-for-disallowed-type. Then `type` has an effect.
+    // impossible-value. Then `type` has an effect.
     if (!isType || !results.every(([, { valid }]) => valid === true)) {
       continue;
     }

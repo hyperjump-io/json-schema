@@ -1,5 +1,5 @@
 import { isErrorNode } from "../../keywords/checks.js";
-import { operationsOf } from "../analysis.js";
+import { operationsOf, typeIsOf } from "../analysis.js";
 import { nameInPlace, second } from "../bounds.js";
 import { constOrEnumKeywords, valuesOf } from "../const-or-enum-keywords.js";
 import { documentForLint } from "../document.js";
@@ -9,45 +9,54 @@ import { lintRule } from "../lint-rule.js";
 import { list } from "../list.js";
 
 /**
- * @import { JsonSchemaDocumentNode, JsonSchemaNode, JsonSchemaTolerantNode } from "../../schema/schema-ast.d.ts"
+ * @import { JsonSchemaDocumentNode, JsonSchemaKeywordNode, JsonSchemaNode, JsonSchemaTolerantNode } from "../../schema/schema-ast.d.ts"
+ * @import { TypeName } from "../../kernel/kernel.d.ts"
  * @import { LintDocument } from "../document.d.ts"
  * @import { LoweredKeyword } from "../lower.d.ts"
  * @import { Branch, MustPass } from "../in-place.js"
  */
 
 /** @type import("unified-lint-rule").Plugin<JsonSchemaDocumentNode, void> */
-const constOrEnumValueRejected = lintRule({ origin: "json-schema-lint:const-or-enum-value-rejected", url: "https://hyperjump.io/json-schema/linting/rules/const-or-enum-value-rejected/" }, async (tree, file) => {
+const impossibleValue = lintRule({ origin: "json-schema-lint:impossible-value", url: "https://hyperjump.io/json-schema/linting/rules/impossible-value/" }, async (tree, file) => {
   const document = await documentForLint(tree, file);
   if (document === undefined) {
     return;
   }
 
+  // The types each `typeIs` allows, to say why a value isn't allowed
+  /** @type Map<JsonSchemaKeywordNode, Set<TypeName>> */
+  const typesOf = new Map();
+  for (const keywords of document.schemas.values()) {
+    for (const { keywordNode, types } of typeIsOf(keywords)?.keywords ?? []) {
+      typesOf.set(keywordNode, types);
+    }
+  }
+
   // The keywords that reject each value, so each value is reported once.
   // A value a keyword might reject isn't reported.
-  /** @type Map<JsonSchemaTolerantNode, { isConst: boolean; valuesName: string; names: string[] }> */
+  /** @type Map<JsonSchemaTolerantNode, { isConst: boolean; valuesName: string; rejecting: JsonSchemaKeywordNode[] }> */
   const rejected = new Map();
-  for (const { valuesNode, isConst, keywordNode, isType, results } of constOrEnumKeywords(document)) {
-    // A value `type` doesn't allow is const-or-enum-value-for-disallowed-type's
-    if (isType) {
-      continue;
-    }
-
+  for (const { valuesNode, isConst, keywordNode, results } of constOrEnumKeywords(document)) {
     for (const [valueNode, { valid }] of results) {
       if (valid === false) {
-        const entry = rejected.get(valueNode) ?? { isConst, valuesName: valuesNode.children[0].value, names: [] };
-        entry.names.push(`'${keywordNode.children[0].value}'`);
+        const entry = rejected.get(valueNode) ?? { isConst, valuesName: valuesNode.children[0].value, rejecting: [] };
+        entry.rejecting.push(keywordNode);
         rejected.set(valueNode, entry);
       }
     }
   }
 
-  for (const [valueNode, { isConst, valuesName, names }] of rejected) {
-    const keywords = list(names);
-    const verb = names.length === 1 ? "rejects" : "reject";
-    if (isConst) {
-      file.message(`${keywords} ${verb} the '${valuesName}' value, so nothing is valid`, { ancestors: [valueNode] });
+  for (const [valueNode, { isConst, valuesName, rejecting }] of rejected) {
+    const names = rejecting.map((keywordNode) => `'${keywordNode.children[0].value}'`);
+    const result = isConst ? "nothing is valid" : "it's never valid";
+    // If it's only because of its type, the message says what its type is
+    const types = rejecting.length === 1 ? typesOf.get(rejecting[0]) : undefined;
+    if (types === undefined) {
+      const verb = names.length === 1 ? "rejects" : "reject";
+      file.message(`${list(names)} ${verb} ${isConst ? `the '${valuesName}' value` : "this value"}, so ${result}`, { ancestors: [valueNode] });
     } else {
-      file.message(`${keywords} ${verb} this value, so it's never valid`, { ancestors: [valueNode] });
+      const value = isConst ? `The '${valuesName}' value` : "This value";
+      file.message(`${value} is ${describeType(types, valueNode)}, which ${names[0]} doesn't allow, so ${result}`, { ancestors: [valueNode] });
     }
   }
 
@@ -62,7 +71,28 @@ const constOrEnumValueRejected = lintRule({ origin: "json-schema-lint:const-or-e
   }
 });
 
-export default constOrEnumValueRejected;
+export default impossibleValue;
+
+/** @type Record<string, string> */
+const typeDescriptions = {
+  null: "null",
+  boolean: "a boolean",
+  number: "a number",
+  string: "a string",
+  array: "an array",
+  object: "an object"
+};
+
+/**
+ * What a value's type is. It says a number isn't an integer if `type`
+ * allows integers, since that's why it isn't allowed.
+ *
+ * @type (types: Set<TypeName>, valueNode: JsonSchemaTolerantNode) => string
+ */
+const describeType = (types, valueNode) => {
+  const jsonType = /** @type string */ (/** @type any */ (valueNode).jsonType);
+  return jsonType === "number" && types.has("integer") ? "a number that isn't an integer" : typeDescriptions[jsonType];
+};
 
 /** @typedef {{ values: Values; rejecting: MustPass[]; branch?: Branch }} Rejected */
 

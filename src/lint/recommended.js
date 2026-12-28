@@ -17,7 +17,6 @@ import dependencyOnRequiredProperty from "./rules/dependency-on-required-propert
 import keywordForDisallowedType from "./rules/keyword-for-disallowed-type.js";
 import minPropertiesCoveredByRequired from "./rules/min-properties-covered-by-required.js";
 import typeImpliedByConstOrEnum from "./rules/type-implied-by-const-or-enum.js";
-import constOrEnumValueForDisallowedType from "./rules/const-or-enum-value-for-disallowed-type.js";
 import requiredPropertyNotAllowed from "./rules/required-property-not-allowed.js";
 import requiredPropertyNotDefined from "./rules/required-property-not-defined.js";
 import unknownValue from "./rules/unknown-value.js";
@@ -51,7 +50,7 @@ import singleValueRange from "./rules/single-value-range.js";
 import propertyNamesType from "./rules/property-names-type.js";
 import requiredDependentProperty from "./rules/required-dependent-property.js";
 import keywordImpliedByConstOrEnum from "./rules/keyword-implied-by-const-or-enum.js";
-import constOrEnumValueRejected from "./rules/const-or-enum-value-rejected.js";
+import impossibleValue from "./rules/impossible-value.js";
 import invalidDefaultOrExample from "./rules/invalid-default-or-example.js";
 import keywordAllowsNothing from "./rules/keyword-allows-nothing.js";
 import misplacedDialect from "./rules/misplaced-dialect.js";
@@ -88,7 +87,6 @@ const recommended = {
     [keywordForDisallowedType, ["warn"]],
     [minPropertiesCoveredByRequired, ["warn"]],
     [typeImpliedByConstOrEnum, ["warn"]],
-    [constOrEnumValueForDisallowedType, ["warn"]],
     [requiredPropertyNotAllowed, ["warn"]],
     [requiredPropertyNotDefined, ["warn"]],
     [keywordWithoutType, ["warn"]],
@@ -115,7 +113,7 @@ const recommended = {
     [propertyNamesType, ["warn"]],
     [requiredDependentProperty, ["warn"]],
     [keywordImpliedByConstOrEnum, ["warn"]],
-    [constOrEnumValueRejected, ["warn"]],
+    [impossibleValue, ["warn"]],
     [invalidDefaultOrExample, ["warn"]],
     [embeddedDialectChange, ["warn"]],
     // For instances

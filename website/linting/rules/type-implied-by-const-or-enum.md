@@ -9,9 +9,9 @@ same thing with less. Some tools, like code generators, read `type` rather
 than the values, so turn this rule off if your tools read `type`.
 
 If `type` doesn't allow a value, it does have an effect. Then
-`const-or-enum-value-for-disallowed-type` reports the value instead. Next
-to an empty `enum`, nothing is valid, so `type` has no effect.
-`keyword-allows-nothing` reports the empty `enum`. It has no options.
+[`impossible-value`](impossible-value.md) reports the value instead. Next to an
+empty `enum`, nothing is valid, so `type` has no effect. `keyword-allows-nothing`
+reports the empty `enum`. It has no options.
 
 ## Examples
 

@@ -1,18 +1,18 @@
 import { describe, test, expect } from "vitest";
 import { VFile } from "vfile";
 import { linter } from "../test-linter.js";
-import constOrEnumValueRejected from "./const-or-enum-value-rejected.js";
+import impossibleValue from "./impossible-value.js";
 
 const draft04 = "http://json-schema.org/draft-04/schema#";
 const draft202012 = "https://json-schema.org/draft/2020-12/schema";
 
-describe("const-or-enum-value-rejected", () => {
+describe("impossible-value", () => {
   test("an enum value an assertion rejects", async () => {
     const file = await lint(`{ "$schema": "${draft202012}", "enum": [10, 5], "multipleOf": 2 }`);
     expect(file.messages.map((message) => message.reason)).to.eql([
       "'multipleOf' rejects this value, so it's never valid"
     ]);
-    expect(file.messages[0].ruleId).to.equal("const-or-enum-value-rejected");
+    expect(file.messages[0].ruleId).to.equal("impossible-value");
     expect(file.messages[0].source).to.equal("json-schema-lint");
     expect(file.messages[0].fatal).to.equal(false);
     expect(file.messages[0].place).to.eql({
@@ -67,8 +67,41 @@ describe("const-or-enum-value-rejected", () => {
     ]);
   });
 
-  test("type isn't checked", async () => {
-    expect(await reasons(`{ "$schema": "${draft202012}", "enum": [1], "type": "string" }`)).to.eql([]);
+  test("values type doesn't allow", async () => {
+    expect(await reasons(`{ "$schema": "${draft202012}", "type": "string", "enum": ["a", null] }`)).to.eql([
+      "This value is null, which 'type' doesn't allow, so it's never valid"
+    ]);
+    expect(await reasons(`{ "$schema": "${draft202012}", "type": "integer", "enum": ["1", 2, "3"] }`)).to.eql([
+      "This value is a string, which 'type' doesn't allow, so it's never valid",
+      "This value is a string, which 'type' doesn't allow, so it's never valid"
+    ]);
+    expect(await reasons(`{ "$schema": "${draft202012}", "type": "integer", "enum": [1, 1.0, 1.5] }`)).to.eql([
+      "This value is a number that isn't an integer, which 'type' doesn't allow, so it's never valid"
+    ]);
+    expect(await reasons(`{ "$schema": "${draft202012}", "type": "object", "enum": [{ "a": 1 }, [1]] }`)).to.eql([
+      "This value is an array, which 'type' doesn't allow, so it's never valid"
+    ]);
+    expect(await reasons(`{ "$schema": "${draft04}", "type": "number", "enum": ["1"] }`)).to.have.length(1);
+  });
+
+  test("a const value type doesn't allow", async () => {
+    const json = `{ "$schema": "${draft202012}", "type": "integer", "const": 1.5 }`;
+    const file = await lint(json);
+    expect(file.messages.map((message) => message.reason)).to.eql([
+      "The 'const' value is a number that isn't an integer, which 'type' doesn't allow, so nothing is valid"
+    ]);
+    expect(file.messages[0].column).to.equal(json.indexOf("1.5") + 1);
+  });
+
+  test("a value type and another keyword reject", async () => {
+    expect(await reasons(`{ "$schema": "${draft202012}", "type": "string", "const": 1, "enum": ["a"] }`)).to.eql([
+      "'type' and 'enum' reject the 'const' value, so nothing is valid"
+    ]);
+  });
+
+  test("values type allows", async () => {
+    expect(await reasons(`{ "$schema": "${draft202012}", "type": ["number", "null"], "enum": [1.5, null] }`)).to.eql([]);
+    expect(await reasons(`{ "$schema": "${draft202012}", "enum": ["a", null] }`)).to.eql([]);
   });
 
   test("in a subschema", async () => {
@@ -159,7 +192,7 @@ describe("const-or-enum-value-rejected", () => {
 const lint = async (json) => {
   const file = new VFile({ path: "/schemas/a.schema.json", value: json });
   await linter()
-    .use(constOrEnumValueRejected)
+    .use(impossibleValue)
     .process(file);
   return file;
 };

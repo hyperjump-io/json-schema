@@ -21,7 +21,7 @@ Some keywords still have an effect even when they allow every value:
 A keyword with no effect at all, like `minLength: 0`, is reported too. In
 a schema with both `const` and `enum`, `enum` counts as a keyword next to
 `const`. A keyword that rejects a value is reported by
-`const-or-enum-value-rejected`, while one that only might reject a value
+`impossible-value`, while one that only might reject a value
 isn't reported.
 
 `type` is left to `type-implied-by-const-or-enum` so that rule can be

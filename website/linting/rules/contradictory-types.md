@@ -23,9 +23,8 @@ because a value has to be valid against all of them. If the property is
 optional, objects without it are still valid, but the property never is. The
 rule doesn't check the types of items, or of a property's own properties.
 
-When a `const` or `enum` has the wrong type, `const-or-enum-value-rejected` or
-`const-or-enum-value-for-disallowed-type` reports it instead. It has no
-options.
+When a `const` or `enum` has the wrong type,
+[`impossible-value`](impossible-value.md) reports it instead. It has no options.
 
 ## Examples
 

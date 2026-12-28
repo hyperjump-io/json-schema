@@ -55,6 +55,10 @@
   `no-effect` skips unknown keywords, so `unknown-keyword`'s
   `ignore` works.
 
+- `impossible-value` reports a `const` or `enum` value whatever keyword
+  rejects it. Rejected: a rule of its own for `type`. The problem is the
+  same, `type` in an applied schema was the other rule's anyway, and nothing
+  needs one off without the other, unlike `type-implied-by-const-or-enum`.
 - `keyword-allows-nothing` reports `not: {}` only where `false` could replace
   the schema: in a dialect with boolean schemas, and without anything `false`
   can't say, like a `description`. A dialect doesn't say whether it has

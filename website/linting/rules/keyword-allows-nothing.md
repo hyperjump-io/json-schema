@@ -30,7 +30,7 @@ These aren't reported:
   [`contradictory-types`](contradictory-types.md),
   [`contradictory-limits`](contradictory-limits.md),
   [`contradictory-not`](contradictory-not.md),
-  [`const-or-enum-value-rejected`](const-or-enum-value-rejected.md), and
+  [`impossible-value`](impossible-value.md), and
   [`required-property-not-allowed`](required-property-not-allowed.md).
 
 Where a spec says an array can't be empty, like `anyOf`, or `enum` in
