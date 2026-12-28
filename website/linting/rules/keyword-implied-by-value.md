@@ -2,106 +2,116 @@
 
 In `recommended`, as a warning.
 
-A keyword next to `const` or `enum` that allows the `const` value or every
-value in `enum`, so it has no effect. For example, with `minLength: 3`
-next to `enum: ["one", "two"]`, only those values can be valid, and the
-keyword allows all of them.
+A keyword next to `const` or `enum` that allows the `const` value or every value
+in `enum`. Only those values can be valid, so the keyword has no effect. For
+example, `minLength: 3` does nothing next to `enum: ["one", "two"]`.
 
-Each keyword is evaluated against the values using what it lowers to,
-with `evaluatorForLint`, and that includes keywords that apply schemas,
-like `allOf` and `properties`.
+Remove the keyword, because the values already say everything. If you meant to
+allow more values than the ones listed, remove `const` or `enum` instead.
 
-Some keywords still have an effect even when they allow every value:
+Keywords that apply schemas are checked too, like `allOf`, `properties`, and
+`$ref`. A `$ref` is reported even if you want it there to show which list a value
+is from, like `const: "shipped"` next to a `$ref` to a list of statuses. In that
+case, turn the rule off for that schema with a
+[configuration comment](../configuration-comments.md).
 
-- A keyword that annotates a value, like an `allOf` with a `title`. That's
-  why `format` is never reported.
-- A keyword that marks a property or item as evaluated, if
-  `unevaluatedProperties` or `unevaluatedItems` might read it.
+These aren't reported:
 
-A keyword with no effect at all, like `minLength: 0`, is reported too. In
-a schema with both `const` and `enum`, `enum` counts as a keyword next to
-`const`. A keyword that rejects a value is reported by
-`impossible-value`, while one that only might reject a value
-isn't reported.
+- A keyword that adds an annotation, like `format`, or an `anyOf` that gives each
+  value a `title`
+- A keyword that evaluates properties or items, if an `unevaluatedProperties` or
+  `unevaluatedItems` might depend on it
+- `type`, which [`type-implied-by-value`](type-implied-by-value.md) reports, so
+  you can turn that off on its own
+- A keyword that rejects one of the values, because
+  [`impossible-value`](impossible-value.md) reports the value
 
-`type` is left to `type-implied-by-value` so that rule can be
-turned off on its own. An unknown keyword is left to `unknown-keyword`, so
-its `ignore` option works.
+The rule only looks for `const` and `enum` in the same schema. If a schema has
+both, `enum` is checked like any other keyword next to `const`.
 
-It has no options.
+The rule applies to every dialect, but draft-04 doesn't have `const`. It has no
+options.
 
 ## Examples
 
 ### Reported
 
-#### An assertion every enum value passes
+#### A keyword that allows every value in `enum`
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "enum": ["one", "two"],
-  "minLength": 3
+  "enum": ["pending", "shipped", "delivered"],
+  "minLength": 1
 }
 ```
 
 > 'minLength' has no effect, because it allows every value in 'enum'
 
-#### The `const` value passes
+#### A keyword for another type
+
+`minimum` only applies to numbers, so it allows every string.
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "const": 5,
-  "maximum": 10,
-  "multipleOf": 5
+  "enum": ["low", "high"],
+  "minimum": 0
 }
 ```
 
-> 'maximum' has no effect, because it allows the 'const' value
->
-> 'multipleOf' has no effect, because it allows the 'const' value
+> 'minimum' has no effect, because it allows every value in 'enum'
 
-#### An assertion for another type
+#### A `$ref` next to `const`
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "enum": [1, 2],
-  "pattern": "^a"
+  "type": "object",
+  "properties": {
+    "status": {
+      "$ref": "#/$defs/status",
+      "const": "shipped"
+    }
+  },
+  "$defs": {
+    "status": { "enum": ["pending", "shipped", "delivered"] }
+  }
 }
 ```
 
-> 'pattern' has no effect, because it allows every value in 'enum'
+> '$ref' has no effect, because it allows the 'const' value
 
 ### Not reported
 
-#### An assertion a value fails
+#### A `$ref` with a configuration comment
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "enum": ["one", "three"],
-  "maxLength": 3
+  "type": "object",
+  "properties": {
+    "status": {
+      "$comment": "json-schema-lint-disable keyword-implied-by-value",
+      "$ref": "#/$defs/status",
+      "const": "shipped"
+    }
+  },
+  "$defs": {
+    "status": { "enum": ["pending", "shipped", "delivered"] }
+  }
 }
 ```
 
-#### An unknown keyword in draft-07
+#### An `anyOf` that describes each value
 
 ```json
 {
-  "$schema": "http://json-schema.org/draft-07/schema#",
-  "enum": ["active", "retired"],
-  "x-display-name": "Status"
-}
-```
-
-#### draft-04 limits with their exclusive siblings
-
-```json
-{
-  "$schema": "http://json-schema.org/draft-04/schema#",
-  "enum": [4, 5],
-  "maximum": 5,
-  "exclusiveMaximum": true
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "enum": ["low", "high"],
+  "anyOf": [
+    { "const": "low", "title": "Whenever you have time" },
+    { "const": "high", "title": "Today" }
+  ]
 }
 ```
