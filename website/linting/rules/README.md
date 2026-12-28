@@ -27,7 +27,7 @@ its options, and has examples of what it reports and what it doesn't.
 | [`duplicate-enum-values`](duplicate-enum-values.md) | A value in `enum` that's equal to one before it. It has no effect. |
 | [`impossible-value`](impossible-value.md) | A `const` value or a value in `enum` that's never valid, because `type` doesn't allow it or another keyword rejects it, like `multipleOf` or `properties`. Also a schema in `anyOf` or `oneOf` that never matches because of its values. |
 | [`invalid-default-or-example`](invalid-default-or-example.md) | A `default` value or a value in `examples` that isn't valid against its schema, or against a schema that gets it from another, like with `$ref` |
-| [`keyword-for-disallowed-type`](keyword-for-disallowed-type.md) | A keyword or known format for one type of value, like `minimum`, `properties`, or the `date` format, in a schema whose `type` doesn't allow that type |
+| [`keyword-for-disallowed-type`](keyword-for-disallowed-type.md) | A keyword or known format for one type of value, like `minimum`, `properties`, or the `date` format, where `type` doesn't allow that type, in the same schema or another that has to pass. It has no effect. |
 | [`keyword-implied-by-const-or-enum`](keyword-implied-by-const-or-enum.md) | A keyword next to `const` or `enum` that allows every value, like `minLength` or `allOf`. It has no effect. |
 | [`keyword-without-type`](keyword-without-type.md) | A keyword or known format for one type of value, like `properties`, `minimum`, or the `date` format, when no `type`, `const`, or `enum` says what type the value is. Values of other types are valid. |
 | [`read-only-and-write-only`](read-only-and-write-only.md) | `readOnly` and `writeOnly` both `true` in the same schema |

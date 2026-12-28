@@ -130,6 +130,33 @@ describe("keyword-for-disallowed-type", () => {
     ]);
   });
 
+  test("type in another schema that has to pass", async () => {
+    /** @type (keywords: string) => Promise<string[]> */
+    const inSchema = (keywords) => reasons(`{ "$schema": "https://json-schema.org/draft/2020-12/schema", ${keywords} }`);
+
+    // In one the schema applies
+    expect(await inSchema(`"$ref": "#/$defs/a", "minimum": 1, "$defs": { "a": { "type": "string" } }`)).to.eql(["'minimum' applies only to numbers, which 'type' in '$ref' doesn't allow"]);
+
+    // In one it's in
+    expect(await inSchema(`"type": "string", "anyOf": [{ "minimum": 1 }, { "minLength": 2 }]`)).to.eql(["'minimum' applies only to numbers, which 'type' next to 'anyOf' doesn't allow"]);
+    expect(await inSchema(`"type": "string", "not": { "required": ["a"] }`)).to.eql(["'required' applies only to objects, which 'type' next to 'not' doesn't allow"]);
+    expect(await inSchema(`"allOf": [{ "type": "string" }, { "minimum": 1 }]`)).to.eql(["'minimum' applies only to numbers, which 'type' in 'allOf' doesn't allow"]);
+    expect(await inSchema(`"$ref": "#/$defs/a", "anyOf": [{ "allOf": [{ "minimum": 1 }] }, true], "$defs": { "a": { "type": "string" } }`)).to.eql(["'minimum' applies only to numbers, which 'type' in '$ref' next to 'anyOf' doesn't allow"]);
+  });
+
+  test("type in another schema that isn't reported", async () => {
+    /** @type (keywords: string) => Promise<string[]> */
+    const inSchema = (keywords) => reasons(`{ "$schema": "https://json-schema.org/draft/2020-12/schema", ${keywords} }`);
+
+    expect(await inSchema(`"type": ["string", "object"], "anyOf": [{ "required": ["a"] }, { "minLength": 2 }]`)).to.eql([]);
+    // Another schema in the same anyOf doesn't have to pass
+    expect(await inSchema(`"anyOf": [{ "type": "string" }, { "minimum": 1 }]`)).to.eql([]);
+    // The definition can be meant for other types
+    expect(await inSchema(`"type": "string", "$ref": "#/$defs/a", "$defs": { "a": { "minimum": 1 } }`)).to.eql([]);
+    // `contradictory-types` reports this
+    expect(await inSchema(`"type": "string", "anyOf": [{ "type": "number", "minimum": 1 }, { "minLength": 1 }]`)).to.eql([]);
+  });
+
   test("messages are in document order", async () => {
     expect(await reasons(`{ "$schema": "${draft2020}", "type": "boolean", "minimum": 0, "format": "email", "maxItems": 1 }`)).to.eql([
       "'minimum' applies only to numbers, which 'type' doesn't allow",

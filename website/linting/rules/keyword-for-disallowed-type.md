@@ -2,92 +2,140 @@
 
 In `recommended`, as a warning.
 
-A keyword that only applies to one type of value, in a schema whose `type`
-doesn't allow that type. For example, `minimum` only applies to numbers
-and `properties` only applies to objects. Any value the keyword would apply
-to is invalid anyway, so the keyword never does anything. It's probably a
-typo in `type` or a keyword in the wrong schema. `integer` allows the
-keywords for numbers.
+A keyword that only applies to one type of value, where `type` doesn't allow
+that type. For example, `minimum` only applies to numbers, so it does nothing in
+a schema with `type: "string"`.
 
-A `format` is reported if its definition says which types it applies to
-with `types`. The definition of every format in JSON Schema says that. Some
-formats could apply to any type, so they aren't reported. That includes a
-format the dialect doesn't support, one whose definition isn't in the
-config, and one whose definition doesn't say which types it applies to.
+Usually, either the `type` is wrong or the keyword is in the wrong schema. A
+common mistake is putting `minItems` in `items`, where it applies to each item,
+instead of next to it. Correct the `type`, or move or remove the keyword.
 
-It only looks at `type` in the same schema, not at other schemas that
-apply to the same value, like one in an `allOf`. It has no options.
+The `type` can be in the same schema or in another one that has to pass for the
+same value:
+
+- In a schema that this one applies, like the one `$ref` refers to. The message
+  says `'type' in '$ref'`.
+- Next to the keyword this schema is in, like `anyOf` or `not`. The message says
+  `'type' next to 'anyOf'`.
+
+A keyword like that can do more harm than nothing. In `anyOf`, a schema that
+ignores strings matches every string, so the whole `anyOf` stops doing anything.
+
+A keyword in a definition isn't reported because of a `type` next to a `$ref` to
+it, because the definition might be meant for other types too.
+
+Formats are checked the same way. `date` only applies to strings, for example. A
+custom format is only checked if its definition has [`types`](../../extending/formats.md).
+
+The rule applies to every dialect. It has no options.
 
 ## Examples
 
 ### Reported
 
-#### A number keyword with a string type
+#### `minItems` in `items`
+
+This is meant to require at least one tag, but it's on the tags themselves.
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "type": "string",
-  "minimum": 1
+  "type": "object",
+  "properties": {
+    "tags": {
+      "type": "array",
+      "items": { "type": "string", "minItems": 1 }
+    }
+  }
 }
 ```
 
-> 'minimum' applies only to numbers, which 'type' doesn't allow
+> 'minItems' applies only to arrays, which 'type' doesn't allow
 
-#### Each type
-
-```json
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "type": "boolean",
-  "maxLength": 1,
-  "items": true,
-  "required": ["a"],
-  "multipleOf": 2,
-  "enum": [true]
-}
-```
-
-> 'maxLength' applies only to strings, which 'type' doesn't allow
->
-> 'items' applies only to arrays, which 'type' doesn't allow
->
-> 'required' applies only to objects, which 'type' doesn't allow
->
-> 'multipleOf' applies only to numbers, which 'type' doesn't allow
-
-#### A type array that doesn't
+#### `type` with more than one type
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": ["string", "null"],
-  "maxItems": 5
+  "maximum": 100
 }
 ```
 
-> 'maxItems' applies only to arrays, which 'type' doesn't allow
+> 'maximum' applies only to numbers, which 'type' doesn't allow
 
-### Not reported
-
-#### A type array that allows the keyword
-
-```json
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "type": ["integer", "string"],
-  "exclusiveMaximum": 10,
-  "maxLength": 5
-}
-```
-
-#### Integer allows number keywords
+#### A format for another type
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "integer",
-  "minimum": 0,
-  "multipleOf": 2
+  "format": "date-time"
+}
+```
+
+> The 'date-time' format applies only to strings, which 'type' doesn't allow
+
+#### `type` next to `anyOf`
+
+This is meant to allow a code or a positive number, but `type` only allows
+strings, and every string matches the second schema.
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "string",
+  "anyOf": [
+    { "pattern": "^[A-Z]{3}$" },
+    { "minimum": 1 }
+  ]
+}
+```
+
+> 'minimum' applies only to numbers, which 'type' next to 'anyOf' doesn't allow
+
+#### `type` behind a `$ref`
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$ref": "#/$defs/id",
+  "minLength": 8,
+  "$defs": {
+    "id": { "type": "integer" }
+  }
+}
+```
+
+> 'minLength' applies only to strings, which 'type' in '$ref' doesn't allow
+
+### Not reported
+
+#### `minItems` next to `items`
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "tags": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1
+    }
+  }
+}
+```
+
+#### Keywords for each type that's allowed
+
+`integer` allows the keywords for numbers.
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": ["integer", "string"],
+  "minimum": 1,
+  "maxLength": 5
 }
 ```

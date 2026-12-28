@@ -17,6 +17,13 @@ instead of the URIs of `not` and `if`.
 - Rejected: fine if any schema that applies it says. The others still
   pass other types.
 
+## What type a keyword's value can be (`keyword-for-disallowed-type`)
+
+A keyword is reported if the `type`s that have to pass wherever its schema
+applies don't allow what it applies to: its own, the ones it applies, and
+the ones around the schemas it's in, but not the ones that refer to it. A
+definition can be meant for other types too.
+
 ## What has to pass (`src/lint/in-place.js`)
 
 `keywordsThatMustPass` is found from the expressions, not from
