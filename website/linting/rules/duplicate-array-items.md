@@ -3,44 +3,59 @@
 In `recommended`, as an error.
 
 An item that's equal to one before it, in an array the specs say must be
-unique: `required`, `type`, `dependentRequired`, the arrays in
-`dependencies`, v1's `requireAllExcept`, and `enum` in draft-04. It has no
-effect, and it might be a typo for an item that's missing. This
-implementation accepts it, but other implementations might not, so it's
+unique: `required`, `type`, `dependentRequired`, the arrays in `dependencies`
+in draft-04 through draft-07, v1's `requireAllExcept`, and `enum` in draft-04.
+It has no effect, so remove it, unless it's a typo for an item that's missing.
+This implementation accepts it, but other implementations might not, so it's
 an error in the recommended preset.
 
-Values are compared the way JSON Schema compares them, and each duplicate
-is reported. Draft-06 and later say `enum`'s values should be unique,
-which [`duplicate-enum-values`](duplicate-enum-values.md) reports. It has
-no options.
+Values are compared the way JSON Schema compares them, so `1` and `1.0` are
+equal, and so are objects with the same properties in a different order. Each
+duplicate is reported. Draft-06 and later say `enum`'s values should be
+unique, which [`duplicate-enum-values`](duplicate-enum-values.md) reports. It
+has no options.
 
 ## Examples
 
 ### Reported
 
-#### A duplicate in required
+#### A duplicate in `required`
+
+The second `"name"` was probably meant to be `"email"`.
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "required": ["a", "b", "a"]
+  "type": "object",
+  "properties": {
+    "name": { "type": "string" },
+    "email": { "type": "string" }
+  },
+  "required": ["name", "name"]
 }
 ```
 
-> 'a' is already in 'required'
+> 'name' is already in 'required'
 
-#### A duplicate in a dependency
+#### A duplicate in `dependentRequired`
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "dependentRequired": { "a": ["b", "b"], "c": ["b"] }
+  "type": "object",
+  "properties": {
+    "card": { "type": "string" },
+    "billingAddress": { "type": "string" }
+  },
+  "dependentRequired": {
+    "card": ["billingAddress", "billingAddress"]
+  }
 }
 ```
 
-> 'b' is already in 'dependentRequired' for 'a'
+> 'billingAddress' is already in 'dependentRequired' for 'card'
 
-#### Draft-04's enum
+#### A duplicate in draft-04's `enum`
 
 ```json
 {
@@ -53,18 +68,29 @@ no options.
 
 ### Not reported
 
-#### Items that aren't equal
+#### Names that aren't equal
+
+Property names are case-sensitive, so these are different properties.
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "required": ["a", "A", "b"],
-  "type": ["string", "number"]
+  "type": "object",
+  "properties": {
+    "name": { "type": "string" },
+    "Name": { "type": "string" }
+  },
+  "required": ["name", "Name"]
 }
 ```
 
-#### Enum after draft-04 is duplicate-enum-values'
+#### `enum` after draft-04
+
+`duplicate-enum-values` reports this one, as a warning.
 
 ```json
-{ "$schema": "http://json-schema.org/draft-07/schema#", "enum": [1, 1] }
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "enum": [1, 1.0]
+}
 ```
