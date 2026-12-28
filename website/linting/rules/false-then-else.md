@@ -3,57 +3,103 @@
 In `recommended`, as a warning.
 
 `then` or `else` that allows nothing when a simpler schema would say the
-same thing, or when nothing is valid at all. A branch allows nothing if
-it's `false` or if its keywords can't all pass for any value, like
-`{ "type": "string", "const": 1 }`.
+same thing, or when nothing is valid at all:
 
-- `if` with a `then` that allows nothing and no `else`. A value is only
-  valid if it fails `if`, which is the same as `not` with the `if` schema.
-- `if` with an `else` that allows nothing and no `then`. A value is only
-  valid if it passes `if`, which is the same as the `if` schema on its own.
-- `then` and `else` both allow nothing. Nothing is valid, whatever `if`
-  says.
+- `if` with a `then` that allows nothing and no `else`. A value is only valid
+  if it fails `if`, so use `not` with the `if` schema instead.
+- `if` with an `else` that allows nothing and no `then`. A value is only valid
+  if it passes `if`, so use the `if` schema on its own, like in `allOf`.
+- `then` and `else` that both allow nothing. Nothing is valid, whatever `if`
+  says, so one of them is probably a mistake.
 
-When the other branch is present, the rewrite isn't as simple, so only the
-case where both allow nothing is reported. Without `if`,
-`then-else-without-if` reports them instead. It has no options.
+A branch allows nothing if it's `false` or if its keywords can't all pass for
+any value, like `{ "type": "string", "const": 1 }`. A branch that says so with
+`not: {}` or a `$ref` isn't reported.
+
+When the other branch allows something, the rewrite isn't as simple, so that
+isn't reported either. Without `if`, `then-else-without-if` reports `then` and
+`else` instead. It has no options.
 
 ## Examples
 
 ### Reported
 
-#### Then false
+#### `then` that's `false`
+
+This allows any country but `"US"`.
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "if": { "required": ["a"] },
+  "type": "object",
+  "properties": {
+    "country": { "type": "string" }
+  },
+  "if": {
+    "properties": { "country": { "const": "US" } },
+    "required": ["country"]
+  },
   "then": false
 }
 ```
 
 > 'if' with a 'then' that allows nothing is the same as 'not' with the 'if' schema
 
-#### Else false
+#### `else` that's `false`
+
+This only allows `"US"`.
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "if": { "required": ["a"] },
+  "type": "object",
+  "properties": {
+    "country": { "type": "string" }
+  },
+  "if": {
+    "properties": { "country": { "const": "US" } },
+    "required": ["country"]
+  },
   "else": false
 }
 ```
 
 > 'if' with an 'else' that allows nothing is the same as the 'if' schema on its own
 
-#### Both false
+#### `then` that allows nothing without being `false`
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "if": true,
-  "else": false,
-  "then": false
+  "type": "object",
+  "properties": {
+    "country": { "type": "string" }
+  },
+  "if": {
+    "properties": { "country": { "const": "US" } },
+    "required": ["country"]
+  },
+  "then": { "enum": [] }
+}
+```
+
+> 'if' with a 'then' that allows nothing is the same as 'not' with the 'if' schema
+
+#### `then` and `else` that are both `false`
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "country": { "type": "string" }
+  },
+  "if": {
+    "properties": { "country": { "const": "US" } },
+    "required": ["country"]
+  },
+  "then": false,
+  "else": false
 }
 ```
 
@@ -61,22 +107,39 @@ case where both allow nothing is reported. Without `if`,
 
 ### Not reported
 
-#### False with the other branch
+#### `not` instead of `then` that's `false`
+
+This allows the same values as the first example.
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "if": true,
-  "then": false,
-  "else": { "type": "string" }
+  "type": "object",
+  "properties": {
+    "country": { "type": "string" }
+  },
+  "not": {
+    "properties": { "country": { "const": "US" } },
+    "required": ["country"]
+  }
 }
 ```
 
-#### Without if
+#### `false` when the other branch allows something
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "then": false
+  "type": "object",
+  "properties": {
+    "country": { "type": "string" },
+    "province": { "type": "string" }
+  },
+  "if": {
+    "properties": { "country": { "const": "US" } },
+    "required": ["country"]
+  },
+  "then": false,
+  "else": { "required": ["province"] }
 }
 ```
