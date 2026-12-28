@@ -15,7 +15,8 @@ import { operationsOf } from "./analysis.js";
  * and `keywordNode` is the last of them. `alone` is whether it's all its
  * keyword lowers to, so the keyword has no effect if the limit doesn't.
  * `via` is the applied schema it's from, for a limit from
- * {@link boundsInPlace} that isn't the schema's own.
+ * {@link boundsInPlace} that isn't the schema's own, and `branch` is the
+ * branch it's in, if it's in one.
  *
  * @typedef {{
  *   value: number;
@@ -25,6 +26,7 @@ import { operationsOf } from "./analysis.js";
  *   limitNodes: JsonSchemaKeywordNode[];
  *   alone: boolean;
  *   via?: string;
+ *   branch?: string;
  * }} Bound
  */
 
@@ -109,14 +111,14 @@ export const boundsInPlace = (mustPass) => {
     object: bounds()
   };
 
-  for (const { keyword, applying, via } of mustPass) {
+  for (const { keyword, applying, via, branch } of mustPass) {
     const keywordBounds = boundsOf([keyword]);
     for (const type of /** @type const */ (["number", "string", "array", "object"])) {
       for (const field of /** @type const */ (["min", "max"])) {
         for (const bound of keywordBounds[type][field]) {
           result[type][field].push(applying === undefined
             ? bound
-            : { ...bound, label: `${bound.label} in ${namesOf([applying])}`, keywordNode: applying, via });
+            : { ...bound, label: `${bound.label} in ${branch ?? namesOf([applying])}`, keywordNode: applying, via, branch });
         }
       }
     }

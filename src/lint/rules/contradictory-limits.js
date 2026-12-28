@@ -1,9 +1,9 @@
 import { hasMultiple } from "../../kernel/limits.js";
 import { allowsNothing } from "../allows-nothing.js";
 import { operationsOf, propertyOperations, typeIsOf } from "../analysis.js";
-import { boundsInPlace, fromSameApplied, nameInPlace, namesOf, second, tightestMax, tightestMin } from "../bounds.js";
+import { boundsInPlace, nameInPlace, namesOf, second, tightestMax, tightestMin } from "../bounds.js";
 import { documentForLint } from "../document.js";
-import { keywordsThatMustPass } from "../in-place.js";
+import { branchesInPlace, keywordsThatMustPass } from "../in-place.js";
 import { lintRule } from "../lint-rule.js";
 import { list } from "../list.js";
 import { fewestProperties, propertiesText, propertyAlternatives } from "../required-properties.js";
@@ -26,7 +26,9 @@ import { fewestProperties, propertiesText, propertyAlternatives } from "../requi
  * applied schema is already too many for. A schema for items that allows
  * nothing, like `items: false`, limits how many there are too, and so does
  * one for properties, like `additionalProperties: false`. Limits on numbers
- * also have to allow an integer or a multiple if one is required.
+ * also have to allow an integer or a multiple if one is required. A branch,
+ * like one of `anyOf`, is checked with what has to pass with it
+ * (`branchesInPlace`).
  *
  * @type import("unified-lint-rule").Plugin<JsonSchemaDocumentNode, void>
  */
@@ -49,6 +51,16 @@ const contradictoryLimits = lintRule({ origin: "json-schema-lint:contradictory-l
     const schemaNode = /** @type JsonSchemaNode */ (schemaNodes.get(schema));
     const alternatives = propertyAlternatives(schemaNode, schemas.get(schema) ?? [], schemas);
     return alternatives.length > 0 && fewestProperties(alternatives).count > limit;
+  };
+
+  // The fewest properties that have to be there, if it's more than a limit
+  // on them allows
+  /** @type (schemaNode: JsonSchemaNode, mustPass: MustPass[]) => { fewest: { count: number; exact: boolean }; max: Bound } | undefined */
+  const requiredTooMany = (schemaNode, mustPass) => {
+    const max = tightestMax(boundsInPlace(mustPass).object.max);
+    const alternatives = max ? propertyAlternatives(schemaNode, mustPass.map(({ keyword }) => keyword), schemas) : [];
+    const fewest = alternatives.length > 0 ? fewestProperties(alternatives) : undefined;
+    return max && fewest && fewest.count > max.value ? { fewest, max } : undefined;
   };
 
   for (const [schemaNode, keywords] of lowered) {
@@ -77,57 +89,9 @@ const contradictoryLimits = lintRule({ origin: "json-schema-lint:contradictory-l
       }
     }
 
-    const min = tightestMin(bounds.number.min);
-    const max = tightestMax(bounds.number.max);
-    if (min && max) {
-      const node = second(min.keywordNode, max.keywordNode);
-      if (min.value > max.value || (min.value === max.value && (min.exclusive || max.exclusive))) {
-        if (!fromSameApplied(min, max)) {
-          const comparison = min.value > max.value ? "greater than" : "equal to";
-          file.message(`${min.label} is ${comparison} ${max.label}, so no number is valid`, { ancestors: [node] });
-        }
-      } else {
-        const divisors = divisorsNotAllowed(min, max, mustPass);
-        const isFromSameApplied = fromSameApplied(min, max) && divisors.every(({ via }) => via === min.via);
-        if (divisors.length > 0 && !isFromSameApplied) {
-          const isInteger = divisors.some(({ divisor }) => divisor === undefined);
-          const multiples = divisors.flatMap(({ divisor }) => divisor === undefined ? [] : [String(divisor)]);
-          const multiple = multiples.length === 0 ? undefined : `multiple of ${list(multiples)}`;
-          const what = isInteger && multiple ? `integer that's a ${multiple}` : multiple ?? "integer";
-          file.message(`No ${what} is between ${min.label} and ${max.label}, so no ${isInteger ? "integer" : "number"} is valid`, { ancestors: [node] });
-        }
-      }
-    }
-
-    for (const type of /** @type const */ (["string", "array", "object"])) {
-      const countMin = tightestMin(bounds[type].min);
-      const countMax = tightestMax(bounds[type].max);
-      if (countMin && countMax && !fromSameApplied(countMin, countMax) && countMin.value > countMax.value) {
-        const node = second(countMin.keywordNode, countMax.keywordNode);
-        file.message(`${countMin.label} is greater than ${countMax.label}, so no ${type} is valid`, { ancestors: [node] });
-      }
-    }
-
-    const minItems = tightestMin(bounds.array.min);
-    const maxFromItems = tightestMax(mustPass.flatMap((entry) => itemsAllowed(document, entry)));
-    if (minItems && maxFromItems && !fromSameApplied(minItems, maxFromItems) && minItems.value > maxFromItems.value) {
-      const { value, label } = maxFromItems;
-      const allows = value === 0 ? "no items" : `at most ${value} ${value === 1 ? "item" : "items"}`;
-      const node = second(minItems.keywordNode, maxFromItems.keywordNode);
-      file.message(`${minItems.label} is ${minItems.value}, but ${label} allows ${allows}, so no array is valid`, { ancestors: [node] });
-    }
-
-    const minProperties = tightestMin(bounds.object.min);
-    const allowedProperties = minProperties ? propertiesAllowed(document, mustPass) : undefined;
-    if (minProperties && allowedProperties && minProperties.value > allowedProperties.count) {
-      const { count, rejecting } = allowedProperties;
-      if (minProperties.via === undefined || rejecting.some(({ via }) => via !== minProperties.via)) {
-        const labels = [...new Set(rejecting.map(nameInPlace))];
-        const allow = labels.length === 1 ? "allows" : "allow";
-        const allowed = count === 0 ? "no properties" : `at most ${count} ${count === 1 ? "property" : "properties"}`;
-        const node = second(minProperties.keywordNode, rejecting[0].applying ?? rejecting[0].keyword.keywordNode);
-        file.message(`${minProperties.label} is ${minProperties.value}, but ${list(labels)} ${allow} ${allowed}, so no object is valid`, { ancestors: [node] });
-      }
+    const contradictions = contradictionsIn(document, mustPass);
+    for (const { reason, type, node } of contradictions) {
+      file.message(`${reason}, so no ${type} is valid`, { ancestors: [node] });
     }
 
     for (const [reason, node] of containsMessages) {
@@ -163,12 +127,121 @@ const contradictoryLimits = lintRule({ origin: "json-schema-lint:contradictory-l
         file.message(`${list([keywordNode, ...others].map(nameOf))} ${requires} ${count}, ${allowed}`, { ancestors: [keywordNode] });
       }
     }
+
+    // If no value of a type is valid, or none matches the branch on its own,
+    // that's what's reported
+    const invalid = new Set(contradictions.map(({ kind }) => kind));
+    if (maxProperties) {
+      invalid.add("object");
+    }
+    for (const branch of branchesInPlace(mustPass, schemaNodes, schemas)) {
+      const together = [...mustPass, ...branch.mustPass];
+      const unmatched = new Set([...invalid, ...contradictionsIn(document, branch.mustPass).map(({ kind }) => kind)]);
+      for (const { reason, type, kind, from } of contradictionsIn(document, together)) {
+        if (!unmatched.has(kind) && from.some(({ branch }) => branch !== undefined)) {
+          file.message(`${reason}, so no ${type} matches ${branch.name}`, { ancestors: [branch.node] });
+          unmatched.add(kind);
+        }
+      }
+
+      const tooMany = unmatched.has("object") ? undefined : requiredTooMany(schemaNode, together);
+      const fromSameSchema = mustPass.filter(({ via }) => branch.via !== undefined && via === branch.via);
+      if (tooMany && !requiredTooMany(schemaNode, [...fromSameSchema, ...branch.mustPass])) {
+        const { fewest, max } = tooMany;
+        const are = fewest.count === 1 ? "is" : "are";
+        file.message(`${propertiesText(fewest)} ${are} required, but ${max.label} allows at most ${max.value}, so no object matches ${branch.name}`, { ancestors: [branch.node] });
+      }
+    }
   }
 });
 
 export default contradictoryLimits;
 
-/** @typedef {{ divisor?: number; via?: string }} Divisor */
+/**
+ * Limits that no value of a type is within. `type` is what a message calls
+ * the type, and `kind` is the type it limits, which is `number` for integers.
+ * `from` is where what contradicts each other is from.
+ *
+ * @typedef {{
+ *   reason: string;
+ *   type: "number" | "integer" | "string" | "array" | "object";
+ *   kind: "number" | "string" | "array" | "object";
+ *   node: JsonSchemaKeywordNode;
+ *   from: { via?: string; branch?: string }[];
+ * }} Contradiction
+ */
+
+/**
+ * The contradictions between the limits of keywords that have to pass
+ * together, except ones that are all from the same applied schema, which are
+ * reported there. Too many required properties for `maxProperties` isn't
+ * included.
+ *
+ * @type (document: LintDocument, mustPass: MustPass[]) => Contradiction[]
+ */
+const contradictionsIn = (document, mustPass) => {
+  const bounds = boundsInPlace(mustPass);
+  /** @type Contradiction[] */
+  const result = [];
+
+  const min = tightestMin(bounds.number.min);
+  const max = tightestMax(bounds.number.max);
+  if (min && max) {
+    const node = second(min.keywordNode, max.keywordNode);
+    if (min.value > max.value || (min.value === max.value && (min.exclusive || max.exclusive))) {
+      const comparison = min.value > max.value ? "greater than" : "equal to";
+      result.push({ reason: `${min.label} is ${comparison} ${max.label}`, type: "number", kind: "number", node, from: [min, max] });
+    } else {
+      const divisors = divisorsNotAllowed(min, max, mustPass);
+      if (divisors.length > 0) {
+        const isInteger = divisors.some(({ divisor }) => divisor === undefined);
+        const multiples = divisors.flatMap(({ divisor }) => divisor === undefined ? [] : [String(divisor)]);
+        const multiple = multiples.length === 0 ? undefined : `multiple of ${list(multiples)}`;
+        const what = isInteger && multiple ? `integer that's a ${multiple}` : multiple ?? "integer";
+        result.push({
+          reason: `No ${what} is between ${min.label} and ${max.label}`,
+          type: isInteger ? "integer" : "number",
+          kind: "number",
+          node,
+          from: [min, max, ...divisors]
+        });
+      }
+    }
+  }
+
+  for (const type of /** @type const */ (["string", "array", "object"])) {
+    const countMin = tightestMin(bounds[type].min);
+    const countMax = tightestMax(bounds[type].max);
+    if (countMin && countMax && countMin.value > countMax.value) {
+      const node = second(countMin.keywordNode, countMax.keywordNode);
+      result.push({ reason: `${countMin.label} is greater than ${countMax.label}`, type, kind: type, node, from: [countMin, countMax] });
+    }
+  }
+
+  const minItems = tightestMin(bounds.array.min);
+  const maxFromItems = minItems && tightestMax(mustPass.flatMap((entry) => itemsAllowed(document, entry)));
+  if (minItems && maxFromItems && minItems.value > maxFromItems.value) {
+    const { value, label } = maxFromItems;
+    const allows = value === 0 ? "no items" : `at most ${value} ${value === 1 ? "item" : "items"}`;
+    const node = second(minItems.keywordNode, maxFromItems.keywordNode);
+    result.push({ reason: `${minItems.label} is ${minItems.value}, but ${label} allows ${allows}`, type: "array", kind: "array", node, from: [minItems, maxFromItems] });
+  }
+
+  const minProperties = tightestMin(bounds.object.min);
+  const allowedProperties = minProperties && propertiesAllowed(document, mustPass);
+  if (minProperties && allowedProperties && minProperties.value > allowedProperties.count) {
+    const { count, rejecting } = allowedProperties;
+    const labels = [...new Set(rejecting.map(nameInPlace))];
+    const allow = labels.length === 1 ? "allows" : "allow";
+    const allowed = count === 0 ? "no properties" : `at most ${count} ${count === 1 ? "property" : "properties"}`;
+    const node = second(minProperties.keywordNode, rejecting[0].applying ?? rejecting[0].keyword.keywordNode);
+    result.push({ reason: `${minProperties.label} is ${minProperties.value}, but ${list(labels)} ${allow} ${allowed}`, type: "object", kind: "object", node, from: [minProperties, ...rejecting] });
+  }
+
+  return result.filter(({ from: [{ via }, ...rest] }) => via === undefined || rest.some((other) => other.via !== via));
+};
+
+/** @typedef {{ divisor?: number; via?: string; branch?: string }} Divisor */
 
 /**
  * What a number has to be a multiple of that the limits allow no multiple
@@ -181,14 +254,14 @@ export default contradictoryLimits;
 const divisorsNotAllowed = (min, max, mustPass) => {
   /** @type Divisor[] */
   const divisors = [];
-  for (const { keyword, via } of mustPass) {
+  for (const { keyword, via, branch } of mustPass) {
     const types = typeIsOf([keyword])?.types;
     if (types?.has("integer") && !types.has("number")) {
-      divisors.push({ via });
+      divisors.push({ via, branch });
     }
     for (const operation of operationsOf(keyword.group.expression)) {
       if (operation.op === "multipleOf") {
-        divisors.push({ divisor: operation.divisor, via });
+        divisors.push({ divisor: operation.divisor, via, branch });
       }
     }
   }
@@ -211,7 +284,7 @@ const divisorsNotAllowed = (min, max, mustPass) => {
  * @type (document: LintDocument, entry: MustPass) => Bound[]
  */
 const itemsAllowed = (document, entry) => {
-  const { keyword: { group, keywordNode }, applying, via } = entry;
+  const { keyword: { group, keywordNode }, applying, via, branch } = entry;
   return operationsOf(group.expression).flatMap((operation) => {
     // The first item it's for, which is how many can come before it
     let first;
@@ -234,7 +307,8 @@ const itemsAllowed = (document, entry) => {
       keywordNode: applying ?? keywordNode,
       limitNodes: [keywordNode],
       alone: false,
-      via
+      via,
+      branch
     }];
   });
 };

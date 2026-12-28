@@ -181,7 +181,9 @@ describe("contradictory-limits", () => {
       "'anyOf' and 'required' require at least 2 properties, but 'maxProperties' allows at most 1, so no object is valid",
       "at least 2 properties are required, but 'maxProperties' allows at most 1, so no object is valid"
     ]);
-    expect(await reasons(`{ "$schema": "${draft2020}", "required": ["a"], "anyOf": [{ "required": ["b"] }, true], "maxProperties": 1 }`)).to.eql([]);
+    expect(await reasons(`{ "$schema": "${draft2020}", "required": ["a"], "anyOf": [{ "required": ["b"] }, true], "maxProperties": 1 }`)).to.eql([
+      "2 properties are required, but 'maxProperties' allows at most 1, so no object matches 'anyOf/0'"
+    ]);
   });
 
   test("if, then, and else", async () => {
@@ -247,7 +249,10 @@ describe("contradictory-limits", () => {
   });
 
   test("schemas that don't have to pass aren't limits", async () => {
-    expect(await reasons(`{ "$schema": "${v1}", "minimum": 5, "anyOf": [{ "maximum": 3 }, { "type": "string" }] }`)).to.eql([]);
+    // One in `anyOf` only says what doesn't match it
+    expect(await reasons(`{ "$schema": "${v1}", "minimum": 5, "anyOf": [{ "maximum": 3 }, { "type": "string" }] }`)).to.eql([
+      "'minimum' is greater than 'maximum' in 'anyOf/0', so no number matches 'anyOf/0'"
+    ]);
     expect(await reasons(`{ "$schema": "${v1}", "minimum": 5, "not": { "maximum": 3 } }`)).to.eql([]);
     expect(await reasons(`{ "$schema": "${v1}", "minimum": 5, "if": { "type": "integer" }, "then": { "maximum": 3 } }`)).to.eql([]);
   });
@@ -305,7 +310,7 @@ describe("contradictory-limits", () => {
 
     expect(await inSchema(`"prefixItems": [{}, {}], "items": false, "minItems": 2`)).to.eql([]);
     expect(await inSchema(`"prefixItems": [{}], "items": { "type": "string" }, "minItems": 2`)).to.eql([]);
-    expect(await inSchema(`"anyOf": [{ "items": false }, {}], "minItems": 2`)).to.eql([]);
+    expect(await inSchema(`"anyOf": [{ "items": false }, {}], "minItems": 2`)).to.eql(["'minItems' is 2, but 'items' in 'anyOf/0' allows no items, so no array matches 'anyOf/0'"]);
   });
 
   test("minProperties with properties that aren't allowed", async () => {
@@ -324,7 +329,43 @@ describe("contradictory-limits", () => {
     expect(await inSchema(`"properties": { "a": {}, "b": {} }, "additionalProperties": false, "minProperties": 2`)).to.eql([]);
     expect(await inSchema(`"properties": { "a": {} }, "patternProperties": { "^x-": {} }, "additionalProperties": false, "minProperties": 2`)).to.eql([]);
     expect(await inSchema(`"properties": { "a": {} }, "additionalProperties": { "type": "string" }, "minProperties": 2`)).to.eql([]);
-    expect(await inSchema(`"anyOf": [{ "additionalProperties": false }, {}], "minProperties": 2`)).to.eql([]);
+    expect(await inSchema(`"anyOf": [{ "additionalProperties": false }, {}], "minProperties": 2`)).to.eql(["'minProperties' is 2, but 'additionalProperties' in 'anyOf/0' allows no properties, so no object matches 'anyOf/0'"]);
+  });
+
+  test("a branch with limits that contradict what's around it", async () => {
+    /** @type (keywords: string) => Promise<string[]> */
+    const inSchema = (keywords) => reasons(`{ "$schema": "${draft2020}", ${keywords} }`);
+
+    const json = `{ "$schema": "${draft2020}", "minimum": 5, "anyOf": [{ "multipleOf": 2 }, { "maximum": 3 }] }`;
+    const file = await lint(json);
+    expect(file.messages.map((message) => message.reason)).to.eql(["'minimum' is greater than 'maximum' in 'anyOf/1', so no number matches 'anyOf/1'"]);
+    expect(file.messages[0].column).to.equal(json.indexOf(`{ "maximum"`) + 1);
+
+    expect(await inSchema(`"maxLength": 3, "oneOf": [{ "minLength": 5 }, { "pattern": "a" }]`)).to.eql(["'minLength' in 'oneOf/0' is greater than 'maxLength', so no string matches 'oneOf/0'"]);
+    expect(await inSchema(`"minimum": 1, "maximum": 9, "anyOf": [{ "multipleOf": 10 }, {}]`)).to.eql(["No multiple of 10 is between 'minimum' and 'maximum', so no number matches 'anyOf/0'"]);
+    expect(await inSchema(`"items": false, "anyOf": [{ "minItems": 1 }, {}]`)).to.eql(["'minItems' in 'anyOf/0' is 1, but 'items' allows no items, so no array matches 'anyOf/0'"]);
+    expect(await inSchema(`"properties": { "a": {} }, "additionalProperties": false, "anyOf": [{ "minProperties": 2 }, {}]`)).to.eql(["'minProperties' in 'anyOf/0' is 2, but 'additionalProperties' allows at most 1 property, so no object matches 'anyOf/0'"]);
+    expect(await inSchema(`"required": ["a"], "maxProperties": 1, "anyOf": [{ "required": ["b"] }, {}]`)).to.eql(["2 properties are required, but 'maxProperties' allows at most 1, so no object matches 'anyOf/0'"]);
+    expect(await inSchema(`"minimum": 5, "allOf": [{ "anyOf": [{ "maximum": 3 }, {}] }]`)).to.eql(["'minimum' is greater than 'maximum' in 'anyOf/0' in 'allOf', so no number matches 'anyOf/0' in 'allOf'"]);
+  });
+
+  test("a branch is only reported for what's between it and what's around it", async () => {
+    /** @type (keywords: string) => Promise<string[]> */
+    const inSchema = (keywords) => reasons(`{ "$schema": "${draft2020}", ${keywords} }`);
+
+    // The branch's own
+    expect(await inSchema(`"minimum": 4, "anyOf": [{ "minimum": 5, "maximum": 3 }, {}]`)).to.eql(["'minimum' is greater than 'maximum', so no number is valid"]);
+    expect(await inSchema(`"required": ["a"], "anyOf": [{ "required": ["b", "c"], "maxProperties": 1 }, {}]`)).to.have.length(2);
+    // What's around it
+    expect(await inSchema(`"minimum": 5, "maximum": 3, "anyOf": [{ "maximum": 1 }, {}]`)).to.eql(["'minimum' is greater than 'maximum', so no number is valid"]);
+    const messages = await inSchema(`"required": ["a", "b"], "maxProperties": 1, "anyOf": [{ "required": ["c"] }, {}]`);
+    expect(messages.filter((message) => message.includes("matches"))).to.eql([]);
+    expect(messages).not.to.eql([]);
+    // Both are in the applied schema
+    expect(await inSchema(`"$ref": "#/$defs/a", "$defs": { "a": { "minimum": 5, "anyOf": [{ "maximum": 3 }, {}] } }`)).to.have.length(1);
+    expect(await inSchema(`"$ref": "#/$defs/a", "$defs": { "a": { "required": ["a"], "maxProperties": 1, "anyOf": [{ "required": ["b"] }, {}] } }`)).to.have.length(1);
+
+    expect(await inSchema(`"minimum": 5, "anyOf": [{ "maximum": 7 }, { "maximum": 9 }]`)).to.eql([]);
   });
 
   test("properties named like limits aren't keywords", async () => {

@@ -43,9 +43,16 @@ It checks these limits:
 The limits come from the schema and from the schemas that have to pass
 with it, like the ones in `allOf` and the one `$ref` refers to. When a
 limit comes from one of those, the message names it by the keyword that
-applies it, like `'maximum' in '$ref'`. Limits in `anyOf`, `oneOf`, `not`,
-and `if`/`then`/`else` don't count, because those schemas don't always
-have to pass. The rule doesn't compare limits in different subschemas,
+applies it, like `'maximum' in '$ref'`. Limits in `not` and
+`if`/`then`/`else` don't count, because those schemas don't always have to
+pass.
+
+Each schema in `anyOf` and `oneOf` is checked too, together with what has to
+pass alongside it. If their limits contradict each other, no value of that
+type matches that schema, even though it might match others. The message says
+which schema it is, like `'anyOf/0'` for the first one in `anyOf`.
+
+The rule doesn't compare limits in different subschemas,
 like two schemas in `properties`. It has no options.
 
 ## Examples
@@ -165,6 +172,24 @@ like two schemas in `properties`. It has no options.
 
 > 'minProperties' is 3, but 'additionalProperties' allows at most 2 properties, so no object is valid
 
+#### A limit that a schema in `anyOf` contradicts
+
+An array with 1 or 2 items is never valid, because `minItems` requires 3.
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "minItems": 3,
+  "anyOf": [
+    { "maxItems": 2 },
+    { "items": { "type": "string" } }
+  ]
+}
+```
+
+> 'minItems' is greater than 'maxItems' in 'anyOf/0', so no array matches 'anyOf/0'
+
 ### Not reported
 
 #### Equal inclusive limits allow one number
@@ -190,10 +215,22 @@ like two schemas in `properties`. It has no options.
 
 #### A limit in a schema that doesn't have to pass
 
+A quantity has to be at least 5 only if the order is wholesale.
+
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "minimum": 5,
-  "anyOf": [{ "maximum": 3 }, { "type": "string" }]
+  "type": "object",
+  "properties": {
+    "wholesale": { "type": "boolean" },
+    "quantity": { "type": "integer", "maximum": 100 }
+  },
+  "required": ["wholesale"],
+  "if": {
+    "properties": { "wholesale": { "const": true } }
+  },
+  "then": {
+    "properties": { "quantity": { "minimum": 5 } }
+  }
 }
 ```
