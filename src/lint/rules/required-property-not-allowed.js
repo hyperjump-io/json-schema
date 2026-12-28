@@ -47,7 +47,7 @@ const requiredPropertyNotAllowed = lintRule({ origin: "json-schema-lint:required
 
     /** @type (entry: MustPass) => boolean */
     const rejectsUnevaluated = ({ keyword }) => operationsOf(keyword.group.expression)
-      .some((operation) => operation.op === "eachProperty" && "unevaluated" in operation.select && allowsNothing(operation.of, schemaNodes, lowered));
+      .some((operation) => operation.op === "eachProperty" && "unevaluated" in operation.select && allowsNothing(document, operation.of));
 
     /** @type (entry: MustPass, name: string) => boolean */
     const mightMark = ({ keyword, schema }, name) => {
@@ -63,7 +63,7 @@ const requiredPropertyNotAllowed = lintRule({ origin: "json-schema-lint:required
 
         const { name } = operation;
         const rejecting = propertyOperations(applied, name)
-          ?.find(({ of }) => allowsNothing(of, schemaNodes, lowered));
+          ?.find(({ of }) => allowsNothing(document, of));
         const rejectingEntry = rejecting === undefined
           ? mustPass.find((entry) => rejectsUnevaluated(entry) && !mightMark(entry, name))
           : /** @type MustPass */ (mustPassOf.get(rejecting.keyword));

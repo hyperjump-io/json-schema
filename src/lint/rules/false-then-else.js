@@ -1,4 +1,3 @@
-import { visit } from "unist-util-visit";
 import { allowsNothing } from "../allows-nothing.js";
 import { keywordApplying } from "../applied.js";
 import { second } from "../bounds.js";
@@ -6,7 +5,7 @@ import { documentForLint } from "../document.js";
 import { lintRule } from "../lint-rule.js";
 
 /**
- * @import { JsonSchemaDocumentNode, JsonSchemaKeywordNode, JsonSchemaNode } from "../../schema/schema-ast.d.ts"
+ * @import { JsonSchemaDocumentNode, JsonSchemaKeywordNode } from "../../schema/schema-ast.d.ts"
  * @import { Expression } from "../../kernel/kernel.d.ts"
  */
 
@@ -23,15 +22,7 @@ const falseThenElse = lintRule({ origin: "json-schema-lint:false-then-else", url
     return;
   }
 
-  /** @type Map<string, JsonSchemaNode> */
-  const schemaNodes = new Map();
-  visit(tree, "json-schema", (node) => {
-    const schemaNode = /** @type JsonSchemaNode */ (node);
-    schemaNodes.set(schemaNode.location, schemaNode);
-  });
-
-  const lowered = document.schemas;
-  for (const keywords of lowered.values()) {
+  for (const keywords of document.schemas.values()) {
     for (const keyword of keywords) {
       const { expression } = keyword.group;
       if (expression.op !== "cases" || expression.cases.length !== 1 || keywordApplying(keyword, expression.cases[0][0]) !== keyword.keywordNode) {
@@ -42,7 +33,7 @@ const falseThenElse = lintRule({ origin: "json-schema-lint:false-then-else", url
       const thenNode = keywordApplying(keyword, then);
       const elseNode = keywordApplying(keyword, expression.otherwise);
       /** @type (node: JsonSchemaKeywordNode | undefined, branch: Expression | null) => boolean */
-      const isFalse = (node, branch) => node !== undefined && branch !== null && allowsNothing(branch, schemaNodes, lowered);
+      const isFalse = (node, branch) => node !== undefined && branch !== null && allowsNothing(document, branch);
       const ifName = `'${keyword.keywordNode.children[0].value}'`;
 
       if (thenNode && elseNode && isFalse(thenNode, then) && isFalse(elseNode, expression.otherwise)) {

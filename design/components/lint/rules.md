@@ -55,6 +55,14 @@
   `no-effect` skips unknown keywords, so `unknown-keyword`'s
   `ignore` works.
 
+- `keyword-allows-nothing` reports `not: {}` only where `false` could replace
+  the schema: in a dialect with boolean schemas, and without anything `false`
+  can't say, like a `description`. A dialect doesn't say whether it has
+  boolean schemas, so having `const` is what says so. Both came in draft-06.
+- `keyword-allows-nothing` reports a `$ref` to a schema that allows nothing.
+  Rejected: leaving it out as something done on purpose. `false` says it
+  more clearly, and otherwise the schema it refers to is a mistake.
+
 ## Writing a rule
 
 - Rules that differ only by keyword are one rule

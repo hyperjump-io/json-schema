@@ -18,7 +18,7 @@ might not, so it's an error in the recommended preset.
 
 If something is missing, add it. Otherwise, remove the keyword. If the empty
 array allows nothing, removing it means every value is allowed, so if you
-meant to allow nothing, use `false` or `not: {}`.
+meant to allow nothing, use `false`, or `not: {}` in draft-04.
 
 Where an empty array is allowed, like `enum` after draft-04,
 [`keyword-allows-nothing`](keyword-allows-nothing.md) and

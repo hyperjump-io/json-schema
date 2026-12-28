@@ -72,9 +72,50 @@ describe("keyword-allows-nothing", () => {
     expect((await lint(`{ "$schema": "${draft202012}", "anyOf": [false, { "type": "string" }] }`)).messages).to.eql([]);
   });
 
-  test("a reference to a schema that allows nothing isn't reported", async () => {
-    expect((await lint(`{ "$schema": "${draft202012}", "$ref": "#/$defs/never", "$defs": { "never": false } }`)).messages).to.eql([]);
-    expect((await lint(`{ "$schema": "${draft202012}", "allOf": [{ "$ref": "#/$defs/never" }], "$defs": { "never": false } }`)).messages).to.eql([]);
+  test("not with a schema that allows everything", async () => {
+    const reason = "'not' allows nothing. Use 'false' as the schema instead.";
+    /** @type (dialectUri: string, schema: string) => Promise<string[]> */
+    const inProperty = async (dialectUri, schema) => (await lint(`{ "$schema": "${dialectUri}", "properties": { "a": ${schema} } }`)).messages.map((message) => message.reason);
+
+    for (const dialectUri of [draft202012, "http://json-schema.org/draft-07/schema#", "http://json-schema.org/draft-06/schema#"]) {
+      expect(await inProperty(dialectUri, `{ "not": {} }`)).to.eql([reason]);
+    }
+    expect(await inProperty(draft202012, `{ "not": true }`)).to.eql([reason]);
+    expect(await inProperty(draft202012, `{ "not": { "minLength": 0 } }`)).to.eql([reason]);
+    expect(await inProperty(draft202012, `{ "type": "string", "not": {} }`)).to.eql([reason]);
+    expect(await inProperty(draft202012, `{ "not": { "type": "string" } }`)).to.eql([]);
+
+    // Draft-04 doesn't have boolean schemas
+    expect(await inProperty("http://json-schema.org/draft-04/schema#", `{ "not": {} }`)).to.eql([]);
+
+    // `false` can't say these
+    expect(await inProperty(draft202012, `{ "description": "Removed", "not": {} }`)).to.eql([]);
+    expect(await inProperty(draft202012, `{ "$comment": "Removed", "not": {} }`)).to.eql([]);
+    expect(await inProperty(draft202012, `{ "$anchor": "never", "not": {} }`)).to.eql([]);
+  });
+
+  test("a reference to a schema that allows nothing", async () => {
+    const reason = "'$ref' allows nothing, so nothing is valid against it";
+    /** @type (schema: string) => Promise<string[]> */
+    const reasons = async (schema) => (await lint(schema)).messages.map((message) => message.reason);
+
+    expect(await reasons(`{ "$schema": "${draft202012}", "$ref": "#/$defs/never", "$defs": { "never": false } }`)).to.eql([reason]);
+    expect(await reasons(`{ "$schema": "${draft202012}", "allOf": [{ "$ref": "#/$defs/never" }], "$defs": { "never": false } }`)).to.eql([reason]);
+    expect(await reasons(`{ "$schema": "${draft202012}", "$ref": "#never", "$defs": { "never": { "$anchor": "never", "type": "string", "const": 1 } } }`)).to.eql([reason]);
+    expect(await reasons(`{ "$schema": "${draft202012}", "$ref": "#/$defs/name", "$defs": { "name": { "type": "string" } } }`)).to.eql([]);
+    expect(await reasons(`{ "$schema": "${draft202012}", "$ref": "#" }`)).to.eql([]);
+  });
+
+  test("a schema that's a reference to one that allows nothing", async () => {
+    /** @type (name: string) => Promise<string[]> */
+    const reasons = async (name) => (await lint(`{
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": { "a": { "$ref": "#/definitions/${name}" } },
+      "definitions": { "never": false, "name": { "type": "string" } }
+    }`)).messages.map((message) => message.reason);
+
+    expect(await reasons("never")).to.eql(["'$ref' allows nothing, so nothing is valid against it"]);
+    expect(await reasons("name")).to.eql([]);
   });
 
   test("keywords that allow nothing for properties or items aren't reported", async () => {

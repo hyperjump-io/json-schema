@@ -6,85 +6,172 @@ A keyword that nothing is valid against, so the schema it's in fails every
 instance. That's what `false` is for, so this is more likely a mistake or
 something missing. Examples are:
 
-- An empty `enum` or `type`
+- An empty `enum` or `type`, in drafts that allow one
 - `allOf` with a schema that allows nothing, like `false` or
   `{ "type": "string", "const": 1 }`
 - `anyOf` where every schema allows nothing
+- `$ref` to a schema that allows nothing
+- `not: {}`, in dialects that have boolean schemas
 
-It's found from what the keyword lowers to, so custom keywords are covered
-too.
+Fill in what's missing, or fix the part that can't pass. If you meant to allow
+nothing, use `false`. Draft-04 doesn't have boolean schemas, so use `not: {}`
+there.
 
-Only the schemas in the keyword's own value are followed. A `$ref` to a
-schema that allows nothing is often on purpose, so it isn't reported.
-Neither is a keyword that only rejects some properties or items, like
-`items: false` or `additionalProperties: false`. `not: {}` isn't reported
-either, because it's a common way to say "nothing" on purpose.
+The rule works from what keywords mean, so it covers custom keywords too.
+These aren't reported:
 
-The specs say `enum` should have at least one value. Where a spec says
-an array must have one, like `enum` in draft-04 or `type` and `anyOf` in
-v1, [`empty-array`](empty-array.md) reports it as an error instead. It
+- `not: {}` in draft-04, or in a schema that `false` can't replace, because it
+  has something like a `description` or an `$id`.
+- A keyword that only rejects some properties or items, like `items: false` or
+  `additionalProperties: false`.
+- Schemas in `allOf` that each allow something but have no values in common,
+  like `{ "type": "string" }` and `{ "type": "number" }`. The rule checks each
+  schema on its own.
+
+Where a spec says an array can't be empty, like `anyOf`, or `enum` in
+draft-04, [`empty-array`](empty-array.md) reports it as an error instead. It
 has no options.
 
 ## Examples
 
 ### Reported
 
-#### An empty enum
+#### An empty `enum`
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "enum": []
+  "type": "object",
+  "properties": {
+    "status": { "enum": [] }
+  }
 }
 ```
 
 > 'enum' is empty, so nothing is valid against it
 
-#### An empty type
+#### An empty `type`
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "type": []
+  "type": "object",
+  "properties": {
+    "quantity": { "type": [] }
+  }
 }
 ```
 
 > 'type' is empty, so nothing is valid against it
 
-#### `allOf` with a schema that allows nothing
+#### `anyOf` with only `false`
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "allOf": [{ "type": "string" }, false]
+  "type": "object",
+  "properties": {
+    "email": { "type": "string" },
+    "phone": { "type": "string" }
+  },
+  "anyOf": [false]
 }
 ```
 
-> 'allOf' allows nothing, so nothing is valid against it
+> 'anyOf' allows nothing, so nothing is valid against it
 
-### Not reported
-
-#### An enum with values
+#### `not: {}`
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "enum": [null]
+  "type": "object",
+  "properties": {
+    "legacyId": { "not": {} }
+  }
 }
 ```
 
-#### An empty enum in draft-04, which empty-array reports
-
-```json
-{ "$schema": "http://json-schema.org/draft-04/schema#", "enum": [] }
-```
+> 'not' allows nothing. Use 'false' as the schema instead.
 
 #### A reference to a schema that allows nothing
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$ref": "#/$defs/never",
-  "$defs": { "never": false }
+  "type": "object",
+  "properties": {
+    "legacyId": { "$ref": "#/$defs/removed" }
+  },
+  "$defs": { "removed": false }
+}
+```
+
+> '$ref' allows nothing, so nothing is valid against it
+
+### Not reported
+
+#### `false`
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "legacyId": false
+  }
+}
+```
+
+#### `not: {}` with a `description`
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "legacyId": {
+      "description": "Removed in version 2. Use id instead.",
+      "not": {}
+    }
+  }
+}
+```
+
+#### `not: {}` in draft-04
+
+```json
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "properties": {
+    "legacyId": { "not": {} }
+  }
+}
+```
+
+#### An `enum` with values
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "status": { "enum": ["pending", "shipped", "delivered"] }
+  }
+}
+```
+
+#### An empty `enum` in draft-04
+
+`empty-array` reports this one, as an error.
+
+```json
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "properties": {
+    "status": { "enum": [] }
+  }
 }
 ```
