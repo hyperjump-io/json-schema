@@ -45,8 +45,27 @@ describe("contradictory-not", () => {
     expect(await inSchema(`"not": { "type": "string" }`)).to.eql([]);
   });
 
-  test("schemas that don't have to pass", async () => {
-    expect(await inSchema(`"anyOf": [{ "type": "string" }, {}], "not": { "type": "string" }`)).to.eql([]);
+  test("a branch and what's around it", async () => {
+    expect(await inSchema(`"anyOf": [{ "type": "string" }, {}], "not": { "type": "string" }`)).to.eql(["'not' rejects everything that 'type' in 'anyOf/0' allows, so 'anyOf/0' never matches"]);
+    expect(await inSchema(`"not": { "required": ["a"] }, "oneOf": [{ "required": ["b"] }, { "required": ["a", "c"] }]`)).to.eql(["'not' rejects everything that 'required' in 'oneOf/1' allows, so 'oneOf/1' never matches"]);
+    expect(await inSchema(`"type": "string", "anyOf": [{ "not": { "type": "string" } }, {}]`)).to.eql(["'not' in 'anyOf/0' rejects everything that 'type' allows, so 'anyOf/0' never matches"]);
+    expect(await inSchema(`"type": "object", "not": { "type": "object", "required": ["a"] }, "anyOf": [{ "required": ["a"] }, {}]`)).to.eql(["'not' rejects everything the other keywords allow, so 'anyOf/0' never matches"]);
+  });
+
+  test("a branch that can match, or that's reported another way", async () => {
+    expect(await inSchema(`"not": { "required": ["a", "b"] }, "anyOf": [{ "required": ["a"] }, { "required": ["b"] }]`)).to.eql([]);
+    // No branch matches
+    expect(await inSchema(`"not": { "type": "string" }, "anyOf": [{ "type": "string" }, { "type": "string", "minLength": 1 }]`)).to.eql(["'not' rejects everything that 'anyOf' allows, so nothing is valid"]);
+    // The branch's own
+    expect(await inSchema(`"minLength": 1, "anyOf": [{ "type": "string", "not": { "type": "string" } }, {}]`)).to.eql(["'not' rejects everything that 'type' allows, so nothing is valid"]);
+    // Both are in the applied schema
+    expect(await inSchema(`"$ref": "#/$defs/a", "$defs": { "a": { "type": "string", "anyOf": [{ "not": { "type": "string" } }, {}] } }`)).to.have.length(1);
+  });
+
+  test("a contradiction between the other keywords", async () => {
+    // `contradictory-types` reports these
+    expect(await inSchema(`"type": "string", "allOf": [{ "type": "number" }], "not": { "minLength": 3 }`)).to.eql([]);
+    expect(await inSchema(`"type": "string", "anyOf": [{ "type": "number" }, {}], "not": { "minLength": 3 }`)).to.eql([]);
   });
 
   test("keywords that allow nothing on their own", async () => {

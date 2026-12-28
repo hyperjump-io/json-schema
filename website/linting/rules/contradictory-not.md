@@ -12,6 +12,11 @@ schema, like the ones in `allOf` and the one `$ref` refers to. When a keyword
 comes from one of those, the message names the keyword that applies it, like
 `'required' in '$ref'`.
 
+Each schema in `anyOf` and `oneOf` is checked too, together with what has to
+pass alongside it. If a `not` on either side rejects everything the rest
+allows, that schema never matches, even though others might. The message says
+which schema it is, like `'oneOf/0'` for the first one in `oneOf`.
+
 It only reports what it can be sure of, so it doesn't notice that a `pattern`
 matches everything another `pattern` does, for example. It has no options.
 
@@ -59,6 +64,28 @@ but together they are.
 ```
 
 > 'not' rejects everything the other keywords allow, so nothing is valid
+
+#### `not` that rejects a schema in `oneOf`
+
+An object can't have a `coupon`, so the second schema never matches.
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "card": { "type": "string" },
+    "coupon": { "type": "string" }
+  },
+  "not": { "required": ["coupon"] },
+  "oneOf": [
+    { "required": ["card"] },
+    { "required": ["coupon"] }
+  ]
+}
+```
+
+> 'not' rejects everything that 'required' in 'oneOf/1' allows, so 'oneOf/1' never matches
 
 ### Not reported
 

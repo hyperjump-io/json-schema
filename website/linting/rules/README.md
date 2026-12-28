@@ -72,7 +72,7 @@ its options, and has examples of what it reports and what it doesn't.
 
 | Rule | Reports |
 | --- | --- |
-| [`contradictory-not`](contradictory-not.md) | `not` that rejects everything the other keywords allow, like `not: { "required": ["id"] }` next to a `$ref` to a schema that requires `id`. Nothing is valid. |
+| [`contradictory-not`](contradictory-not.md) | `not` that rejects everything the other keywords allow, like `not: { "required": ["id"] }` next to a `$ref` to a schema that requires `id`. Nothing is valid, or nothing matches the schema in `anyOf` or `oneOf` it contradicts. |
 | [`covered-one-of-schemas`](covered-one-of-schemas.md) | A schema in `oneOf` that allows nothing another one doesn't. A value it matches always fails. |
 | [`duplicate-all-of-any-of-schemas`](duplicate-all-of-any-of-schemas.md) | A schema in `allOf` or `anyOf` that's the same as one before it. It has no effect. |
 | [`duplicate-one-of-schemas`](duplicate-one-of-schemas.md) | A schema in `oneOf` that's the same as one before it. A value it matches always fails. |
