@@ -2,13 +2,22 @@
 
 In `recommended`, as a warning.
 
-`contentSchema` without a sibling `contentMediaType`. `contentSchema`
-describes a string's content once it's interpreted as the media type, so
-without a media type, it isn't an annotation. The specs say it should be
-ignored, which is why this is a lint rule rather than an error.
+`contentSchema` without `contentMediaType`. `contentSchema` describes what's
+inside a string, like JSON that's been serialized, and `contentMediaType` says
+what kind of content that is. Without it, tools that read `contentSchema`
+should ignore it.
 
-It finds the keywords by URI, so it works in every dialect that has
-`contentSchema` (2019-09 and later). It has no options.
+To fix it, add `contentMediaType`, which is usually `application/json`. If the
+value is JSON itself, not a string with JSON in it, describe it with keywords
+like `type` and `properties` instead. Validation doesn't check a string's
+content, even with both keywords.
+
+`contentMediaType` has to be in the same schema. One in `allOf` or behind a
+`$ref` doesn't count, and `contentEncoding` isn't enough, because it only says
+how the content is encoded.
+
+The rule applies to 2019-09 and later, which have `contentSchema`. It has no
+options.
 
 ## Examples
 
@@ -19,8 +28,16 @@ It finds the keywords by URI, so it works in every dialect that has
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "type": "string",
-  "contentSchema": { "type": "object" }
+  "type": "object",
+  "properties": {
+    "payload": {
+      "type": "string",
+      "contentSchema": {
+        "type": "object",
+        "required": ["event"]
+      }
+    }
+  }
 }
 ```
 
@@ -33,16 +50,16 @@ It finds the keywords by URI, so it works in every dialect that has
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "contentMediaType": "application/json",
-  "contentSchema": { "type": "object" }
-}
-```
-
-#### draft-07 doesn't have `contentSchema`
-
-```json
-{
-  "$schema": "http://json-schema.org/draft-07/schema#",
-  "contentSchema": true
+  "type": "object",
+  "properties": {
+    "payload": {
+      "type": "string",
+      "contentMediaType": "application/json",
+      "contentSchema": {
+        "type": "object",
+        "required": ["event"]
+      }
+    }
+  }
 }
 ```
