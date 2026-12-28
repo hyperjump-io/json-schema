@@ -139,6 +139,7 @@ describe("no-effect", () => {
     expect(await reasons(`{ "$schema": "${draft202012}", "additionalProperties": true }`)).to.eql(["'additionalProperties' has no effect"]);
   });
 
+  // Rules about these keywords report them, and say why
   test("a keyword without effect because of its siblings", async () => {
     expect(await reasons(`{
       "$schema": "${draft202012}",
@@ -150,7 +151,9 @@ describe("no-effect", () => {
           "minContains": 0
         }
       }
-    }`)).to.eql(["'contentSchema' has no effect"]);
+    }`)).to.eql([]);
+    expect(await reasons(`{ "$schema": "${draft201909}", "additionalItems": false }`)).to.eql([]);
+    expect(await reasons(`{ "$schema": "${draft201909}", "items": { "type": "string" }, "additionalItems": true }`)).to.eql([]);
   });
 
   test("an unknown keyword", async () => {

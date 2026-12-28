@@ -87,6 +87,8 @@ const keywordsWithoutEffect = (document, schemaNode, keywords) => {
     if (keyword === undefined) {
       // A sibling that every keyword that reads it lowers the same without
       return keywords.some(({ sourceNodes }) => sourceNodes.includes(keywordNode));
+    } else if (isWithoutSibling(document, keyword)) {
+      return false;
     }
 
     const effect = effectOf(document, keyword);
@@ -112,6 +114,18 @@ const keywordsWithoutEffect = (document, schemaNode, keywords) => {
       return propertyOperations([keyword], name)?.length !== 0 && propertyOperations(others, name)?.length === 0;
     });
   });
+};
+
+/**
+ * Whether a keyword does nothing because a sibling it depends on isn't there
+ * or isn't the right kind, like `contentSchema` without `contentMediaType`. A
+ * rule about those keywords reports it, and says why.
+ *
+ * @type (document: LintDocument, keyword: LoweredKeyword) => boolean
+ */
+const isWithoutSibling = (document, { group, keywordNode }) => {
+  const { siblings } = document.definitions.keywords[keywordDefinitionUri(keywordNode.keywordUri)] ?? {};
+  return siblings !== undefined && group.expression.op === "pass";
 };
 
 /**

@@ -17,7 +17,9 @@ a keyword does anything comes from what it lowers to. This replaced
   removed, and which one reported it depended on whether it was a keyword's
   value (`propertyNames: {}` or `then: {}`). Something that has no effect
   because of what's around it is another rule's, whose message says why
-  (`unevaluated-without-effect`, `redundant-all-of-any-of-schemas`).
+  (`unevaluated-without-effect`, `redundant-all-of-any-of-schemas`). A
+  keyword that reads siblings and lowers to `pass` does nothing because of
+  them (`contentSchema`, `additionalItems`).
 - It reports the outermost thing with no effect, since what's in it goes
   with it.
 - It leaves out anything a reference finds, or could find by a name
