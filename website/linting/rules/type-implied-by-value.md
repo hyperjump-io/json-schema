@@ -2,28 +2,38 @@
 
 In `recommended`, as a warning.
 
-`type` next to `const` or `enum` when it allows the `const` value or every
-value in `enum`. Only those values are valid, and their types are already
-known, so `type` never fails on its own, which means removing it says the
-same thing with less. Some tools, like code generators, read `type` rather
-than the values, so turn this rule off if your tools read `type`.
+A `type` next to a `const` or `enum`, when it allows the `const` value or every
+value in the `enum`. The `const` or `enum` already says exactly which values are
+valid, so the `type` doesn't change anything. To fix it, remove the `type`.
 
-If `type` doesn't allow a value, it does have an effect. Then
-[`impossible-value`](impossible-value.md) reports the value instead. Next to an
-empty `enum`, nothing is valid, so `type` has no effect. `keyword-allows-nothing`
-reports the empty `enum`. It has no options.
+Some tools, like code generators, read the `type` rather than the values. If you
+use one, turn this rule off.
+
+If the `type` doesn't allow one of the values,
+[`impossible-value`](impossible-value.md) reports the value instead. For
+keywords other than `type`, see
+[`keyword-implied-by-value`](keyword-implied-by-value.md).
+
+The rule only compares keywords in the same schema, not in schemas that are
+combined with `allOf` or `$ref`. It applies to every dialect, but draft-04 doesn't
+have `const`. It has no options.
 
 ## Examples
 
 ### Reported
 
-#### Type with enum
+#### `type` with `enum`
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "type": "integer",
-  "enum": [1, 2, 3]
+  "type": "object",
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": ["pending", "shipped", "delivered"]
+    }
+  }
 }
 ```
 
@@ -34,8 +44,10 @@ reports the empty `enum`. It has no options.
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "type": "string",
-  "const": "ready"
+  "type": "object",
+  "properties": {
+    "version": { "type": "integer", "const": 2 }
+  }
 }
 ```
 
@@ -43,21 +55,26 @@ reports the empty `enum`. It has no options.
 
 ### Not reported
 
-#### A value type doesn't allow
+#### `enum` without `type`
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "type": "string",
-  "enum": ["a", null]
+  "type": "object",
+  "properties": {
+    "status": { "enum": ["pending", "shipped", "delivered"] }
+  }
 }
 ```
 
-#### Without `const` or `enum`
+#### `type` without `const` or `enum`
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "type": "string"
+  "type": "object",
+  "properties": {
+    "trackingNumber": { "type": "string" }
+  }
 }
 ```
