@@ -2,77 +2,90 @@
 
 In `recommended`, as a warning.
 
-`maximum`, `minimum`, `exclusiveMaximum`, or `exclusiveMinimum` beyond
-±9,007,199,254,740,991 (2⁵³ - 1) when `type` allows integers but not other
-numbers. Implementations that use IEEE 754 doubles for numbers, including
-JavaScript implementations like this one, can't represent every integer
-beyond that, so they might compare values to the limit inexactly.
+A limit beyond ±9007199254740991 (2⁵³ - 1), when the `type` only allows integers.
+Many implementations use double-precision numbers, including JavaScript ones like
+this one. Past that point, doubles can't represent every integer, so different
+integers become the same number. For example, a `maximum` of 9007199254740992 also
+accepts 9007199254740993, because JavaScript reads both as 9007199254740992.
 
-Limits like int64's maximum can be deliberate for implementations that use
-64-bit integers, so turn the rule off if your limits are deliberate. It
-only looks at `type` in the same schema. It has no options.
+If you don't need numbers that big, use a limit inside the range. If you do,
+consider making the value a string, so that every implementation keeps all its
+digits.
+
+Sometimes a limit like this is on purpose, like the highest 64-bit integer. If
+everything that reads your data uses 64-bit integers, turn this rule off.
+
+An exclusive limit of ±9007199254740992 isn't reported, because it's always
+compared correctly. Integers past it never round to one that it allows.
+
+The `type` can be in the same schema, or in one that has to pass wherever the
+limit applies, like the one `$ref` refers to. The rule applies to every dialect.
+It has no options.
 
 ## Examples
 
 ### Reported
 
-#### Limits beyond the safe range
+#### The highest 64-bit integer
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "type": "integer",
-  "maximum": 90071992547409980,
-  "minimum": -90071992547409980
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9223372036854775807
+    }
+  }
 }
 ```
 
-> 'maximum' is beyond the integers a double can represent exactly, so implementations that use doubles may compare it inexactly
->
-> 'minimum' is beyond the integers a double can represent exactly, so implementations that use doubles may compare it inexactly
-
-#### Limits at the edge of the safe range
-
-```json
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "type": "integer",
-  "exclusiveMaximum": 9007199254740992
-}
-```
-
-> 'exclusiveMaximum' is beyond the integers a double can represent exactly, so implementations that use doubles may compare it inexactly
-
-#### In a subschema
-
-```json
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "items": { "type": "integer", "maximum": 9223372036854776000 }
-}
-```
-
-> 'maximum' is beyond the integers a double can represent exactly, so implementations that use doubles may compare it inexactly
+> 'maximum' is beyond ±9007199254740991, so implementations that use doubles might compare it inexactly
 
 ### Not reported
 
-#### Limits at the edge of the safe range
+#### The highest safe integer
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "type": "integer",
-  "maximum": 9007199254740991,
-  "minimum": -9007199254740991
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    }
+  }
 }
 ```
 
-#### A type that allows other numbers
+#### An exclusive limit after the highest safe integer
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "type": "number",
-  "maximum": 1e+300
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "integer",
+      "minimum": 1,
+      "exclusiveMaximum": 9007199254740992
+    }
+  }
+}
+```
+
+#### A `type` that allows other numbers
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "distance": { "type": "number", "minimum": 0, "maximum": 1e20 }
+  }
 }
 ```

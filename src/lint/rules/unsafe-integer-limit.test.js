@@ -23,7 +23,19 @@ describe("unsafe-integer-limit", () => {
 
   test("limits at the edge of the safe range", async () => {
     expect(await reasons(`{ "$schema": "${draft2020}", "type": "integer", "maximum": 9007199254740991, "minimum": -9007199254740991 }`)).to.eql([]);
-    expect(await reasons(`{ "$schema": "${draft2020}", "type": "integer", "exclusiveMaximum": 9007199254740992 }`)).to.eql([message("exclusiveMaximum")]);
+    expect(await reasons(`{ "$schema": "${draft2020}", "type": "integer", "maximum": 9007199254740992 }`)).to.eql([message("maximum")]);
+  });
+
+  test("exclusive limits at the edge of the safe range", async () => {
+    // 9007199254740993 rounds to 9007199254740992, which isn't allowed either
+    expect(await reasons(`{ "$schema": "${draft2020}", "type": "integer", "exclusiveMaximum": 9007199254740992, "exclusiveMinimum": -9007199254740992 }`)).to.eql([]);
+    expect(await reasons(`{ "$schema": "${draft2020}", "type": "integer", "exclusiveMaximum": 9007199254740994 }`)).to.eql([message("exclusiveMaximum")]);
+    expect(await reasons(`{ "$schema": "http://json-schema.org/draft-04/schema#", "type": "integer", "maximum": 9007199254740992, "exclusiveMaximum": true }`)).to.eql([]);
+  });
+
+  test("a type in another schema", async () => {
+    expect(await reasons(`{ "$schema": "${draft2020}", "maximum": 9223372036854775807, "$ref": "#/$defs/a", "$defs": { "a": { "type": "integer" } } }`)).to.eql([message("maximum")]);
+    expect(await reasons(`{ "$schema": "${draft2020}", "maximum": 9223372036854775807, "$ref": "#/$defs/a", "$defs": { "a": { "type": "number" } } }`)).to.eql([]);
   });
 
   test("a type that allows other numbers", async () => {
@@ -56,4 +68,4 @@ const lint = async (json) => {
 const reasons = async (json) => (await lint(json)).messages.map((message) => message.reason);
 
 /** @type (name: string) => string */
-const message = (name) => `'${name}' is beyond the integers a double can represent exactly, so implementations that use doubles may compare it inexactly`;
+const message = (name) => `'${name}' is beyond ±9007199254740991, so implementations that use doubles might compare it inexactly`;
