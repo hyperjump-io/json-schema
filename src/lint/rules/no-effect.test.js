@@ -281,7 +281,7 @@ describe("no-effect", () => {
     expect(await reasons(`{ "$schema": "https://json-schema.org/draft/2020-12/schema", "type": "string", "allOf": [{ "pattern": "[" }] }`)).to.eql(["Expected a regular expression"]);
   });
 
-  // Without it, `required-property-not-defined` reports the property
+  // Without it, `undefined-required` reports the property
   test("properties that only says a required property can have any value", async () => {
     expect(await reasons(`{ "$schema": "https://json-schema.org/draft/2020-12/schema", "properties": { "p": { "type": "object", "properties": { "name": true }, "required": ["name"] } } }`)).to.eql([]);
     expect(await reasons(`{ "$schema": "https://json-schema.org/draft/2020-12/schema", "properties": { "p": { "type": "object", "patternProperties": { "^n": {} }, "required": ["name"] } } }`)).to.eql([]);

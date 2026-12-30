@@ -106,7 +106,7 @@ const keywordsWithoutEffect = (document, schemaNode, keywords) => {
 
     // A keyword that's all that defines a property the group requires says
     // the property is meant to have any value, which is what
-    // `required-property-not-defined` asks for
+    // `undefined-required` asks for
     const others = group.schemas
       .flatMap((member) => document.reached.get(/** @type JsonSchemaNode */ (member)) ?? [])
       .filter((other) => other.keywordNode !== keywordNode);

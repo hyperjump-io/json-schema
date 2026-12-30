@@ -18,7 +18,7 @@ you about them, but lint rules can.
 ```
 
 ```text
-7:16-7:22 warning 'nmae' isn't defined by 'properties' or 'patternProperties', so it can have any value  required-property-not-defined  json-schema-lint
+7:16-7:22 warning 'nmae' isn't defined by 'properties' or 'patternProperties', so it can have any value  undefined-required  json-schema-lint
 ```
 
 Every rule has a page, with examples, that explains what it reports, why

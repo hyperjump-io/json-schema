@@ -27,7 +27,7 @@ import { nodeFor } from "../utilities.js";
  *
  * @type import("unified-lint-rule").Plugin<JsonSchemaDocumentNode, void>
  */
-const requiredPropertyNotDefined = lintRule({ origin: "json-schema-lint:required-property-not-defined", url: "https://hyperjump.io/json-schema/linting/rules/required-property-not-defined/" }, async (tree, file) => {
+const undefinedRequired = lintRule({ origin: "json-schema-lint:undefined-required", url: "https://hyperjump.io/json-schema/linting/rules/undefined-required/" }, async (tree, file) => {
   const document = await documentForLint(tree, file);
   if (document === undefined) {
     return;
@@ -78,7 +78,7 @@ const requiredPropertyNotDefined = lintRule({ origin: "json-schema-lint:required
   }
 });
 
-export default requiredPropertyNotDefined;
+export default undefinedRequired;
 
 /**
  * The properties a keyword's expression names with `hasProperty`: the ones
@@ -105,16 +105,15 @@ const namedIn = (expression) => {
 /**
  * Where a property name is in a keyword's value: the item that's the name
  * in an array, like `required`'s, or in an object, like
- * `dependentRequired`'s, the key that's the name, or the item that's the
- * name in one of its arrays.
+ * `dependentRequired`'s, the entry with the name, or the item that's the
+ * name in one of its arrays. It isn't the entry's key, because a key has no
+ * location, which is all a message has if the schema has no positions.
  *
  * @type (keywordNode: JsonSchemaKeywordNode, name: string) => Node | undefined
  */
 const nameNode = (keywordNode, name) => {
   const found = nodeFor(keywordNode, name);
-  if (found?.type === "json-property") {
-    return /** @type {{ children: Node[] }} */ (/** @type unknown */ (found)).children[0];
-  } else if (found !== undefined) {
+  if (found !== undefined) {
     return found;
   }
 

@@ -8,8 +8,8 @@ a keyword does anything comes from what it lowers to. This replaced
   invalid, so what the fixed schema does isn't known.
 - `no-effect` doesn't report a keyword that's all that defines a required
   property: it's how a schema says any value is allowed, and
-  `required-property-not-defined` would report its absence, so the two
-  rules would contradict. Rejected: `required-property-not-defined` not
+  `undefined-required` would report its absence, so the two
+  rules would contradict. Rejected: `undefined-required` not
   counting `true` and `{}` as defining a property, which leaves no way to
   say any value is meant.
 - `no-effect` replaced `keyword-without-effect`, `empty-catch-all-schema`,

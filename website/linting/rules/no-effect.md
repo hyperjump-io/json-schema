@@ -33,7 +33,7 @@ These do have an effect, so they aren't reported:
 - The only keyword that defines a required property, like
   `properties: { "name": true }` if `name` is required. It says that any value
   is meant, which is what
-  [`required-property-not-defined`](required-property-not-defined.md) asks for.
+  [`undefined-required`](undefined-required.md) asks for.
 - A keyword or schema that a reference refers to, or that has an `$id`, an
   `$anchor`, or a `$dynamicAnchor` in it. A reference would break without it.
 

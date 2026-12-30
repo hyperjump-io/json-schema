@@ -271,15 +271,22 @@ describe("operations", () => {
     const registry = new SchemaRegistry().with(v1({ $id: "https://example.com/lint", type: "object", properties: { name: { type: "string" } }, required: ["nmae"] }));
     const messages = await lint(jsonSchema, "https://example.com/lint", { registry });
 
-    expect(messages.map(({ ruleId }) => ruleId)).to.include("required-property-not-defined");
+    expect(messages.map(({ ruleId }) => ruleId)).to.include("undefined-required");
   });
 
   test("lint a schema given as a value", async () => {
     const messages = await lint(jsonSchema, v1({ type: "object", properties: { name: { type: "string" } }, required: ["nmae"] }));
 
-    expect(messages.map(({ ruleId }) => ruleId)).to.eql(["required-property-not-defined"]);
+    expect(messages.map(({ ruleId }) => ruleId)).to.eql(["undefined-required"]);
     expect(messages[0].documentUri).to.match(/^urn:uuid:/);
     expect(messages[0].place).to.equal(undefined);
+  });
+
+  test("lint a schema value with a problem with a property's name", async () => {
+    const messages = await lint(jsonSchema, v1({ type: "object", properties: { name: { type: "string" } }, dependentRequired: { nmae: ["name"] } }));
+
+    expect(messages.map(({ ruleId }) => ruleId)).to.eql(["undefined-required"]);
+    expect(messages[0].valueLocation).to.match(/#\/dependentRequired\/nmae$/);
   });
 
   test("lint a schema value with problems", async () => {

@@ -240,7 +240,7 @@ for (const result of results) {
 
 ```text
 'nmae' isn't defined by 'properties' or 'patternProperties', so it can have any value
-https://hyperjump.io/json-schema/linting/rules/required-property-not-defined/
+https://hyperjump.io/json-schema/linting/rules/undefined-required/
 ```
 
 Every message links to its rule's page, which explains the problem and how

@@ -7,16 +7,16 @@ import { jsonSchemaConfig } from "../../json-schema.js";
 import { SchemaRegistry } from "../../registry/schema-registry.js";
 import { jsonSchemaResolve } from "../../schema/resolve.js";
 import { draft202012Dialect } from "../../dialects/draft-2020-12/index.js";
-import requiredPropertyNotDefined from "./required-property-not-defined.js";
+import undefinedRequired from "./undefined-required.js";
 
 const draft2020 = "https://json-schema.org/draft/2020-12/schema";
 
-describe("required-property-not-defined", () => {
+describe("undefined-required", () => {
   test("not in properties", async () => {
     const json = `{ "$schema": "${draft2020}", "properties": { "name": true }, "required": ["nmae"] }`;
     const file = await lint(json);
     expect(file.messages.map((message) => message.reason)).to.eql([message("nmae")]);
-    expect(file.messages[0].ruleId).to.equal("required-property-not-defined");
+    expect(file.messages[0].ruleId).to.equal("undefined-required");
     expect(file.messages[0].source).to.equal("json-schema-lint");
     expect(file.messages[0].fatal).to.equal(false);
     const offset = json.indexOf(`"nmae"`);
@@ -61,9 +61,10 @@ describe("required-property-not-defined", () => {
     const json = `{ "$schema": "${draft2020}", "properties": { "a": {} }, "dependentRequired": { "a": ["b"], "c": ["a"] } }`;
     const file = await lint(json);
     expect(file.messages.map((message) => message.reason)).to.eql([message("b"), message("c")]);
-    expect(file.messages.map((message) => message.place)).to.eql([`"b"`, `"c"`].map((name) => {
-      const offset = json.indexOf(name);
-      return { start: { line: 1, column: offset + 1, offset }, end: { line: 1, column: offset + 4, offset: offset + 3 } };
+    expect(file.messages.map((message) => message.place)).to.eql([`"b"`, `"c": ["a"]`].map((text) => {
+      const offset = json.indexOf(text);
+      const end = offset + text.length;
+      return { start: { line: 1, column: offset + 1, offset }, end: { line: 1, column: end + 1, offset: end } };
     }));
   });
 
@@ -151,7 +152,7 @@ describe("required-property-not-defined", () => {
 const lint = async (json) => {
   const file = new VFile({ path: "/schemas/a.schema.json", value: json });
   await linter()
-    .use(requiredPropertyNotDefined)
+    .use(undefinedRequired)
     .process(file);
   return file;
 };
@@ -181,7 +182,7 @@ const reasonsWithBase = async (json) => {
   const processor = unified()
     .use(rejsonParse)
     .use(jsonSchemaResolve, { session: new Hyperjump({ ...jsonSchema, registry }) })
-    .use(requiredPropertyNotDefined);
+    .use(undefinedRequired);
   await processor.run(processor.parse(file), file);
   return file.messages.map((message) => message.reason);
 };
