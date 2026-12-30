@@ -61,6 +61,12 @@ describe("invalid-content", () => {
     expect(await invalid({ contentEncoding: "x-custom" }, "anything")).to.eql([]);
   });
 
+  // `decoders` inherits these names from `Object.prototype`
+  test.each(["constructor", "__proto__"])("an encoding named %s isn't checked", async (encoding) => {
+    const schema = { contentEncoding: encoding, contentMediaType: "application/json" };
+    expect(await invalid(schema, `{ "a": 1 }`)).to.eql([]);
+  });
+
   test("JSON content", async () => {
     expect(await invalid({ contentMediaType: "application/json" }, `{ "a": 1 }`)).to.eql([]);
     expect(await invalid({ contentMediaType: "application/json" }, `{ "a": `)).to.eql(["'contentMediaType' says this is application/json, but it isn't valid JSON"]);
