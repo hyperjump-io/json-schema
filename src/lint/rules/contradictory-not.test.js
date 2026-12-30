@@ -62,6 +62,19 @@ describe("contradictory-not", () => {
     expect(await inSchema(`"$ref": "#/$defs/a", "$defs": { "a": { "type": "string", "anyOf": [{ "not": { "type": "string" } }, {}] } }`)).to.have.length(1);
   });
 
+  test("impossible-value reports const and enum values", async () => {
+    expect(await inSchema(`"enum": ["a", "b"], "not": { "enum": ["a", "b"] }`)).to.eql([]);
+    expect(await inSchema(`"type": "string", "const": "a", "not": { "type": "string" }`)).to.eql([]);
+    expect(await inSchema(`"$ref": "#/$defs/a", "not": { "type": "string" }, "$defs": { "a": { "enum": ["a", "b"] } }`)).to.eql([]);
+    expect(await inSchema(`"not": { "type": "string" }, "anyOf": [{ "enum": ["a", "b"] }, {}]`)).to.eql([]);
+    expect(await inSchema(`"enum": ["a", "b"], "anyOf": [{ "not": { "type": "string" } }, {}]`)).to.eql([]);
+
+    // Only one of the schemas has values
+    expect(await inSchema(`"not": { "type": "string" }, "anyOf": [{ "enum": ["a"] }, { "type": "string" }, {}]`)).to.eql([
+      "'not' rejects everything that 'type' in 'anyOf/1' allows, so 'anyOf/1' never matches"
+    ]);
+  });
+
   test("a contradiction between the other keywords", async () => {
     // `contradictory-types` reports these
     expect(await inSchema(`"type": "string", "allOf": [{ "type": "number" }], "not": { "minLength": 3 }`)).to.eql([]);

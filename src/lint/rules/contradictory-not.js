@@ -1,6 +1,7 @@
 import { allowsNothing } from "../allows-nothing.js";
 import { operationsOf } from "../analysis.js";
 import { nameInPlace } from "../bounds.js";
+import { valuesOf } from "../const-or-enum-keywords.js";
 import { documentForLint } from "../document.js";
 import { branchesInPlace, keywordsThatMustPass } from "../in-place.js";
 import { lintRule } from "../lint-rule.js";
@@ -18,7 +19,8 @@ import { schemaRelations } from "../redundant-schemas.js";
  * pass (`keywordsThatMustPass`) implies what it's `not` of, so no keyword is
  * named. If that's so in the applied schema the `not` is in, it's reported
  * there. A branch, like one of `anyOf`, is checked with what has to pass
- * with it (`branchesInPlace`).
+ * with it (`branchesInPlace`). With a `const` or `enum`, `impossible-value`
+ * reports the values that `not` rejects.
  *
  * @type import("unified-lint-rule").Plugin<JsonSchemaDocumentNode, void>
  */
@@ -74,6 +76,10 @@ const contradictoryNot = lintRule({ origin: "json-schema-lint:contradictory-not"
     };
 
     const asserting = assertingIn(mustPass);
+    if (asserting.some(hasValues)) {
+      continue;
+    }
+
     const contradictory = mustPass.filter((entry) => isNot(entry) && rejectsAll(entry, asserting));
     for (const not of contradictory) {
       if (not.via === undefined || !rejectsAll(not, asserting.filter(({ via }) => via === not.via))) {
@@ -86,6 +92,10 @@ const contradictoryNot = lintRule({ origin: "json-schema-lint:contradictory-not"
 
     for (const branch of branches) {
       const inBranch = assertingIn(branch.mustPass);
+      if (inBranch.some(hasValues)) {
+        continue;
+      }
+
       const around = asserting.filter(({ keyword }) => keyword !== branch.keyword);
       const sameApplied = around.filter(({ via }) => branch.via !== undefined && via === branch.via);
       const not = [...mustPass, ...branch.mustPass].filter(isNot).find((not) => rejectsAll(not, [...around, ...inBranch]));
@@ -103,6 +113,9 @@ export default contradictoryNot;
 
 /** @type (entry: MustPass) => boolean */
 const isNot = ({ keyword }) => keyword.group.expression.op === "not";
+
+/** @type (entry: MustPass) => boolean */
+const hasValues = ({ keyword }) => valuesOf(keyword) !== undefined;
 
 /** @type (entries: MustPass[]) => Expression */
 const allOf = (entries) => ({ op: "all", of: entries.map(({ keyword }) => keyword.group.expression) });

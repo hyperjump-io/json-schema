@@ -3,22 +3,36 @@
 In `recommended`, as a warning.
 
 A `not` that rejects everything the other keywords allow, so nothing is valid.
-It often comes from trying to undo something, like a property that a `$ref`
-requires. A schema can only add constraints to the ones it refers to, so move
-what the schemas have in common to its own schema, and refer to that instead.
 
-The other keywords include the ones in schemas that have to pass with the
-schema, like the ones in `allOf` and the one `$ref` refers to. When a keyword
-comes from one of those, the message names the keyword that applies it, like
-`'required' in '$ref'`.
+How to fix it depends on what the `not` is for:
 
-Each schema in `anyOf` and `oneOf` is checked too, together with what has to
-pass alongside it. If a `not` on either side rejects everything the rest
-allows, that schema never matches, even though others might. The message says
-which schema it is, like `'oneOf/0'` for the first one in `oneOf`.
+- **To undo something, like a property that a `$ref` requires:** a schema can only
+  add constraints to the ones it refers to. Move what the schemas have in common to
+  its own schema, and refer to that instead.
+- **To rule out some values:** the `not` rejects more than it should. Add what makes
+  those values different to it.
+- **To say the opposite of the keyword next to it:** they can't both be true, so
+  remove one of them.
 
-It only reports what it can be sure of, so it doesn't notice that a `pattern`
-matches everything another `pattern` does, for example. It has no options.
+The other keywords include the ones in schemas that have to pass with this one, like
+the ones in `allOf` and the one `$ref` refers to. The message says which keyword
+applies that schema, like `'required' in '$ref'`.
+
+Each schema in `anyOf` and `oneOf` is checked too, together with what has to pass
+alongside it. If a `not` on either side rejects everything the rest allows, that
+schema never matches, even though others might. The message says which schema it is,
+like `'oneOf/0'` for the first one in `oneOf`.
+
+These aren't reported:
+
+- **A `not` that rejects a `const`, or the values in an `enum`:**
+  [`impossible-value`](impossible-value.md) reports which values it rejects.
+- **A contradiction the rule can't be sure of:** for example, it doesn't notice that
+  a `pattern` matches everything another `pattern` does.
+
+The rule applies to every dialect. In draft-04 through draft-07, `$ref` replaces the
+keywords next to it, so a `not` there is ignored, which
+[`ignored-ref-siblings`](ignored-ref-siblings.md) reports. It has no options.
 
 ## Examples
 
@@ -45,6 +59,27 @@ matches everything another `pattern` does, for example. It has no options.
 ```
 
 > 'not' rejects everything that 'required' in '$ref' allows, so nothing is valid
+
+#### `not` that's backwards
+
+This is meant to reject ages less than 13, but the `not` rejects every other age
+instead. The `minimum` next to it already rejects them, so the `not` isn't needed.
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "age": {
+      "type": "integer",
+      "minimum": 18,
+      "not": { "minimum": 13 }
+    }
+  }
+}
+```
+
+> 'not' rejects everything that 'minimum' allows, so nothing is valid
 
 #### More than one keyword
 

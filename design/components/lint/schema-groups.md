@@ -81,5 +81,7 @@ don't have to pass, and telling them apart would take keyword URIs.
   schema, and reports a referenced schema only if its `type` rejects every
   name. Rejected: reporting a definition's `"type": "string"`, because it
   can have an effect where else the definition is used.
+- `contradictory-not` leaves a `const` or `enum` to `impossible-value`, which
+  says which values are rejected.
 - `impossible-property` still credits a schema to the keyword whose value
   it's in, by location, which is about the document.
