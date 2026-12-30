@@ -65,7 +65,7 @@ describe("contradictory-limits", () => {
     expect(await reasons(`{
       "$schema": "${v1}",
       "minLength": 3, "maxLength": 2,
-      "minItems": 3, "maxItems": 2,
+      "minItems": 5, "maxItems": 4,
       "minProperties": 3, "maxProperties": 2,
       "contains": {}, "minContains": 3, "maxContains": 2
     }`)).to.eql([
@@ -311,6 +311,23 @@ describe("contradictory-limits", () => {
     expect(await inSchema(`"prefixItems": [{}, {}], "items": false, "minItems": 2`)).to.eql([]);
     expect(await inSchema(`"prefixItems": [{}], "items": { "type": "string" }, "minItems": 2`)).to.eql([]);
     expect(await inSchema(`"anyOf": [{ "items": false }, {}], "minItems": 2`)).to.eql(["'minItems' is 2, but 'items' in 'anyOf/0' allows no items, so no array matches 'anyOf/0'"]);
+  });
+
+  test("contains with fewer items allowed than have to match", async () => {
+    /** @type (keywords: string) => Promise<string[]> */
+    const inSchema = (keywords) => reasons(`{ "$schema": "${draft2020}", "contains": { "type": "string" }, ${keywords} }`);
+
+    expect(await inSchema(`"minContains": 2, "maxItems": 1`)).to.eql(["'minContains' requires at least 2 matching items, but 'maxItems' allows at most 1, so no array is valid"]);
+    expect(await inSchema(`"maxItems": 0`)).to.eql(["'contains' requires at least 1 matching item, but 'maxItems' allows no items, so no array is valid"]);
+    expect(await inSchema(`"items": false`)).to.eql(["'contains' requires at least 1 matching item, but 'items' allows no items, so no array is valid"]);
+    expect(await inSchema(`"prefixItems": [{}], "items": false, "minContains": 2`)).to.eql(["'minContains' requires at least 2 matching items, but 'items' allows at most 1, so no array is valid"]);
+    expect(await inSchema(`"minContains": 2, "$ref": "#/$defs/a", "$defs": { "a": { "maxItems": 1 } }`)).to.eql(["'minContains' requires at least 2 matching items, but 'maxItems' in '$ref' allows at most 1, so no array is valid"]);
+    expect(await inSchema(`"minContains": 2, "anyOf": [{ "maxItems": 1 }, {}]`)).to.eql(["'minContains' requires at least 2 matching items, but 'maxItems' in 'anyOf/0' allows at most 1, so no array matches 'anyOf/0'"]);
+
+    expect(await inSchema(`"maxItems": 1`)).to.eql([]);
+    expect(await inSchema(`"minContains": 0, "maxItems": 0`)).to.eql([]);
+    expect(await reasons(`{ "$schema": "${draft2020}", "$ref": "#/$defs/a", "$defs": { "a": { "contains": {}, "maxItems": 0 } } }`)).to.have.length(1);
+    expect(await reasons(`{ "$schema": "${draft2020}", "maxItems": 0, "not": { "contains": {} } }`)).to.eql([]);
   });
 
   test("minProperties with properties that aren't allowed", async () => {

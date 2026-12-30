@@ -25,7 +25,8 @@ import { fewestProperties, propertiesText, propertyAlternatives } from "../requi
  * reported there, and so is a `maxProperties` that what's required in its
  * applied schema is already too many for. A schema for items that allows
  * nothing, like `items: false`, limits how many there are too, and so does
- * one for properties, like `additionalProperties: false`. Limits on numbers
+ * one for properties, like `additionalProperties: false`. What `contains`
+ * requires to match is a limit on how many items there are. Limits on numbers
  * also have to allow an integer or a multiple if one is required. A branch,
  * like one of `anyOf`, is checked with what has to pass with it
  * (`branchesInPlace`).
@@ -219,12 +220,21 @@ const contradictionsIn = (document, mustPass) => {
   }
 
   const minItems = tightestMin(bounds.array.min);
-  const maxFromItems = minItems && tightestMax(mustPass.flatMap((entry) => itemsAllowed(document, entry)));
+  const maxFromItems = tightestMax(mustPass.flatMap((entry) => itemsAllowed(document, entry)));
   if (minItems && maxFromItems && minItems.value > maxFromItems.value) {
     const { value, label } = maxFromItems;
     const allows = value === 0 ? "no items" : `at most ${value} ${value === 1 ? "item" : "items"}`;
     const node = second(minItems.keywordNode, maxFromItems.keywordNode);
     result.push({ reason: `${minItems.label} is ${minItems.value}, but ${label} allows ${allows}`, type: "array", kind: "array", node, from: [minItems, maxFromItems] });
+  }
+
+  const minMatching = tightestMin(mustPass.flatMap(matchingItemsRequired));
+  const maxItems = tightestMax([...bounds.array.max, ...maxFromItems ? [maxFromItems] : []]);
+  if (minMatching && maxItems && minMatching.value > maxItems.value) {
+    const requires = `requires at least ${minMatching.value} matching ${minMatching.value === 1 ? "item" : "items"}`;
+    const allows = maxItems.value === 0 ? "no items" : `at most ${maxItems.value}`;
+    const node = second(minMatching.keywordNode, maxItems.keywordNode);
+    result.push({ reason: `${minMatching.label} ${requires}, but ${maxItems.label} allows ${allows}`, type: "array", kind: "array", node, from: [minMatching, maxItems] });
   }
 
   const minProperties = tightestMin(bounds.object.min);
@@ -274,6 +284,33 @@ const divisorsNotAllowed = (min, max, mustPass) => {
     return [enough];
   }
   return areAllowed(divisors) ? [] : divisors;
+};
+
+/**
+ * How many items `contains` requires to match, which is how many there have
+ * to be. It's what `contains` requires unless a sibling says so.
+ *
+ * @type (entry: MustPass) => Bound[]
+ */
+const matchingItemsRequired = (entry) => {
+  const { keyword, applying, via, branch } = entry;
+  return operationsOf(keyword.group.expression).flatMap((operation) => {
+    if (operation.op !== "contains") {
+      return [];
+    }
+
+    const keywordNode = keyword.cameFrom(operation, "min").at(-1) ?? keyword.keywordNode;
+    return [{
+      value: operation.min,
+      exclusive: false,
+      label: nameInPlace({ ...entry, keyword: { ...keyword, keywordNode } }),
+      keywordNode: applying ?? keywordNode,
+      limitNodes: [keywordNode],
+      alone: false,
+      via,
+      branch
+    }];
+  });
 };
 
 /**

@@ -2,70 +2,65 @@
 
 In `recommended`, as a warning.
 
-A lower limit above its upper limit, so no value of the type they limit
-is valid. Values of other types are still valid, which means the schema
-doesn't reject everything, but it's rarely what's meant.
+Limits that can't all be met, like a `minimum` that's greater than the `maximum`.
+No value of the type they limit is valid. If the schema doesn't have a `type`,
+values of other types still are.
 
-It checks these limits:
+To fix it, look for limits that are swapped or have a typo. If one of them comes
+from a `$ref`, it might refer to the wrong schema.
 
-- **Numbers.** The tightest of `minimum` and `exclusiveMinimum` against
-  the tightest of `maximum` and `exclusiveMaximum`. This works both in
-  draft-04, where `exclusiveMinimum` and `exclusiveMaximum` are booleans,
-  and in later drafts, where they're numbers. Equal limits are reported if
-  either one is exclusive.
-- **Numbers with `type: "integer"` or `multipleOf`.** There has to be an
-  integer, or a multiple, that the limits allow. If the limits are for a
-  fraction, like a probability, `type` probably needs to be `"number"`.
-- **Strings, arrays, and objects.** `minLength` and `maxLength`,
-  `minItems` and `maxItems`, and `minProperties` and `maxProperties`.
-- **`minItems` and the items that are allowed.** `items: false`, or
-  `additionalItems: false` in older drafts, limits an array to the items
-  that `prefixItems` or an `items` array describes. `unevaluatedItems` isn't
-  checked, because which items it applies to depends on the array.
-- **`minProperties` and the properties that are allowed.**
-  `additionalProperties: false` limits an object to the names in
-  `properties`, except any that are `false`. Names that `patternProperties`
-  allows have no limit, so the rule doesn't report a schema with those.
-  `unevaluatedProperties` isn't checked, for the same reason as
-  `unevaluatedItems`.
-- **More required properties than `maxProperties` allows.** It counts the
-  distinct properties that are required, from `required` and from any
-  other keyword that requires properties, like v1's `requireAllExcept`. To
-  those it adds what `dependentRequired` and `dependencies` require for
-  them, and what schemas that have to pass require, such as `allOf`,
-  `$ref`, and dependent schemas. There's a message on `maxProperties`, and
-  one on each keyword in the schema that requires some of the properties,
-  naming the others.
-- **`minContains` and `maxContains`** when there's a `contains`. Without
-  `contains` they have no effect, which
-  `min-max-contains-without-contains` reports.
+## What's checked
 
-The limits come from the schema and from the schemas that have to pass
-with it, like the ones in `allOf` and the one `$ref` refers to. When a
-limit comes from one of those, the message names it by the keyword that
-applies it, like `'maximum' in '$ref'`. Limits in `not` and
-`if`/`then`/`else` don't count, because those schemas don't always have to
-pass.
+| Type | Contradictions |
+| --- | --- |
+| Number | `minimum` or `exclusiveMinimum` with `maximum` or `exclusiveMaximum`, or no integer or `multipleOf` multiple between them |
+| String | `minLength` with `maxLength` |
+| Array | `minItems` with `maxItems`, `minContains` with `maxContains`, or `minItems` or `contains` with fewer items allowed than they need |
+| Object | `minProperties` with `maxProperties`, `minProperties` with fewer properties allowed than it needs, or more required properties than `maxProperties` allows |
 
-Each schema in `anyOf` and `oneOf` is checked too, together with what has to
-pass alongside it. If their limits contradict each other, no value of that
-type matches that schema, even though it might match others. The message says
-which schema it is, like `'anyOf/0'` for the first one in `anyOf`.
+`items: false` and `additionalProperties: false` count as limits too. They only
+allow the items in `prefixItems` and the properties in `properties`.
 
-The rule doesn't compare limits in different subschemas,
-like two schemas in `properties`. It has no options.
+If no integer is between the limits, and they're for a fraction, like a
+probability, the `type` probably needs to be `"number"`.
+
+The limits can be in the same schema, or in schemas that have to pass together,
+like the ones in `allOf` and the one `$ref` refers to. When a limit comes from one
+of those, the message names the keyword that applies it, like
+`'maximum' in '$ref'`.
+
+Each schema in `anyOf` and `oneOf` is checked too, together with what has to pass
+alongside it. If their limits contradict each other, that schema never matches a
+value of that type, even though others might. The message says which one it is,
+like `'anyOf/0'` for the first schema in `anyOf`.
+
+These aren't checked:
+
+- Limits in `not` and `if`/`then`/`else`, because those schemas don't always have
+  to pass
+- `unevaluatedItems` and `unevaluatedProperties`, because what they apply to
+  depends on the value
+- `additionalProperties: false` next to a `patternProperties` that allows
+  properties, because any number of names can match a pattern
+- `minContains` and `maxContains` without `contains`, because they have no effect.
+  [`min-max-contains-without-contains`](min-max-contains-without-contains.md)
+  reports them.
+
+The rule applies to every dialect. It has no options.
 
 ## Examples
 
 ### Reported
 
-#### Minimum greater than maximum
+#### `minimum` greater than `maximum`
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "minimum": 10,
-  "maximum": 5
+  "type": "object",
+  "properties": {
+    "rating": { "type": "integer", "minimum": 5, "maximum": 1 }
+  }
 }
 ```
 
@@ -73,42 +68,35 @@ like two schemas in `properties`. It has no options.
 
 #### Equal limits where one is exclusive
 
+`exclusiveMinimum` doesn't allow 100, and `maximum` doesn't allow anything higher.
+
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "exclusiveMinimum": 5,
-  "maximum": 5
+  "type": "number",
+  "exclusiveMinimum": 100,
+  "maximum": 100
 }
 ```
 
 > 'exclusiveMinimum' is equal to 'maximum', so no number is valid
 
-#### Exclusive limits
+#### A limit from a `$ref`
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "exclusiveMinimum": 100,
-  "exclusiveMaximum": 50
-}
-```
-
-> 'exclusiveMinimum' is greater than 'exclusiveMaximum', so no number is valid
-
-#### A limit in a schema that has to pass
-
-```json
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "minimum": 5,
-  "$ref": "#/$defs/small",
+  "type": "object",
+  "properties": {
+    "description": { "$ref": "#/$defs/shortText", "minLength": 100 }
+  },
   "$defs": {
-    "small": { "maximum": 3 }
+    "shortText": { "type": "string", "maxLength": 50 }
   }
 }
 ```
 
-> 'minimum' is greater than 'maximum' in '$ref', so no number is valid
+> 'minLength' is greater than 'maxLength' in '$ref', so no string is valid
 
 #### Limits with no integer between them
 
@@ -155,6 +143,42 @@ like two schemas in `properties`. It has no options.
 
 > 'minItems' is 3, but 'items' allows at most 2 items, so no array is valid
 
+#### `minContains` greater than `maxItems`
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "contains": { "const": "admin" },
+  "minContains": 2,
+  "maxItems": 1
+}
+```
+
+> 'minContains' requires at least 2 matching items, but 'maxItems' allows at most 1, so no array is valid
+
+#### More required properties than `maxProperties` allows
+
+There's a message on `maxProperties` and one on `required`, because either one
+could be the mistake.
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "email": { "type": "string" },
+    "phone": { "type": "string" }
+  },
+  "required": ["email", "phone"],
+  "maxProperties": 1
+}
+```
+
+> 'required' requires 2 properties, but 'maxProperties' allows at most 1, so no object is valid
+>
+> 2 properties are required, but 'maxProperties' allows at most 1, so no object is valid
+
 #### `minProperties` with `additionalProperties: false`
 
 ```json
@@ -192,45 +216,43 @@ An array with 1 or 2 items is never valid, because `minItems` requires 3.
 
 ### Not reported
 
-#### Equal inclusive limits allow one number
-
-```json
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "minimum": 5,
-  "maximum": 5
-}
-```
-
-#### The tightest limits are compared
-
-```json
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "minimum": 1,
-  "exclusiveMinimum": 0,
-  "maximum": 6
-}
-```
-
-#### A limit in a schema that doesn't have to pass
-
-A quantity has to be at least 5 only if the order is wholesale.
+#### Limits that allow some values
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "wholesale": { "type": "boolean" },
-    "quantity": { "type": "integer", "maximum": 100 }
+    "rating": { "type": "integer", "minimum": 1, "maximum": 5 }
+  }
+}
+```
+
+#### Limits that never apply to the same value
+
+A gift can have at most 3 items, and any other order needs at least 5.
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "gift": { "type": "boolean" },
+    "quantity": { "type": "integer" }
   },
-  "required": ["wholesale"],
+  "required": ["gift"],
   "if": {
-    "properties": { "wholesale": { "const": true } }
+    "properties": { "gift": { "const": true } }
   },
   "then": {
-    "properties": { "quantity": { "minimum": 5 } }
+    "properties": {
+      "quantity": { "type": "integer", "maximum": 3 }
+    }
+  },
+  "else": {
+    "properties": {
+      "quantity": { "type": "integer", "minimum": 5 }
+    }
   }
 }
 ```
