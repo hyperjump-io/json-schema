@@ -50,6 +50,10 @@ don't have to pass, and telling them apart would take keyword URIs.
   could evaluate a name doesn't.
 - A message names the keyword that applied a schema ("'maximum' in
   '$ref'"), because the applied schema can be anywhere.
+- `contradictory-limits` and `redundant-limit` both compare how many items
+  and properties there can be with what `required`, `contains`,
+  `items: false`, and `additionalProperties: false` say
+  (`src/lint/allowed-counts.js`, `src/lint/required-properties.js`).
 - `branchesInPlace` finds the schemas in `anyOf` and `oneOf`, which a rule
   checks with what has to pass alongside them, because one that
   contradicts it never matches. `then`, `else`, and dependent schemas

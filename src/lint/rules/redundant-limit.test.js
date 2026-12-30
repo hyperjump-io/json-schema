@@ -91,6 +91,109 @@ describe("redundant-limit", () => {
     expect(await reasons(`{ "$schema": "${draft2020}", "maximum": 10, "not": { "maximum": 5 } }`)).to.eql([]);
   });
 
+  test("minProperties equal to the number of required properties", async () => {
+    expect(await reasons(`{ "$schema": "${draft2020}", "required": ["a", "b"], "minProperties": 2 }`)).to.eql([
+      "'minProperties' has no effect, because 'required' already requires 2 properties"
+    ]);
+    expect(await reasons(`{ "$schema": "http://json-schema.org/draft-04/schema#", "required": ["a"], "minProperties": 1 }`)).to.have.length(1);
+  });
+
+  test("minProperties less than the number of required properties", async () => {
+    expect(await reasons(`{ "$schema": "${draft2020}", "minProperties": 1, "required": ["a", "b"] }`)).to.eql([
+      "'minProperties' has no effect, because 'required' already requires 2 properties"
+    ]);
+  });
+
+  test("one required property", async () => {
+    expect(await reasons(`{ "$schema": "${draft2020}", "minProperties": 1, "required": ["a"] }`)).to.eql([
+      "'minProperties' has no effect, because 'required' already requires 1 property"
+    ]);
+  });
+
+  test("minProperties greater than the number of required properties", async () => {
+    expect(await reasons(`{ "$schema": "${draft2020}", "minProperties": 3, "required": ["a", "b"] }`)).to.eql([]);
+  });
+
+  test("without required", async () => {
+    expect(await reasons(`{ "$schema": "${draft2020}", "minProperties": 1 }`)).to.eql([]);
+  });
+
+  test("required in an allOf", async () => {
+    expect(await reasons(`{ "$schema": "${draft2020}", "minProperties": 1, "allOf": [{ "required": ["a"] }] }`)).to.eql([
+      "'minProperties' has no effect, because 'allOf' already requires 1 property"
+    ]);
+  });
+
+  test("required by more than one keyword", async () => {
+    expect(await reasons(`{ "$schema": "${draft2020}", "required": ["a"], "minProperties": 2, "allOf": [{ "required": ["b"] }] }`)).to.eql([
+      "'minProperties' has no effect, because 'required' and 'allOf' already require 2 properties"
+    ]);
+  });
+
+  test("every branch of an anyOf requires enough", async () => {
+    expect(await reasons(`{ "$schema": "${draft2020}", "minProperties": 1, "anyOf": [{ "required": ["a"] }, { "required": ["b"] }] }`)).to.eql([
+      "'minProperties' has no effect, because 'anyOf' already requires at least 1 property"
+    ]);
+  });
+
+  test("a branch of an anyOf that doesn't require enough", async () => {
+    expect(await reasons(`{ "$schema": "${draft2020}", "minProperties": 1, "anyOf": [{ "required": ["a"] }, {}] }`)).to.eql([]);
+  });
+
+  test("a dependency doesn't always require its properties", async () => {
+    expect(await reasons(`{ "$schema": "${draft2020}", "minProperties": 2, "required": ["a"], "dependentRequired": { "b": ["c"] } }`)).to.eql([]);
+  });
+
+  test("v1's requireAllExcept", async () => {
+    expect(await reasons(`{
+      "$schema": "https://json-schema.org/v1",
+      "minProperties": 2,
+      "properties": { "a": true, "b": true, "c": true },
+      "requireAllExcept": ["c"]
+    }`)).to.eql([
+      "'minProperties' has no effect, because 'requireAllExcept' already requires 2 properties"
+    ]);
+  });
+
+  test("minItems with items that contains requires", async () => {
+    expect(await reasons(`{ "$schema": "${draft2020}", "contains": {}, "minItems": 1 }`)).to.eql([
+      "'minItems' has no effect, because 'contains' already requires 1 item"
+    ]);
+    expect(await reasons(`{ "$schema": "${draft2020}", "contains": {}, "minContains": 3, "minItems": 2 }`)).to.eql([
+      "'minItems' has no effect, because 'minContains' already requires 3 items"
+    ]);
+    expect(await reasons(`{ "$schema": "${draft2020}", "minItems": 1, "$ref": "#/$defs/a", "$defs": { "a": { "contains": {} } } }`)).to.eql([
+      "'minItems' has no effect, because 'contains' in '$ref' already requires 1 item"
+    ]);
+    expect(await reasons(`{ "$schema": "${draft2020}", "contains": {}, "minItems": 2 }`)).to.eql([]);
+    expect(await reasons(`{ "$schema": "${draft2020}", "contains": {}, "minContains": 0, "minItems": 1 }`)).to.eql([]);
+  });
+
+  test("maxItems with items that aren't allowed", async () => {
+    for (const maxItems of [2, 3]) {
+      expect(await reasons(`{ "$schema": "${draft2020}", "prefixItems": [{}, {}], "items": false, "maxItems": ${maxItems} }`)).to.eql([
+        "'maxItems' has no effect, because 'items' already allows at most 2 items"
+      ]);
+    }
+    expect(await reasons(`{ "$schema": "http://json-schema.org/draft-07/schema#", "items": [{}], "additionalItems": false, "maxItems": 1 }`)).to.eql([
+      "'maxItems' has no effect, because 'additionalItems' already allows at most 1 item"
+    ]);
+    expect(await reasons(`{ "$schema": "${draft2020}", "prefixItems": [{}, {}], "items": false, "maxItems": 1 }`)).to.eql([]);
+    expect(await reasons(`{ "$schema": "${draft2020}", "prefixItems": [{}, {}], "maxItems": 2 }`)).to.eql([]);
+  });
+
+  test("maxProperties with properties that aren't allowed", async () => {
+    /** @type (keywords: string) => Promise<string[]> */
+    const withProperties = (keywords) => reasons(`{ "$schema": "${draft2020}", "properties": { "a": {}, "b": {} }, ${keywords} }`);
+
+    expect(await withProperties(`"additionalProperties": false, "maxProperties": 3`)).to.eql([
+      "'maxProperties' has no effect, because 'additionalProperties' already allows at most 2 properties"
+    ]);
+    expect(await withProperties(`"additionalProperties": false, "maxProperties": 1`)).to.eql([]);
+    expect(await withProperties(`"patternProperties": { "^x": {} }, "additionalProperties": false, "maxProperties": 3`)).to.eql([]);
+    expect(await withProperties(`"maxProperties": 3`)).to.eql([]);
+  });
+
   test("in a subschema", async () => {
     expect(await reasons(`{ "$schema": "${draft2020}", "items": { "maximum": 5, "exclusiveMaximum": 5 } }`)).to.have.length(1);
   });

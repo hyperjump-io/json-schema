@@ -15,7 +15,6 @@ import ignoredRefSiblings from "./rules/ignored-ref-siblings.js";
 import contentSchemaWithoutMediaType from "./rules/content-schema-without-media-type.js";
 import unconditionalDependency from "./rules/unconditional-dependency.js";
 import keywordForDisallowedType from "./rules/keyword-for-disallowed-type.js";
-import minPropertiesCoveredByRequired from "./rules/min-properties-covered-by-required.js";
 import typeImpliedByValue from "./rules/type-implied-by-value.js";
 import requiredPropertyNotAllowed from "./rules/required-property-not-allowed.js";
 import requiredPropertyNotDefined from "./rules/required-property-not-defined.js";
@@ -85,7 +84,6 @@ const recommended = {
     [contentSchemaWithoutMediaType, ["warn"]],
     [unconditionalDependency, ["warn"]],
     [keywordForDisallowedType, ["warn"]],
-    [minPropertiesCoveredByRequired, ["warn"]],
     [typeImpliedByValue, ["warn"]],
     [requiredPropertyNotAllowed, ["warn"]],
     [requiredPropertyNotDefined, ["warn"]],

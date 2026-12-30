@@ -43,7 +43,7 @@ its options, and has examples of what it reports and what it doesn't.
 | [`exclusive-limit-without-limit`](exclusive-limit-without-limit.md) | `exclusiveMaximum` without `maximum`, or `exclusiveMinimum` without `minimum`, in draft-04. It has no effect. It's an error. |
 | [`fractional-limit-for-integer`](fractional-limit-for-integer.md) | A numeric limit or `multipleOf` that isn't an integer when `type` only allows integers. A limit is the same as an integer limit, and `multipleOf` is the same as an integer or has no effect. |
 | [`multiple-of-one`](multiple-of-one.md) | `multipleOf: 1` when `type` allows numbers, where `type: "integer"` says it more clearly. Also when `type` only allows integers, where it has no effect. |
-| [`redundant-limit`](redundant-limit.md) | A limit that has no effect, because another is tighter, like `maximum` with a lower `exclusiveMaximum`, or with a lower `maximum` in the schema `$ref` refers to |
+| [`redundant-limit`](redundant-limit.md) | A limit that has no effect, because another is tighter, like `maximum` with a lower `exclusiveMaximum`, or with a lower `maximum` in the schema `$ref` refers to. Also `minProperties` that's no more than the number of required properties, and other limits on how many items or properties there are that are already met. |
 | [`single-value-range`](single-value-range.md) | `minimum` and `maximum` with the same value when `type` only allows numbers. `const` says it more directly, or `enum` in draft-04. |
 | [`unsafe-integer-limit`](unsafe-integer-limit.md) | A limit beyond ±2⁵³ - 1 when `type` only allows integers. Implementations that use doubles might compare it inexactly. |
 
@@ -52,7 +52,6 @@ its options, and has examples of what it reports and what it doesn't.
 | Rule | Reports |
 | --- | --- |
 | [`impossible-property`](impossible-property.md) | A property no valid object can have, because an object with it needs more properties than `maxProperties` allows. For example, a property that a `dependentRequired` depends on. |
-| [`min-properties-covered-by-required`](min-properties-covered-by-required.md) | `minProperties` that's no more than the number of properties already required. It has no effect. |
 | [`property-names-type`](property-names-type.md) | `type` in a `propertyNames` schema. Property names are always strings, so it either has no effect or rejects every property name. |
 | [`required-dependent-property`](required-dependent-property.md) | A property that a dependency in `dependentRequired` or `dependencies` requires but that's already required. Requiring it there has no effect. |
 | [`required-property-not-allowed`](required-property-not-allowed.md) | A required property that `properties`, `patternProperties`, `additionalProperties`, or `unevaluatedProperties` doesn't allow. No object is valid, or none matches the schema in `anyOf` or `oneOf` it's in. |
