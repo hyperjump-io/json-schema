@@ -47,7 +47,7 @@ import misnamedDefinitions from "./rules/misnamed-definitions.js";
 import singleValueEnum from "./rules/single-value-enum.js";
 import singleValueRange from "./rules/single-value-range.js";
 import propertyNamesType from "./rules/property-names-type.js";
-import requiredDependentProperty from "./rules/required-dependent-property.js";
+import redundantRequired from "./rules/redundant-required.js";
 import keywordImpliedByValue from "./rules/keyword-implied-by-value.js";
 import impossibleValue from "./rules/impossible-value.js";
 import invalidDefaultOrExample from "./rules/invalid-default-or-example.js";
@@ -109,7 +109,7 @@ const recommended = {
     [singleValueEnum, ["warn"]],
     [singleValueRange, ["warn"]],
     [propertyNamesType, ["warn"]],
-    [requiredDependentProperty, ["warn"]],
+    [redundantRequired, ["warn"]],
     [keywordImpliedByValue, ["warn"]],
     [impossibleValue, ["warn"]],
     [invalidDefaultOrExample, ["warn"]],

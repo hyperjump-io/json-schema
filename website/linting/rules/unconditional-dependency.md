@@ -18,8 +18,8 @@ the `then` should always apply, move what's in it next to the `if`, and remove t
 The property can be required in the same schema, or in one that has to pass with
 it, like the one `$ref` refers to.
 
-For the opposite, a dependency that requires a property that's already required,
-see [`required-dependent-property`](required-dependent-property.md).
+If what the dependency requires is already required, instead of what it depends on,
+see [`redundant-required`](redundant-required.md).
 
 The rule applies to every dialect. It checks `dependencies` in draft-04 through
 draft-07, `dependentRequired` and `dependentSchemas` in 2019-09 and later, and
