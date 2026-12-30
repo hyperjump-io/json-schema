@@ -4,7 +4,9 @@ How directives work is in `src/lint/lint-rule.d.ts`.
 
 - It's found by the `$comment` keyword's URI and by the unknown keyword's
   URI for `$comment` (`…/unknown#$comment`), so it works in dialects
-  without `$comment`.
+  without `$comment`. Next to a `$ref` in draft-04 through draft-07, which
+  replaces its schema, it's found by name, because nothing there is a
+  keyword.
 - `unknown-rule` and `unknown-directive` have the source
   `json-schema-lint` and can't be turned off.
 - The rules that are used are read from the processor's `attachers`,

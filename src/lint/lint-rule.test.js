@@ -108,6 +108,21 @@ describe("configuration comments", () => {
     expect(file.messages).to.eql([]);
   });
 
+  test("$comment next to a $ref that replaces its schema", async () => {
+    /** @type (comment: string) => Promise<VFile> */
+    const next = (comment) => lint(`{
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "foo": { "$ref": "#/definitions/missing", "$comment": "${comment}" },
+        "bar": { "$ref": "#/definitions/missing" }
+      }
+    }`);
+    expect((await next("json-schema-lint-disable")).messages).to.have.length(1);
+    expect((await next("just a comment")).messages).to.have.length(2);
+    expect((await next("json-schema-lint-disabel")).messages.map((message) => message.ruleId)).to.include("unknown-directive");
+    expect((await next("json-schema-lint-disable unknown")).messages.map((message) => message.ruleId)).to.include("unknown-rule");
+  });
+
   test("a rule is turned back on in a subschema", async () => {
     const file = await lint(`{
       "$schema": "https://json-schema.org/v1",

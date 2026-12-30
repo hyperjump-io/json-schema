@@ -1,5 +1,7 @@
 import { lintRule as unifiedLintRule } from "unified-lint-rule";
+import { visit } from "unist-util-visit";
 import unknownKeyword from "../keywords/unknown.js";
+import { isReferenceSchema } from "../schema/schema-nodes.js";
 import { visitKeywords } from "./utilities.js";
 
 /**
@@ -190,27 +192,46 @@ const directives = (tree) => {
   if (result === undefined) {
     /** @type Directive[] */
     const found = [];
+    /** @type (valueNode: JsonSchemaNode, schemaNode: Node) => void */
+    const add = (valueNode, schemaNode) => {
+      const span = spanOf(tree, schemaNode);
+      if (valueNode.jsonType !== "string" || span === undefined) {
+        return;
+      }
+
+      const [name, ...ruleIds] = valueNode.value.trim().split(/\s+/);
+      if (name.startsWith(directivePrefix)) {
+        found.push({
+          name: name,
+          enabled: directiveStates[name],
+          ruleIds: ruleIds.length === 0 ? undefined : ruleIds,
+          start: span.start,
+          end: span.end,
+          node: valueNode
+        });
+      }
+    };
+
     for (const commentUri of commentUris) {
       visitKeywords(tree, commentUri, (keywordNode, schemaNode) => {
-        const valueNode = keywordNode.children[1];
-        const span = spanOf(tree, schemaNode);
-        if (valueNode.jsonType !== "string" || span === undefined) {
-          return;
-        }
-
-        const [name, ...ruleIds] = valueNode.value.trim().split(/\s+/);
-        if (name.startsWith(directivePrefix)) {
-          found.push({
-            name: name,
-            enabled: directiveStates[name],
-            ruleIds: ruleIds.length === 0 ? undefined : ruleIds,
-            start: span.start,
-            end: span.end,
-            node: valueNode
-          });
-        }
+        add(keywordNode.children[1], schemaNode);
       });
     }
+
+    // What's next to a `$ref` that replaces its schema (draft-04 through
+    // draft-07) isn't a keyword, but a comment is still for its schema
+    visit(tree, "jref-reference", (node) => {
+      if (!isReferenceSchema(node) || node.toSchema === false) {
+        return;
+      }
+
+      for (const property of node.children[0].children) {
+        if (property.children[0].value === "$comment") {
+          add(/** @type JsonSchemaNode */ (property.children[1]), node);
+        }
+      }
+    });
+
     result = found;
     directivesByTree.set(tree, result);
   }

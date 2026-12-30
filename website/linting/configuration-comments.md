@@ -45,7 +45,9 @@ Here, the `then` at the root isn't reported, but the one in `foo` is.
 
 Configuration comments work in every dialect, even draft-04 and draft-06,
 which don't have `$comment`. Validation in those dialects ignores
-`$comment` like any other unknown keyword, so adding one is safe.
+`$comment` like any other unknown keyword, so adding one is safe. They also work next to
+a `$ref` in draft-04 through draft-07, where validation ignores everything but the
+`$ref`.
 
 You can't turn off problems that make a schema invalid, though.
 
