@@ -1,16 +1,16 @@
 import { describe, test, expect } from "vitest";
 import { VFile } from "vfile";
 import { linter } from "../test-linter.js";
-import coveredOneOfSchemas from "./covered-one-of-schemas.js";
+import coveredOneOf from "./covered-one-of.js";
 
 const draft2020 = "https://json-schema.org/draft/2020-12/schema";
 
-describe("covered-one-of-schemas", () => {
+describe("covered-one-of", () => {
   test("a schema that allows nothing another doesn't", async () => {
     const json = `{ "$schema": "${draft2020}", "oneOf": [{ "type": "integer" }, { "type": "number" }] }`;
     const file = await lint(json);
     expect(file.messages.map((message) => message.reason)).to.eql(["A value this schema matches always fails 'oneOf', because 'oneOf/1' matches it too"]);
-    expect(file.messages[0].ruleId).to.equal("covered-one-of-schemas");
+    expect(file.messages[0].ruleId).to.equal("covered-one-of");
     expect(file.messages[0].source).to.equal("json-schema-lint");
     expect(file.messages[0].fatal).to.equal(false);
     const offset = json.indexOf(`{ "type": "integer" }`);
@@ -26,11 +26,39 @@ describe("covered-one-of-schemas", () => {
     ]);
   });
 
-  test("schemas that allow the same are both reported", async () => {
-    expect(await reasons(`{ "$schema": "${draft2020}", "oneOf": [{ "type": "string" }, { "type": ["string"] }] }`)).to.eql([
-      "A value this schema matches always fails 'oneOf', because 'oneOf/1' matches it too",
-      "A value this schema matches always fails 'oneOf', because 'oneOf/0' matches it too"
+  test("a copy", async () => {
+    const copy = "This schema is already in 'oneOf', so a value it matches always fails 'oneOf'";
+    const json = `{ "$schema": "${draft2020}", "oneOf": [{ "type": "string" }, { "type": "number" }, { "type": "string" }] }`;
+    const file = await lint(json);
+    expect(file.messages.map((message) => message.reason)).to.eql([copy]);
+    expect(file.messages[0].column).to.equal(json.lastIndexOf(`{ "type": "string" }`) + 1);
+
+    for (const schemas of [
+      `true, true`,
+      `true, {}`,
+      `{ "type": "string" }, { "type": ["string"] }`,
+      `{ "type": "string", "minLength": 1 }, { "minLength": 1, "type": "string" }`,
+      `{ "$ref": "#/$defs/a" }, { "$ref": "#/$defs/a" }`,
+      // What these allow isn't known, but it's the same
+      `{ "$ref": "https://example.com/unknown" }, { "$ref": "https://example.com/unknown" }`
+    ]) {
+      expect(await reasons(`{ "$schema": "${draft2020}", "oneOf": [${schemas}], "$defs": { "a": { "type": "string" } } }`), schemas).to.eql([copy]);
+    }
+
+    const draft04 = `{ "$schema": "http://json-schema.org/draft-04/schema#", "definitions": { "a": {} }, "oneOf": [{ "$ref": "#/definitions/a" }, { "$ref": "#/definitions/a" }] }`;
+    expect(await reasons(draft04)).to.eql([copy]);
+  });
+
+  test("copies that another schema covers", async () => {
+    expect(await reasons(`{ "$schema": "${draft2020}", "oneOf": [{ "type": "integer" }, { "type": "integer" }, { "type": "number" }] }`)).to.eql([
+      "A value this schema matches always fails 'oneOf', because 'oneOf/2' matches it too",
+      "This schema is already in 'oneOf', so a value it matches always fails 'oneOf'"
     ]);
+  });
+
+  test("the later of two schemas that allow the same is reported", async () => {
+    const json = `{ "$schema": "${draft2020}", "oneOf": [{ "title": "A", "type": "string" }, { "title": "B", "type": "string" }] }`;
+    expect(await reasons(json)).to.eql(["A value this schema matches always fails 'oneOf', because 'oneOf/0' matches it too"]);
   });
 
   test("a schema that annotates is reported", async () => {
@@ -42,6 +70,7 @@ describe("covered-one-of-schemas", () => {
     expect(await reasons(`{ "$schema": "${draft2020}", "oneOf": [{ "allOf": [false] }, { "type": "string" }] }`)).to.eql([]);
     expect(await reasons(`{ "$schema": "${draft2020}", "oneOf": [{ "type": "string", "maxLength": 1, "minLength": 5 }, { "type": "string" }] }`)).to.eql([]);
     expect(await reasons(`{ "$schema": "${draft2020}", "oneOf": [{ "not": {} }, true] }`)).to.eql([]);
+    expect(await reasons(`{ "$schema": "${draft2020}", "oneOf": [false, false] }`)).to.eql([]);
     expect(await reasons(`{ "$schema": "${draft2020}", "oneOf": [{ "type": "string", "const": 1 }, { "type": "string" }] }`)).to.eql([]);
   });
 
@@ -102,7 +131,7 @@ describe("covered-one-of-schemas", () => {
 const lint = async (json) => {
   const file = new VFile({ path: "/schemas/a.schema.json", value: json });
   await linter()
-    .use(coveredOneOfSchemas)
+    .use(coveredOneOf)
     .process(file);
   return file;
 };

@@ -6,7 +6,7 @@ A schema in `allOf` or `anyOf` that's the same as one before it. A value
 passes it exactly when it passes the first one, so it never changes the
 result. It might be a copy that was meant to be changed. A duplicate in
 `oneOf` is different: it makes the values it matches fail, and
-`duplicate-one-of-schemas` reports that.
+[`covered-one-of`](covered-one-of.md) reports that.
 
 Schemas are the same if they mean the same thing, even if they're written
 differently. For example:

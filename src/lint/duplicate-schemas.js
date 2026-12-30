@@ -14,7 +14,8 @@ import { expressionFingerprint, sameExpression } from "./same-schema.js";
 /**
  * A schema in a keyword whose group is `all`, `any`, or `one` of the schemas
  * it applies (`allOf`, `anyOf`, `oneOf`) that's the same as one before it
- * (`sameExpression`), with the keyword and where the schema is. A group of
+ * (`sameExpression`), with the keyword, where the schema is, and what
+ * applies it. A group of
  * a schema that's applied to nothing else is the schema itself, so it isn't
  * a duplicate.
  *
@@ -23,7 +24,7 @@ import { expressionFingerprint, sameExpression } from "./same-schema.js";
  * ({@link referableSchemas}), an earlier one that nothing refers to is the
  * duplicate instead, and neither is if something could refer to both.
  *
- * @typedef {{ op: "all" | "any" | "one"; keywordNode: JsonSchemaKeywordNode; node: Node }} Duplicate
+ * @typedef {{ op: "all" | "any" | "one"; keywordNode: JsonSchemaKeywordNode; node: Node; expression: Expression }} Duplicate
  *
  * @type (document: LintDocument) => Duplicate[]
  */
@@ -82,7 +83,7 @@ export const duplicateSchemas = (document) => {
             : others.find((other) => !reported.has(other) && !isReferable(other));
           if (duplicate !== undefined) {
             reported.add(duplicate);
-            duplicates.push({ op: expression.op, keywordNode, node: nodeOf(duplicate) });
+            duplicates.push({ op: expression.op, keywordNode, node: nodeOf(duplicate), expression: expression.of[duplicate] });
           }
         }
         alike.push(index);

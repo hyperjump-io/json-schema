@@ -31,10 +31,16 @@ These rules compare lowered schemas with the kernel's
   that apply themselves in different ways can be the same, and are alike
   to any fixed depth, which following until a schema repeats wouldn't be.
 
-## `covered-one-of-schemas`
+## `covered-one-of`
 
-It's a rule of its own because the schema isn't redundant. It's why
-valid-looking values are rejected.
+- **It's a rule of its own because the schema isn't redundant.** It's why
+  valid-looking values are rejected.
+- **It reports copies too, with their own message.** They were
+  `duplicate-one-of-schemas`, so a copy was reported three times. Neither
+  check finds everything the other does: a copy can be of a schema that
+  can't be compared, like one with a reference that isn't found.
+- **Of two schemas that allow the same values, the later one is
+  reported.** It's one mistake.
 
 ## `exclusive-one-of-schemas`
 
@@ -61,7 +67,7 @@ valid-looking values are rejected.
 ## Open questions and limitations
 
 - **A schema that allows nothing in a way `excludes` doesn't know** (a
-  `pattern` nothing matches) is reported by `covered-one-of-schemas` if
+  `pattern` nothing matches) is reported by `covered-one-of` if
   another allows everything it could.
 - **Schemas the kernel can't tell apart cheaply are all compared**
   ([Ruling pairs out](../kernel/implies.md#ruling-pairs-out)), quadratic

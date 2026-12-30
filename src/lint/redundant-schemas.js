@@ -120,9 +120,9 @@ export const redundantSchemas = (document) => {
  * value passes the keyword because of it: whatever it allows, the other
  * one allows too. It's with the keyword, where the schema is, and the
  * index of the other one, which is undefined if the keyword's value isn't
- * an array of the schemas. Of two that allow the same, both are. A schema
- * that's known to allow nothing (`excludes`) isn't one, because it has no
- * values to fail.
+ * an array of the schemas. Of two that allow the same, the later one is, so
+ * one mistake isn't reported twice. A schema that's known to allow nothing
+ * (`excludes`) isn't one, because it has no values to fail.
  *
  * @typedef {{ keywordNode: JsonSchemaKeywordNode; node: Node; other: number | undefined }} Covered
  *
@@ -149,7 +149,9 @@ export const coveredSchemas = (document) => {
           continue;
         }
 
-        const other = others(index).find((otherIndex) => expressionImplies(of, expression.of[otherIndex]));
+        const other = others(index).find((otherIndex) => {
+          return expressionImplies(of, expression.of[otherIndex]) && (otherIndex < index || !expressionImplies(expression.of[otherIndex], of));
+        });
         if (other !== undefined) {
           covered.push({ keywordNode, node: itemNodes?.[index] ?? keywordNode, other: itemNodes === undefined ? undefined : other });
         }
