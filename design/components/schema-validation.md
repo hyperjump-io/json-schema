@@ -73,7 +73,7 @@ supports, user-defined keywords included.
     and has lint report on schemas never evaluated.
 - A reference to a location that isn't a schema (like `definitions` in
   2020-12) is an error (`reference-without-target`,
-  `misnamed-definitions`). Rejected: applying it as a schema in the
+  `unknown-keyword`). Rejected: applying it as a schema in the
   referring resource's dialect. Resolved registry entries are shared
   between sessions and can't change, so across documents it needs a copy
   resolved when the reference is followed, a second mechanism that puts

@@ -2,17 +2,12 @@ import { visit } from "unist-util-visit";
 import unknownKeyword, { keywordDefinitionUri } from "../../keywords/unknown.js";
 import { documentForLint } from "../document.js";
 import { lintRule } from "../lint-rule.js";
-import { closestKeyword } from "../../schema/closest-keyword.js";
+import { didYouMean } from "../../schema/closest-keyword.js";
 
 /**
  * @import { JsonSchemaDocumentNode, JsonSchemaKeywordNode } from "../../schema/schema-ast.d.ts"
  * @import { UnknownKeywordOptions } from "./unknown-keyword.d.ts"
  */
-
-const definitionsUri = "https://json-schema.org/keyword/definitions";
-
-// `misnamed-definitions` reports these
-const definitionsNames = new Set(["definitions", "$defs"]);
 
 /**
  * A property of a schema is an unknown keyword if it isn't in the schema's
@@ -48,18 +43,14 @@ const unknownKeywordRule = lintRule({ origin: "json-schema-lint:unknown-keyword"
   for (const [keywordNode, dialectUri] of found) {
     // A dialect that can't be found was reported when the schema was
     // resolved
-    const resolved = document.dialects.get(dialectUri);
-    const name = keywordNode.children[0].value;
+    const dialect = document.dialects.get(dialectUri);
     // The resolver reports unknown keywords where they aren't allowed
-    if (resolved === undefined || resolved.unknownKeywords === "error") {
-      continue;
-    } else if (definitionsNames.has(name) && Object.values(resolved.keywords).includes(definitionsUri)) {
+    if (dialect === undefined || dialect.unknownKeywords === "error") {
       continue;
     }
 
-    const suggestion = closestKeyword(name, resolved);
-    const reason = `'${name}' isn't a keyword in this dialect`;
-    file.message(suggestion === undefined ? reason : `${reason}. Did you mean '${suggestion}'?`, { ancestors: [keywordNode] });
+    const name = keywordNode.children[0].value;
+    file.message(`'${name}' isn't a keyword in this dialect${didYouMean(name, dialect)}`, { ancestors: [keywordNode] });
   }
 });
 

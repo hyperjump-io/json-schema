@@ -5,7 +5,7 @@ import { iriPlace, iriProblem, resolveId, toId } from "../identifiers.js";
 import { definitionsOf, keywordOf } from "../definition-of.js";
 import schemaKeyword from "../keywords/schema.js";
 import unknownKeyword from "../keywords/unknown.js";
-import { closestKeyword } from "./closest-keyword.js";
+import { didYouMean } from "./closest-keyword.js";
 import { locationOf } from "./location-of.js";
 import { siblingValues } from "../keywords/utilities.js";
 import { getDialect } from "../session.js";
@@ -355,9 +355,7 @@ class Resolver {
 
       if (name !== "$schema" && !Object.hasOwn(dialect.keywords, name)) {
         if (dialect.unknownKeywords === "error" && !name.startsWith("x-")) {
-          const suggestion = closestKeyword(name, dialect);
-          const reason = `'${name}' isn't a keyword in the '${dialect.uri}' dialect`;
-          this.#message(suggestion === undefined ? reason : `${reason}. Did you mean '${suggestion}'?`, property, "unknown-keyword");
+          this.#message(`'${name}' isn't a keyword in the '${dialect.uri}' dialect${didYouMean(name, dialect)}`, property, "unknown-keyword");
         }
 
         return [keywordNode, `${unknownKeyword.uri}#${encodeIriFragment(name)}`, definitionsOf(this.#session.config).keywords[unknownKeyword.uri]];

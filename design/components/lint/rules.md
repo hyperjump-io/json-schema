@@ -62,6 +62,10 @@
   exclusive limits are `exclusive-limit-without-limit`, because it's an
   error: draft-04 says the limit must be there. `if-without-then-else` is
   its own rule because an `if` alone still annotates.
+- `unknown-keyword` reports `definitions` where it's `$defs`, and the other
+  way around. That was `misnamed-definitions`, but it's a keyword from
+  another dialect like any other, and `reference-without-target` reports
+  the references that don't find a schema because of it.
 - `impossible-value` reports a `const` or `enum` value whatever keyword
   rejects it. Rejected: a rule of its own for `type`. The problem is the
   same, `type` in an applied schema was the other rule's anyway, and nothing

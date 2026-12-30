@@ -17,7 +17,7 @@ its options, and has examples of what it reports and what it doesn't.
 | [`missing-sibling`](missing-sibling.md) | A keyword that has no effect without another one next to it: `then` or `else` without `if`, `minContains` or `maxContains` without `contains`, `contentSchema` without `contentMediaType`, or `additionalItems` without an `items` that's an array of schemas |
 | [`no-effect`](no-effect.md) | A keyword or schema you could remove without changing anything, like `minLength: 0`, `additionalProperties: true`, or `{}` in `allOf` or `then` |
 | [`unevaluated-without-effect`](unevaluated-without-effect.md) | `unevaluatedProperties` or `unevaluatedItems` when other keywords evaluate every property or item, like `additionalProperties: false`. It has no effect. |
-| [`unknown-keyword`](unknown-keyword.md) | A property of a schema that isn't a keyword in its dialect, like a misspelled keyword or one from another dialect. The message suggests a keyword when one is close. The `ignore` option lists names not to report. |
+| [`unknown-keyword`](unknown-keyword.md) | A property of a schema that isn't a keyword in its dialect, like a misspelled keyword or one from another dialect. The message suggests a keyword when one is spelled alike, or when another dialect calls it something else. The `ignore` option lists names not to report. |
 
 ### Types and values
 
@@ -86,7 +86,6 @@ its options, and has examples of what it reports and what it doesn't.
 | Rule | Reports |
 | --- | --- |
 | [`ignored-ref-siblings`](ignored-ref-siblings.md) | A property next to `$ref` in draft-04 through draft-07, where `$ref` replaces the whole schema |
-| [`misnamed-definitions`](misnamed-definitions.md) | `definitions` in 2019-09 and later, or `$defs` in draft-04 through draft-07. It isn't a keyword there, so what's in it isn't a schema. |
 | [`reference-by-location`](reference-by-location.md) | A `$ref` that finds a schema by its file or by a JSON Pointer into an embedded resource instead of by the schema's `$id` |
 | [`reference-without-target`](reference-without-target.md) | A `$ref` that doesn't find a schema, such as a file that doesn't exist or a JSON Pointer that doesn't point to anything. It's an error. |
 | [`relative-root-id`](relative-root-id.md) | A relative `$id` on the root schema, like `/user`. The schema's identifier then depends on where it was retrieved from. |

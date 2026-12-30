@@ -11,9 +11,15 @@ Usually, it's one of these:
 - A misspelled keyword. The message suggests a keyword when one is close.
 - A keyword from another dialect, like `prefixItems` in draft-07 or
   `dependencies` in 2020-12. Use the keyword your dialect has for it, or change
-  the schema's dialect.
+  the schema's dialect. For a renamed or replaced keyword, the message suggests what
+  your dialect has instead.
 - A property that another tool reads, like `markdownDescription` in VS Code.
   List it in the `ignore` option.
+
+Be careful with `definitions`. In 2019-09 and later, the keyword is `$defs`. If the
+schema has the wrong one for its dialect, what's in it isn't checked, and a `$ref` to
+something in it doesn't work, which
+[`reference-without-target`](reference-without-target.md) reports.
 
 The rule applies to every dialect that allows unknown keywords, which is
 draft-04 through 2020-12 and custom dialects that allow them. In v1, an unknown
@@ -23,8 +29,6 @@ These aren't reported:
 
 - Names that start with `x-`, which are for your own properties
 - `$comment` in draft-04 and draft-06, which don't have it
-- `definitions` or `$defs` in a dialect that uses the other one, which
-  [`misnamed-definitions`](misnamed-definitions.md) reports
 - A property next to `$ref` in draft-04 through draft-07, which
   [`ignored-ref-siblings`](ignored-ref-siblings.md) reports
 
@@ -75,7 +79,21 @@ use an array in `items` instead.
 }
 ```
 
-> 'prefixItems' isn't a keyword in this dialect
+> 'prefixItems' isn't a keyword in this dialect. Did you mean 'items'?
+
+#### `definitions` in 2020-12
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "definitions": {
+    "address": { "type": "string" }
+  }
+}
+```
+
+> 'definitions' isn't a keyword in this dialect. Did you mean '$defs'?
 
 #### A property for another tool
 

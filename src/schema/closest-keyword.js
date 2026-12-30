@@ -31,11 +31,45 @@ const distance = (a, b) => {
 };
 
 /**
+ * What keywords are called in dialects that call them something else, or
+ * what those dialects have instead
+ *
+ * @type Record<string, string[]>
+ */
+const otherNames = {
+  $defs: ["definitions"],
+  definitions: ["$defs"],
+  dependencies: ["dependentRequired", "dependentSchemas"],
+  dependentRequired: ["dependencies"],
+  dependentSchemas: ["dependencies"],
+  $dynamicRef: ["$recursiveRef"],
+  $recursiveRef: ["$dynamicRef"],
+  $dynamicAnchor: ["$recursiveAnchor"],
+  $recursiveAnchor: ["$dynamicAnchor"],
+  prefixItems: ["items"],
+  additionalItems: ["items"]
+};
+
+/**
+ * The end of a message about a name that isn't a keyword in a dialect,
+ * which suggests what the dialect calls it, or else the keyword it's most
+ * likely a misspelling of. It's empty if there's nothing to suggest.
+ *
+ * @type (name: string, dialect: Dialect) => string
+ */
+export const didYouMean = (name, dialect) => {
+  const renamed = Object.hasOwn(otherNames, name) ? otherNames[name].filter((other) => Object.hasOwn(dialect.keywords, other)) : [];
+  const closest = closestKeyword(name, dialect);
+  const suggestions = renamed.length === 0 && closest !== undefined ? [closest] : renamed;
+  return suggestions.length === 0 ? "" : `. Did you mean ${suggestions.map((suggestion) => `'${suggestion}'`).join(" or ")}?`;
+};
+
+/**
  * The dialect's keyword a name is most likely a misspelling of, if any
  *
  * @type (name: string, dialect: Dialect) => string | undefined
  */
-export const closestKeyword = (name, dialect) => {
+const closestKeyword = (name, dialect) => {
   const allowed = name.length < 5 ? 1 : 2;
   let result;
   let best = Infinity;

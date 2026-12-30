@@ -37,9 +37,46 @@ describe("unknown-keyword", () => {
   });
 
   test("a keyword from another dialect", async () => {
-    expect(await reasons(`{ "$schema": "${draft07}", "prefixItems": [] }`)).to.eql([
-      "'prefixItems' isn't a keyword in this dialect"
+    expect(await reasons(`{ "$schema": "${draft07}", "unevaluatedProperties": false }`)).to.eql([
+      "'unevaluatedProperties' isn't a keyword in this dialect"
     ]);
+  });
+
+  test("a keyword that's called something else in another dialect", async () => {
+    const draft201909 = "https://json-schema.org/draft/2019-09/schema";
+    /** @type [dialect: string, name: string, value: unknown, suggestion: string][] */
+    const cases = [
+      [draft202012, "definitions", {}, "'$defs'"],
+      [draft201909, "definitions", {}, "'$defs'"],
+      [draft07, "$defs", {}, "'definitions'"],
+      [draft04, "$defs", {}, "'definitions'"],
+      [draft202012, "dependencies", {}, "'dependentRequired' or 'dependentSchemas'"],
+      [draft07, "dependentRequired", {}, "'dependencies'"],
+      [draft07, "dependentSchemas", {}, "'dependencies'"],
+      [draft202012, "$recursiveRef", "#", "'$dynamicRef'"],
+      [draft202012, "$recursiveAnchor", true, "'$dynamicAnchor'"],
+      [draft201909, "$dynamicRef", "#a", "'$recursiveRef'"],
+      [draft201909, "$dynamicAnchor", "a", "'$recursiveAnchor'"],
+      [draft202012, "additionalItems", false, "'items'"],
+      [draft07, "prefixItems", [], "'items'"]
+    ];
+    for (const [dialect, name, value, suggestion] of cases) {
+      expect(await reasons(JSON.stringify({ $schema: dialect, [name]: value }))).to.eql([
+        `'${name}' isn't a keyword in this dialect. Did you mean ${suggestion}?`
+      ]);
+    }
+
+    // It doesn't have either one
+    expect(await reasons(`{ "$schema": "${draft07}", "$dynamicRef": "#a" }`)).to.eql(["'$dynamicRef' isn't a keyword in this dialect"]);
+  });
+
+  test("definitions in an embedded resource in another dialect", async () => {
+    expect(await reasons(`{
+      "$schema": "${draft202012}",
+      "$defs": {
+        "foo": { "$schema": "${draft07}", "$id": "https://example.com/foo", "definitions": {}, "$defs": {} }
+      }
+    }`)).to.eql(["'$defs' isn't a keyword in this dialect. Did you mean 'definitions'?"]);
   });
 
   test("nothing close", async () => {
@@ -69,14 +106,12 @@ describe("unknown-keyword", () => {
     expect(await reasons(`{ "$schema": "${draft04}", "$comment": "a" }`)).to.eql([]);
   });
 
-  test("definitions in a dialect with $defs is misnamed-definitions'", async () => {
-    expect(await reasons(`{ "$schema": "${draft202012}", "definitions": {} }`)).to.eql([]);
-    expect(await reasons(`{ "$schema": "${draft07}", "$defs": {} }`)).to.eql([]);
-  });
-
   test("v1, where the resolver reports them", async () => {
     expect(await reasons(`{ "$schema": "${v1}", "properites": {} }`)).to.eql([
       "'properites' isn't a keyword in the 'https://json-schema.org/v1' dialect. Did you mean 'properties'?"
+    ]);
+    expect(await reasons(`{ "$schema": "${v1}", "definitions": {} }`)).to.eql([
+      "'definitions' isn't a keyword in the 'https://json-schema.org/v1' dialect. Did you mean '$defs'?"
     ]);
   });
 

@@ -38,7 +38,6 @@ import unknownKeyword from "./rules/unknown-keyword.js";
 import multipleOfOne from "./rules/multiple-of-one.js";
 import singleTypeArray from "./rules/single-type-array.js";
 import mergeableSchemas from "./rules/mergeable-schemas.js";
-import misnamedDefinitions from "./rules/misnamed-definitions.js";
 import singleValueEnum from "./rules/single-value-enum.js";
 import singleValueRange from "./rules/single-value-range.js";
 import propertyNamesType from "./rules/property-names-type.js";
@@ -95,7 +94,6 @@ const recommended = {
     [multipleOfOne, ["warn"]],
     [singleTypeArray, ["warn"]],
     [mergeableSchemas, ["warn"]],
-    [misnamedDefinitions, ["warn"]],
     [singleValueEnum, ["warn"]],
     [singleValueRange, ["warn"]],
     [propertyNamesType, ["warn"]],
