@@ -70,5 +70,9 @@ don't have to pass, and telling them apart would take keyword URIs.
 - `impossible-value` reports an applied schema's `enum` only if every value
   is rejected, because the schema can be used elsewhere, where the others
   are valid.
+- `property-names-type` checks the schemas written in a `propertyNames`
+  schema, and reports a referenced schema only if its `type` rejects every
+  name. Rejected: reporting a definition's `"type": "string"`, because it
+  can have an effect where else the definition is used.
 - `impossible-property` still credits a schema to the keyword whose value
   it's in, by location, which is about the document.

@@ -7,6 +7,7 @@ import { evaluatorForLint } from "../evaluate.js";
 import { branchesInPlace, keywordsThatMustPass } from "../in-place.js";
 import { lintRule } from "../lint-rule.js";
 import { list } from "../list.js";
+import { typeDescriptions } from "../type-names.js";
 
 /**
  * @import { JsonSchemaDocumentNode, JsonSchemaKeywordNode, JsonSchemaNode, JsonSchemaTolerantNode } from "../../schema/schema-ast.d.ts"
@@ -72,16 +73,6 @@ const impossibleValue = lintRule({ origin: "json-schema-lint:impossible-value", 
 });
 
 export default impossibleValue;
-
-/** @type Record<string, string> */
-const typeDescriptions = {
-  null: "null",
-  boolean: "a boolean",
-  number: "a number",
-  string: "a string",
-  array: "an array",
-  object: "an object"
-};
 
 /**
  * What a value's type is. It says a number isn't an integer if `type`

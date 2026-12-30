@@ -47,12 +47,68 @@ describe("property-names-type", () => {
     }`)).to.eql([]);
   });
 
-  test("type in a schema it references isn't checked", async () => {
+  test("a type that allows strings in a schema it references", async () => {
+    // It might apply to other values too
     expect(await reasons(`{
       "$schema": "${draft202012}",
       "propertyNames": { "$ref": "#/$defs/name" },
       "$defs": { "name": { "type": "string" } }
     }`)).to.eql([]);
+  });
+
+  test("a type without string in a schema it references", async () => {
+    const json = `{ "$schema": "${draft202012}", "propertyNames": { "$ref": "#/$defs/id" }, "$defs": { "id": { "type": "integer" } } }`;
+    const file = await lint(json);
+    const reason = "'type' in '$ref' doesn't allow strings, so no property name is valid, and only objects without properties are";
+    expect(file.messages.map((message) => message.reason)).to.eql([reason]);
+    expect(file.messages[0].column).to.equal(json.indexOf(`"$ref"`) + 1);
+
+    const draft07 = `{ "$schema": "http://json-schema.org/draft-07/schema#", "propertyNames": { "$ref": "#/definitions/id" }, "definitions": { "id": { "type": "integer" } } }`;
+    const file07 = await lint(draft07);
+    expect(file07.messages.map((message) => message.reason)).to.eql([reason]);
+    expect(file07.messages[0].column).to.equal(draft07.indexOf(`{ "$ref"`) + 1);
+  });
+
+  test("schemas written in it", async () => {
+    expect(await reasons(`{ "$schema": "${draft202012}", "propertyNames": { "allOf": [{ "type": "string" }, { "minLength": 1 }] } }`)).to.eql([noEffect]);
+    expect(await reasons(`{ "$schema": "${draft202012}", "propertyNames": { "allOf": [{ "type": "integer" }] } }`)).to.eql([nothingValid]);
+    expect(await reasons(`{ "$schema": "${draft202012}", "propertyNames": { "anyOf": [{ "type": "integer" }, { "pattern": "^a" }] } }`)).to.eql([
+      "'type' doesn't allow strings, so 'anyOf/0' never matches"
+    ]);
+    expect(await reasons(`{
+      "$schema": "${draft202012}",
+      "propertyNames": { "oneOf": [{ "pattern": "^a" }, { "$ref": "#/$defs/id" }] },
+      "$defs": { "id": { "type": "integer" } }
+    }`)).to.eql([
+      "'type' in '$ref' doesn't allow strings, so 'oneOf/1' never matches"
+    ]);
+    expect(await reasons(`{ "$schema": "${draft202012}", "propertyNames": { "not": { "type": "integer" } } }`)).to.eql([]);
+  });
+
+  test("a keyword for other types", async () => {
+    const minimum = "'minimum' has no effect in 'propertyNames', because it applies only to numbers, and property names are always strings";
+    expect(await reasons(`{ "$schema": "${draft202012}", "propertyNames": { "minimum": 3 } }`)).to.eql([minimum]);
+    expect(await reasons(`{ "$schema": "${draft202012}", "propertyNames": { "type": ["string", "number"], "minimum": 3 } }`)).to.eql([noEffect, minimum]);
+    expect(await reasons(`{ "$schema": "${draft202012}", "propertyNames": { "maxLength": 3, "format": "email", "title": "A" } }`)).to.eql([]);
+
+    // keyword-for-disallowed-type reports it
+    expect(await reasons(`{ "$schema": "${draft202012}", "propertyNames": { "type": "string", "minimum": 3 } }`)).to.eql([noEffect]);
+  });
+
+  test("a value that isn't a string", async () => {
+    expect(await reasons(`{ "$schema": "${draft202012}", "propertyNames": { "const": 3 } }`)).to.eql([
+      "The 'const' value is a number, but property names are always strings, so no property name is valid"
+    ]);
+    expect(await reasons(`{ "$schema": "${draft202012}", "propertyNames": { "anyOf": [{ "const": 3 }, { "const": "a" }] } }`)).to.eql([
+      "The 'const' value is a number, but property names are always strings, so 'anyOf/0' never matches"
+    ]);
+    expect(await reasons(`{ "$schema": "${draft202012}", "propertyNames": { "enum": ["a", 3, null] } }`)).to.eql([
+      "This value is a number, but property names are always strings, so it never matches",
+      "This value is null, but property names are always strings, so it never matches"
+    ]);
+
+    // impossible-value reports it
+    expect(await reasons(`{ "$schema": "${draft202012}", "propertyNames": { "type": "string", "const": 3 } }`)).to.eql([noEffect]);
   });
 
   test("in draft-06", async () => {

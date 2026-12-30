@@ -2,6 +2,7 @@ import { formatOfKeyword, keywordAppliesTo, typeIsOf } from "../analysis.js";
 import { documentForLint } from "../document.js";
 import { lintRule } from "../lint-rule.js";
 import { list } from "../list.js";
+import { plurals } from "../type-names.js";
 import { typesInPlaceIn } from "../types-in-place.js";
 
 /**
@@ -10,15 +11,6 @@ import { typesInPlaceIn } from "../types-in-place.js";
  * @import { TypeName } from "../../kernel/kernel.d.ts"
  * @import { TypeInPlace } from "../types-in-place.js"
  */
-
-const plurals = {
-  null: "null",
-  boolean: "booleans",
-  number: "numbers",
-  string: "strings",
-  array: "arrays",
-  object: "objects"
-};
 
 /** @type import("unified-lint-rule").Plugin<JsonSchemaDocumentNode, void> */
 const keywordForDisallowedType = lintRule({ origin: "json-schema-lint:keyword-for-disallowed-type", url: "https://hyperjump.io/json-schema/linting/rules/keyword-for-disallowed-type/" }, async (tree, file) => {
