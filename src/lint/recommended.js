@@ -23,7 +23,7 @@ import invalidFormat from "./rules/invalid-format.js";
 import keywordWithoutType from "./rules/keyword-without-type.js";
 import redundantLimit from "./rules/redundant-limit.js";
 import falseThenElse from "./rules/false-then-else.js";
-import minContainsZeroWithoutMaxContains from "./rules/min-contains-zero-without-max-contains.js";
+import containsNeverFails from "./rules/contains-never-fails.js";
 import fractionalLimitForInteger from "./rules/fractional-limit-for-integer.js";
 import unsafeIntegerLimit from "./rules/unsafe-integer-limit.js";
 import readOnlyAndWriteOnly from "./rules/read-only-and-write-only.js";
@@ -85,7 +85,7 @@ const recommended = {
     [keywordWithoutType, ["warn"]],
     [redundantLimit, ["warn"]],
     [falseThenElse, ["warn"]],
-    [minContainsZeroWithoutMaxContains, ["warn"]],
+    [containsNeverFails, ["warn"]],
     [fractionalLimitForInteger, ["warn"]],
     [unsafeIntegerLimit, ["warn"]],
     [readOnlyAndWriteOnly, ["warn"]],

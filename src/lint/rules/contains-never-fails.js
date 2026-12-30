@@ -1,6 +1,7 @@
 import { operationsOf } from "../analysis.js";
 import { documentForLint } from "../document.js";
 import { lintRule } from "../lint-rule.js";
+import { marksAreRead, schemaGroup } from "../schema-group.js";
 
 /**
  * @import { JsonSchemaDocumentNode } from "../../schema/schema-ast.d.ts"
@@ -8,20 +9,26 @@ import { lintRule } from "../lint-rule.js";
 
 /**
  * It's `contains` with a `min` of 0 that came from a sibling, and no `max`,
- * so no keyword is named, except the one it suggests, `maxContains`
+ * so no keyword is named, except the one it suggests, `maxContains`. If it
+ * marks the items it matches and something reads that, like
+ * `unevaluatedItems`, it isn't there to fail.
  *
  * @type import("unified-lint-rule").Plugin<JsonSchemaDocumentNode, void>
  */
-const minContainsZeroWithoutMaxContains = lintRule({ origin: "json-schema-lint:min-contains-zero-without-max-contains", url: "https://hyperjump.io/json-schema/linting/rules/min-contains-zero-without-max-contains/" }, async (tree, file) => {
+const containsNeverFails = lintRule({ origin: "json-schema-lint:contains-never-fails", url: "https://hyperjump.io/json-schema/linting/rules/contains-never-fails/" }, async (tree, file) => {
   const document = await documentForLint(tree, file);
   if (document === undefined) {
     return;
   }
 
-  for (const keywords of document.schemas.values()) {
+  for (const [schemaNode, keywords] of document.schemas) {
     for (const { group, keywordNode, cameFrom } of keywords) {
       for (const operation of operationsOf(group.expression)) {
         if (operation.op !== "contains" || operation.min !== 0 || operation.max !== null) {
+          continue;
+        }
+
+        if (operation.marks !== false && marksAreRead(document, schemaGroup(document, schemaNode))) {
           continue;
         }
 
@@ -36,4 +43,4 @@ const minContainsZeroWithoutMaxContains = lintRule({ origin: "json-schema-lint:m
   }
 });
 
-export default minContainsZeroWithoutMaxContains;
+export default containsNeverFails;

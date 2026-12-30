@@ -62,7 +62,7 @@ its options, and has examples of what it reports and what it doesn't.
 
 | Rule | Reports |
 | --- | --- |
-| [`min-contains-zero-without-max-contains`](min-contains-zero-without-max-contains.md) | `minContains: 0` next to `contains` without `maxContains`. `contains` never fails. |
+| [`contains-never-fails`](contains-never-fails.md) | `minContains: 0` next to `contains` without `maxContains`, so any number of items can match, even none |
 
 ### Combining schemas
 

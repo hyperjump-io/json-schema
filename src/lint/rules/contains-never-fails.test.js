@@ -1,18 +1,18 @@
 import { describe, test, expect } from "vitest";
 import { VFile } from "vfile";
 import { linter } from "../test-linter.js";
-import minContainsZeroWithoutMaxContains from "./min-contains-zero-without-max-contains.js";
+import containsNeverFails from "./contains-never-fails.js";
 
 const draft2020 = "https://json-schema.org/draft/2020-12/schema";
 
 const message = "'minContains' is 0 and there's no 'maxContains', so 'contains' never fails";
 
-describe("min-contains-zero-without-max-contains", () => {
+describe("contains-never-fails", () => {
   test("minContains 0 without maxContains", async () => {
     const json = `{ "$schema": "${draft2020}", "contains": { "type": "number" }, "minContains": 0 }`;
     const file = await lint(json);
     expect(file.messages.map((message) => message.reason)).to.eql([message]);
-    expect(file.messages[0].ruleId).to.equal("min-contains-zero-without-max-contains");
+    expect(file.messages[0].ruleId).to.equal("contains-never-fails");
     expect(file.messages[0].source).to.equal("json-schema-lint");
     expect(file.messages[0].fatal).to.equal(false);
     const keyword = `"minContains": 0`;
@@ -33,6 +33,20 @@ describe("min-contains-zero-without-max-contains", () => {
 
   test("without contains", async () => {
     expect(await reasons(`{ "$schema": "${draft2020}", "minContains": 0 }`)).to.eql([]);
+  });
+
+  test("unevaluatedItems uses what contains matches", async () => {
+    const contains = `"contains": { "type": "number" }, "minContains": 0`;
+    expect(await reasons(`{ "$schema": "${draft2020}", ${contains}, "unevaluatedItems": false }`)).to.eql([]);
+    expect(await reasons(`{ "$schema": "${draft2020}", "allOf": [{ ${contains} }], "unevaluatedItems": false }`)).to.eql([]);
+    expect(await reasons(`{ "$schema": "${draft2020}", "$ref": "#/$defs/a", "unevaluatedItems": false, "$defs": { "a": { ${contains} } } }`)).to.eql([]);
+
+    // It applies to a different array
+    expect(await reasons(`{ "$schema": "${draft2020}", "items": { ${contains} }, "unevaluatedItems": false }`)).to.eql([message]);
+    // It allows everything
+    expect(await reasons(`{ "$schema": "${draft2020}", ${contains}, "unevaluatedItems": true }`)).to.eql([message]);
+    // In 2019-09, unevaluatedItems doesn't use contains
+    expect(await reasons(`{ "$schema": "https://json-schema.org/draft/2019-09/schema", ${contains}, "unevaluatedItems": false }`)).to.eql([message]);
   });
 
   test("in a subschema", async () => {
@@ -56,7 +70,7 @@ describe("min-contains-zero-without-max-contains", () => {
 const lint = async (json) => {
   const file = new VFile({ path: "/schemas/a.schema.json", value: json });
   await linter()
-    .use(minContainsZeroWithoutMaxContains)
+    .use(containsNeverFails)
     .process(file);
   return file;
 };
