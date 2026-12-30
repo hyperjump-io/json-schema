@@ -2,16 +2,25 @@
 
 In `recommended`, as a warning.
 
-`minimum` and `maximum` with the same value when `type` only allows
-numbers. That value is the only valid one, and `const` says so more
-directly. In draft-04, which doesn't have `const`, a single-value `enum`
-says so. The schema's other keywords stay as they are, so replacing the
-limits doesn't change what's valid.
+A `minimum` and `maximum` with the same value, when the `type` only allows
+numbers. Only that number is valid, and `const` says so more clearly. To fix it,
+replace both limits with a `const`. If the `type` is in the same schema, you don't
+need that anymore either, which
+[`type-implied-by-value`](type-implied-by-value.md) reports.
 
-Without `type`, or when `type` allows other types, values of those types
-are valid too. Since `const` wouldn't allow them, it isn't reported. With
-an exclusive limit nothing is valid, which `contradictory-limits` reports.
-It has no options.
+If the `type` allows other types too, it isn't reported, because `const` wouldn't
+allow values of those types. Without a `type`,
+[`keyword-without-type`](keyword-without-type.md) reports the limits.
+
+It also isn't reported if nothing is valid, because one of the limits is exclusive
+or another keyword rejects the number. For most of those,
+[`contradictory-limits`](contradictory-limits.md) says what's wrong.
+
+The limits have to be in the same schema. The `type` can also be in one that has
+to pass wherever they apply, like the one `$ref` refers to.
+
+The rule applies to every dialect. Draft-04 doesn't have `const`, so there it
+suggests an `enum` with one value. It has no options.
 
 ## Examples
 
@@ -22,47 +31,53 @@ It has no options.
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "type": "number",
-  "minimum": 5,
-  "maximum": 5
+  "type": "object",
+  "properties": {
+    "version": { "type": "integer", "minimum": 2, "maximum": 2 }
+  }
 }
 ```
 
-> 'minimum' and 'maximum' are both 5, so it's the only valid value. Use 'const': 5 instead.
+> 'minimum' and 'maximum' are both 2, so they can be 'const': 2 instead
 
-#### draft-04 uses enum
+#### Equal limits in draft-04
 
 ```json
 {
   "$schema": "http://json-schema.org/draft-04/schema#",
-  "type": "number",
-  "minimum": 5,
-  "maximum": 5
+  "type": "object",
+  "properties": {
+    "version": { "type": "integer", "minimum": 2, "maximum": 2 }
+  }
 }
 ```
 
-> 'minimum' and 'maximum' are both 5, so it's the only valid value. Use 'enum': [5] instead.
+> 'minimum' and 'maximum' are both 2, so they can be 'enum': [2] instead
 
 ### Not reported
 
-#### Different limits
+#### Limits that allow more than one number
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "type": "number",
-  "minimum": 5,
-  "maximum": 6
+  "type": "object",
+  "properties": {
+    "rating": { "type": "integer", "minimum": 1, "maximum": 5 }
+  }
 }
 ```
 
-#### An exclusive limit
+#### A `type` that allows other types
+
+`null` is valid here, but `const` wouldn't allow it.
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "type": "number",
-  "minimum": 5,
-  "exclusiveMaximum": 5
+  "type": "object",
+  "properties": {
+    "version": { "type": ["integer", "null"], "minimum": 2, "maximum": 2 }
+  }
 }
 ```

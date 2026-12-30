@@ -44,7 +44,7 @@ its options, and has examples of what it reports and what it doesn't.
 | [`fractional-limit-for-integer`](fractional-limit-for-integer.md) | A numeric limit or `multipleOf` that isn't an integer when `type` only allows integers. A limit is the same as an integer limit, and `multipleOf` is the same as an integer or has no effect. |
 | [`multiple-of-one`](multiple-of-one.md) | `multipleOf: 1` when `type` allows numbers, where `type: "integer"` says it more clearly. Also when `type` only allows integers, where it has no effect. |
 | [`redundant-limit`](redundant-limit.md) | A limit that has no effect, because another is tighter, like `maximum` with a lower `exclusiveMaximum`, or with a lower `maximum` in the schema `$ref` refers to |
-| [`single-value-range`](single-value-range.md) | `minimum` and `maximum` with the same value when `type` only allows numbers. `const` says it more directly. |
+| [`single-value-range`](single-value-range.md) | `minimum` and `maximum` with the same value when `type` only allows numbers. `const` says it more directly, or `enum` in draft-04. |
 | [`unsafe-integer-limit`](unsafe-integer-limit.md) | A limit beyond ±2⁵³ - 1 when `type` only allows integers. Implementations that use doubles might compare it inexactly. |
 
 ### Objects

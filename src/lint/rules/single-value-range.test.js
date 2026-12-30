@@ -6,7 +6,7 @@ import singleValueRange from "./single-value-range.js";
 const draft04 = "http://json-schema.org/draft-04/schema#";
 const draft202012 = "https://json-schema.org/draft/2020-12/schema";
 
-const useConst = "'minimum' and 'maximum' are both 5, so it's the only valid value. Use 'const': 5 instead.";
+const useConst = "'minimum' and 'maximum' are both 5, so they can be 'const': 5 instead";
 
 describe("single-value-range", () => {
   test("equal limits", async () => {
@@ -56,13 +56,30 @@ describe("single-value-range", () => {
 
   test("draft-04 uses enum", async () => {
     expect(await reasons(`{ "$schema": "${draft04}", "type": "number", "minimum": 5, "maximum": 5 }`)).to.eql([
-      "'minimum' and 'maximum' are both 5, so it's the only valid value. Use 'enum': [5] instead."
+      "'minimum' and 'maximum' are both 5, so they can be 'enum': [5] instead"
     ]);
   });
 
   test("draft-04 with an exclusive limit", async () => {
     expect(await reasons(`{ "$schema": "${draft04}", "type": "number", "minimum": 5, "maximum": 5, "exclusiveMaximum": true }`)).to.eql([]);
     expect(await reasons(`{ "$schema": "${draft04}", "type": "number", "minimum": 5, "maximum": 5, "exclusiveMaximum": false }`)).to.have.length(1);
+  });
+
+  test("a value that isn't valid", async () => {
+    expect(await reasons(`{ "$schema": "${draft202012}", "type": "number", "multipleOf": 2, "minimum": 5, "maximum": 5 }`)).to.eql([]);
+    expect(await reasons(`{ "$schema": "${draft202012}", "type": "integer", "minimum": 5.5, "maximum": 5.5 }`)).to.eql([]);
+    expect(await reasons(`{ "$schema": "${draft202012}", "type": "number", "multipleOf": 5, "minimum": 5, "maximum": 5 }`)).to.eql([useConst]);
+  });
+
+  test("next to the keyword that would replace the limits", async () => {
+    expect(await reasons(`{ "$schema": "${draft202012}", "type": "number", "const": 5, "minimum": 5, "maximum": 5 }`)).to.eql([]);
+    expect(await reasons(`{ "$schema": "${draft04}", "type": "number", "enum": [5], "minimum": 5, "maximum": 5 }`)).to.eql([]);
+  });
+
+  test("a type in another schema", async () => {
+    expect(await reasons(`{ "$schema": "${draft202012}", "$ref": "#/$defs/a", "minimum": 5, "maximum": 5, "$defs": { "a": { "type": "number" } } }`)).to.eql([useConst]);
+    expect(await reasons(`{ "$schema": "${draft202012}", "type": "number", "anyOf": [{ "minimum": 5, "maximum": 5 }, { "minimum": 10 }] }`)).to.eql([useConst]);
+    expect(await reasons(`{ "$schema": "${draft202012}", "type": ["number", "string"], "anyOf": [{ "minimum": 5, "maximum": 5 }, { "minimum": 10 }] }`)).to.eql([]);
   });
 
   test("in a subschema", async () => {

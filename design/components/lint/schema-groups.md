@@ -31,7 +31,8 @@ A keyword is reported if the `type`s that have to pass wherever its schema
 applies don't allow what it applies to: its own, the ones it applies, and
 the ones around the schemas it's in, but not the ones that refer to it. A
 definition can be meant for other types too. `keyword-for-disallowed-type`,
-`fractional-limit-for-integer`, and `multiple-of-one` use it.
+`fractional-limit-for-integer`, `multiple-of-one`, and
+`single-value-range` use it.
 
 ## What has to pass (`src/lint/in-place.js`)
 

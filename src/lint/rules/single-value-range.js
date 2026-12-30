@@ -1,10 +1,13 @@
 import { typeIsOf } from "../analysis.js";
 import { boundsOf, second, tightestMax, tightestMin } from "../bounds.js";
 import { documentForLint } from "../document.js";
+import { evaluatorForLint } from "../evaluate.js";
 import { lintRule } from "../lint-rule.js";
+import { typesInPlaceIn } from "../types-in-place.js";
+import { findKeyword } from "../utilities.js";
 
 /**
- * @import { JsonSchemaDocumentNode, JsonSchemaKeywordNode } from "../../schema/schema-ast.d.ts"
+ * @import { JsonSchemaDocumentNode } from "../../schema/schema-ast.d.ts"
  * @import { Dialect } from "../../dialect.d.ts"
  */
 
@@ -15,7 +18,8 @@ const enumUris = [`${keyword}/enum`, `${keyword}/draft-04/enum`];
 /**
  * Limits are what `range` says (`boundsOf`), and `type` is a keyword that
  * lowers to `typeIs`, so no keyword is named, except the one it suggests
- * instead, in the dialect's own name.
+ * instead, in the dialect's own name. The `type`s that have to pass where the
+ * limits apply count (`typesInPlaceIn`).
  *
  * @type import("unified-lint-rule").Plugin<JsonSchemaDocumentNode, void>
  */
@@ -25,15 +29,9 @@ const singleValueRange = lintRule({ origin: "json-schema-lint:single-value-range
     return;
   }
 
-  /** @type [string, string, JsonSchemaKeywordNode, number, string][] */
-  const found = [];
+  const evaluator = evaluatorForLint(document);
+  const typesInPlace = typesInPlaceIn(document);
   for (const [schemaNode, keywords] of document.schemas) {
-    // Values of other types are valid, which `const` wouldn't allow
-    const type = typeIsOf(keywords);
-    if (schemaNode.type !== "json-schema" || type === undefined || [...type.types].some((name) => name !== "number" && name !== "integer")) {
-      continue;
-    }
-
     // With an exclusive limit, nothing is valid, which contradictory-limits reports
     const { number } = boundsOf(keywords);
     const min = tightestMin(number.min);
@@ -42,28 +40,43 @@ const singleValueRange = lintRule({ origin: "json-schema-lint:single-value-range
       continue;
     }
 
-    found.push([min.label, max.label, second(min.keywordNode, max.keywordNode), min.value, schemaNode.dialectUri]);
-  }
-
-  for (const [minimumLabel, maximumLabel, node, value, dialectUri] of found) {
-    const dialect = document.dialects.get(dialectUri);
-    if (dialect === undefined) {
+    // Values of other types are valid, which `const` wouldn't allow
+    const type = typeIsOf(typesInPlace(schemaNode).map(({ keyword }) => keyword));
+    if (type === undefined || [...type.types].some((name) => name !== "number" && name !== "integer")) {
       continue;
     }
 
-    // Draft-04 doesn't have `const`
-    const constName = nameOf(dialect, [constUri]);
-    const enumName = nameOf(dialect, enumUris);
-    const replacement = constName !== undefined ? `'${constName}': ${value}` : enumName !== undefined ? `'${enumName}': [${value}]` : undefined;
-    if (replacement === undefined) {
+    // If another keyword rejects the value, nothing is valid, and that's the
+    // problem
+    const { value } = min;
+    if (evaluator.schema(schemaNode, min.keywordNode.children[1]).valid === false) {
       continue;
     }
 
-    file.message(`${minimumLabel} and ${maximumLabel} are both ${value}, so it's the only valid value. Use ${replacement} instead.`, { ancestors: [node] });
+    const replacement = schemaNode.type === "json-schema" ? replacementIn(document.dialects.get(schemaNode.dialectUri)) : undefined;
+    if (replacement === undefined || findKeyword(schemaNode, replacement.uri) !== undefined) {
+      continue;
+    }
+
+    const written = replacement.uri === constUri ? value : `[${value}]`;
+    file.message(`${min.label} and ${max.label} are both ${value}, so they can be '${replacement.name}': ${written} instead`, { ancestors: [second(min.keywordNode, max.keywordNode)] });
   }
 });
 
 export default singleValueRange;
 
-/** @type (dialect: Dialect, uris: string[]) => string | undefined */
-const nameOf = ({ keywords }, uris) => Object.keys(keywords).find((name) => uris.includes(keywords[name]));
+/**
+ * The dialect's keyword for only one value, which is `enum` in draft-04,
+ * because it doesn't have `const`
+ *
+ * @type (dialect: Dialect | undefined) => { name: string; uri: string } | undefined
+ */
+const replacementIn = (dialect) => {
+  const names = Object.entries(dialect?.keywords ?? {});
+  for (const replacementUri of [constUri, ...enumUris]) {
+    const found = names.find(([, uri]) => uri === replacementUri);
+    if (found !== undefined) {
+      return { name: found[0], uri: replacementUri };
+    }
+  }
+};
