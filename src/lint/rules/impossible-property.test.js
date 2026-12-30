@@ -54,6 +54,17 @@ describe("impossible-property", () => {
     ]);
   });
 
+  test("maxProperties in another schema", async () => {
+    const json = `{ "$schema": "${draft2020}", "$ref": "#/$defs/small", "properties": { "a": {}, "b": {} }, "required": ["a"], "$defs": { "small": { "maxProperties": 1 } } }`;
+    const file = await lint(json);
+    const reason = "An object with 'b' needs 2 properties, but 'maxProperties' in '$ref' allows at most 1, so no valid object has 'b'";
+    expect(file.messages.map((message) => message.reason)).to.eql([reason, reason]);
+    expect(file.messages.map((message) => message.column)).to.eql([json.indexOf(`"$ref"`) + 1, json.indexOf(`"b"`) + 1]);
+
+    // It doesn't have to pass
+    expect(await reasons(`{ "$schema": "${draft2020}", "properties": { "a": {}, "b": {} }, "required": ["a"], "anyOf": [{ "maxProperties": 1 }, {}] }`)).to.eql([]);
+  });
+
   test("alternatives", async () => {
     const json = `{ "$schema": "${draft2020}", "dependentSchemas": { "a": { "anyOf": [{ "required": ["b"] }, { "required": ["c"] }] } }, "maxProperties": 1 }`;
     expect(await reasons(json)).to.eql([

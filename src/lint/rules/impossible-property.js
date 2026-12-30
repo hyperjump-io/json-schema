@@ -1,5 +1,7 @@
 import { operationsOf } from "../analysis.js";
+import { boundsInPlace, tightestMax } from "../bounds.js";
 import { documentForLint } from "../document.js";
+import { keywordsThatMustPass } from "../in-place.js";
 import { lintRule } from "../lint-rule.js";
 import { fewestProperties, propertiesText, propertyAlternatives } from "../required-properties.js";
 import { nodeFor } from "../utilities.js";
@@ -7,10 +9,15 @@ import { nodeFor } from "../utilities.js";
 /**
  * @import { JsonSchemaDocumentNode, JsonSchemaKeywordNode } from "../../schema/schema-ast.d.ts"
  * @import { Expression } from "../../kernel/kernel.d.ts"
- * @import { LoweredKeyword } from "../lower.d.ts"
  */
 
-/** @type import("unified-lint-rule").Plugin<JsonSchemaDocumentNode, void> */
+/**
+ * `maxProperties` is what `propertyCount` says, from whichever keyword
+ * lowered to it, and the ones in schemas that have to pass with the schema
+ * count (`boundsInPlace`).
+ *
+ * @type import("unified-lint-rule").Plugin<JsonSchemaDocumentNode, void>
+ */
 const impossibleProperty = lintRule({ origin: "json-schema-lint:impossible-property", url: "https://hyperjump.io/json-schema/linting/rules/impossible-property/" }, async (tree, file) => {
   const document = await documentForLint(tree, file);
   if (document === undefined) {
@@ -20,7 +27,7 @@ const impossibleProperty = lintRule({ origin: "json-schema-lint:impossible-prope
   const lowered = document.schemas;
   const schemas = new Map([...lowered].map(([schemaNode, keywords]) => [schemaNode.location, keywords]));
   for (const [schemaNode, keywords] of lowered) {
-    const max = mostProperties(keywords);
+    const max = tightestMax(boundsInPlace(keywordsThatMustPass(schemaNode, keywords, schemas)).object.max);
     if (max === undefined) {
       continue;
     }
@@ -52,8 +59,7 @@ const impossibleProperty = lintRule({ origin: "json-schema-lint:impossible-prope
         continue;
       }
 
-      const maxName = `'${max.keywordNode.children[0].value}'`;
-      const reason = `An object with '${name}' needs ${propertiesText(fewest)}, but ${maxName} allows at most ${max.value}, so no valid object has '${name}'`;
+      const reason = `An object with '${name}' needs ${propertiesText(fewest)}, but ${max.label} allows at most ${max.value}, so no valid object has '${name}'`;
       file.message(reason, { ancestors: [max.keywordNode] });
       for (const keywordNode of new Set(keywordNodes)) {
         file.message(reason, { ancestors: [nodeFor(keywordNode, name) ?? keywordNode] });
@@ -87,21 +93,3 @@ const namesOf = (expression) => operationsOf(expression).flatMap((operation) => 
 
   return [];
 });
-
-/**
- * The tightest `maxProperties`, from whichever keyword lowered to it
- *
- * @type (keywords: LoweredKeyword[]) => { value: number; keywordNode: JsonSchemaKeywordNode } | undefined
- */
-const mostProperties = (keywords) => {
-  let result;
-  for (const { group, keywordNode } of keywords) {
-    for (const operation of operationsOf(group.expression)) {
-      if (operation.op === "propertyCount" && operation.max !== undefined && (result === undefined || operation.max < result.value)) {
-        result = { value: operation.max, keywordNode };
-      }
-    }
-  }
-
-  return result;
-};
