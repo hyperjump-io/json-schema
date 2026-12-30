@@ -24,7 +24,7 @@ import deprecatedValue from "./rules/deprecated-value.js";
 import invalidContent from "./rules/invalid-content.js";
 import invalidFormat from "./rules/invalid-format.js";
 import keywordWithoutType from "./rules/keyword-without-type.js";
-import redundantNumericLimit from "./rules/redundant-numeric-limit.js";
+import redundantLimit from "./rules/redundant-limit.js";
 import falseThenElse from "./rules/false-then-else.js";
 import minContainsZeroWithoutMaxContains from "./rules/min-contains-zero-without-max-contains.js";
 import fractionalLimitForInteger from "./rules/fractional-limit-for-integer.js";
@@ -90,7 +90,7 @@ const recommended = {
     [requiredPropertyNotAllowed, ["warn"]],
     [requiredPropertyNotDefined, ["warn"]],
     [keywordWithoutType, ["warn"]],
-    [redundantNumericLimit, ["warn"]],
+    [redundantLimit, ["warn"]],
     [falseThenElse, ["warn"]],
     [minContainsZeroWithoutMaxContains, ["warn"]],
     [fractionalLimitForInteger, ["warn"]],

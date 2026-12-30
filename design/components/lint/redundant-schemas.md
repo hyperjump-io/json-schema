@@ -71,4 +71,6 @@ valid-looking values are rejected.
   `anyOf` and `oneOf` are different pairs, and `excludes` is a different
   question.
 - **Keywords next to the `allOf` or `anyOf`** aren't compared with its
-  schemas (`minimum: 5` next to `allOf: [{ "minimum": 3 }]`).
+  schemas (`minimum: 5` next to `allOf: [{ "minimum": 3 }]`). For limits,
+  `redundant-limit` compares them, but only reports the keyword next to
+  the `allOf`, because a schema that's looser can be used elsewhere.
