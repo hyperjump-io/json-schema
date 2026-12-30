@@ -9,6 +9,7 @@ import { v1Dialect, v1DialectUri } from "../dialects/v1/index.js";
 import recommended from "./recommended.js";
 import thenElseWithoutIf from "./rules/then-else-without-if.js";
 import referenceWithoutTarget from "./rules/reference-without-target.js";
+import requiredPropertyNotDefined from "./rules/required-property-not-defined.js";
 import unknownValue from "./rules/unknown-value.js";
 import { lint } from "../operations/lint.js";
 
@@ -67,6 +68,17 @@ describe("lint", () => {
     expect(results.map(({ valueLocation }) => valueLocation)).to.eql([`${results[0].documentUri}#/properties/a/then`]);
     // It isn't JSON text, so there's no position, and no `place` at all
     expect(Object.hasOwn(results[0], "place")).to.equal(false);
+  });
+
+  // A property name has no location, so it's its property's
+  test.each([
+    [{ dependentSchemas: { b: { minProperties: 2 } } }, ["/dependentSchemas/b"]],
+    [{ dependentRequired: { b: ["c", "a"] } }, ["/dependentRequired/b", "/dependentRequired/b/0"]],
+    [{ required: ["a", "b"] }, ["/required/1"]]
+  ])("a property named in %j says where by location", async (keywords, expected) => {
+    const results = await lint(jsonSchemaWith(a), { $schema: v1DialectUri, properties: { a: true }, ...keywords }, { plugins: [requiredPropertyNotDefined] });
+
+    expect(results.map(({ valueLocation }) => valueLocation?.replace(/^.*#/, ""))).to.eql(expected);
   });
 
   test("a schema problem says where by location", async () => {

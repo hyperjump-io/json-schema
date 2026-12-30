@@ -72,8 +72,7 @@ const requiredPropertyNotDefined = lintRule({ origin: "json-schema-lint:required
       return operations === undefined || operations.length > 0 || readsUnevaluated(keywords);
     });
     if (!defined) {
-      const node = nameNode(keywordNode, name) ?? keywordNode;
-      file.message(`'${name}' isn't defined by 'properties' or 'patternProperties', so it can have any value`, { ancestors: [node] });
+      file.message(`'${name}' isn't defined by 'properties' or 'patternProperties', so it can have any value`, { ancestors: nameNodes(keywordNode, name) });
     }
   }
 });
@@ -106,16 +105,18 @@ const namedIn = (expression) => {
  * Where a property name is in a keyword's value: the item that's the name
  * in an array, like `required`'s, or in an object, like
  * `dependentRequired`'s, the key that's the name, or the item that's the
- * name in one of its arrays.
+ * name in one of its arrays. A key has no location of its own, so it comes
+ * after its property, which does. It's the keyword if the name isn't found.
  *
- * @type (keywordNode: JsonSchemaKeywordNode, name: string) => Node | undefined
+ * @type (keywordNode: JsonSchemaKeywordNode, name: string) => Node[]
  */
-const nameNode = (keywordNode, name) => {
+const nameNodes = (keywordNode, name) => {
   const found = nodeFor(keywordNode, name);
   if (found?.type === "json-property") {
-    return /** @type {{ children: Node[] }} */ (/** @type unknown */ (found)).children[0];
+    const propertyNode = /** @type {Node & { children: Node[] }} */ (/** @type unknown */ (found));
+    return [propertyNode, propertyNode.children[0]];
   } else if (found !== undefined) {
-    return found;
+    return [found];
   }
 
   const valueNode = /** @type JsonSchemaNode */ (keywordNode.children[1]);
@@ -125,11 +126,12 @@ const nameNode = (keywordNode, name) => {
       if (dependencies.jsonType === "array") {
         const itemNode = dependencies.children.find((itemNode) => itemNode.jsonType === "string" && itemNode.value === name);
         if (itemNode !== undefined) {
-          return itemNode;
+          return [itemNode];
         }
       }
     }
   }
+  return [keywordNode];
 };
 
 /** @type (keywords: LoweredKeyword[]) => boolean */
