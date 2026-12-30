@@ -56,7 +56,7 @@ valid-looking values are rejected.
   in common. A rule for each kind of conflict says what conflicts, and
   sees keywords next to the `allOf` and behind `$ref` too:
   `contradictory-types`, `contradictory-limits`, `contradictory-not`,
-  `impossible-value`, and `required-property-not-allowed`.
+  `impossible-value`, and `contradictory-required`.
 
 ## Open questions and limitations
 

@@ -35,7 +35,7 @@ requiring it, and so does a property that `dependentRequired` or
 property can still have any value, and it might be a typo.
 
 A required property that isn't allowed is reported by
-`required-property-not-allowed`. It has no options.
+`contradictory-required`. It has no options.
 
 ## Examples
 

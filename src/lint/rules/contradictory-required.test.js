@@ -1,18 +1,18 @@
 import { describe, test, expect } from "vitest";
 import { VFile } from "vfile";
 import { linter } from "../test-linter.js";
-import requiredPropertyNotAllowed from "./required-property-not-allowed.js";
+import contradictoryRequired from "./contradictory-required.js";
 
 const draft2020 = "https://json-schema.org/draft/2020-12/schema";
 
-describe("required-property-not-allowed", () => {
+describe("contradictory-required", () => {
   test("additionalProperties false", async () => {
     const json = `{ "$schema": "${draft2020}", "properties": { "a": true }, "additionalProperties": false, "required": ["a", "b"] }`;
     const file = await lint(json);
     expect(file.messages.map((message) => message.reason)).to.eql([
       "'b' is required, but 'additionalProperties' doesn't allow it, so no object is valid"
     ]);
-    expect(file.messages[0].ruleId).to.equal("required-property-not-allowed");
+    expect(file.messages[0].ruleId).to.equal("contradictory-required");
     expect(file.messages[0].source).to.equal("json-schema-lint");
     expect(file.messages[0].fatal).to.equal(false);
     const offset = json.indexOf(`"b"`);
@@ -212,6 +212,66 @@ describe("required-property-not-allowed", () => {
     expect(await inSchema(`"$ref": "#/$defs/a", "$defs": { "a": { "additionalProperties": false, "anyOf": [{ "required": ["a"] }, {}] } }`)).to.have.length(1);
   });
 
+  test("required by a dependency", async () => {
+    /** @type (keywords: string) => Promise<string[]> */
+    const inSchema = (keywords) => reasons(`{ "$schema": "${draft2020}", "properties": { "a": {} }, "additionalProperties": false, ${keywords} }`);
+    const reason = "'a' requires 'b', but 'additionalProperties' doesn't allow it, so no valid object has 'a'";
+
+    expect(await inSchema(`"dependentRequired": { "a": ["b"] }`)).to.eql([reason]);
+    expect(await inSchema(`"dependentSchemas": { "a": { "required": ["b"] } }`)).to.eql([reason]);
+    expect(await inSchema(`"dependentRequired": { "a": ["a"] }`)).to.eql([]);
+    // The property it depends on isn't allowed either
+    expect(await inSchema(`"dependentRequired": { "c": ["b"] }`)).to.eql([]);
+    // It's always required
+    expect(await inSchema(`"required": ["b"], "dependentRequired": { "a": ["b"] }`)).to.eql([
+      "'b' is required, but 'additionalProperties' doesn't allow it, so no object is valid"
+    ]);
+    expect(await reasons(`{ "$schema": "http://json-schema.org/draft-07/schema#", "properties": { "a": {} }, "additionalProperties": false, "dependencies": { "a": ["b"] } }`)).to.eql([reason]);
+  });
+
+  test("required in then or else", async () => {
+    /** @type (keywords: string) => Promise<string[]> */
+    const inSchema = (keywords) => reasons(`{ "$schema": "${draft2020}", "properties": { "a": {} }, "additionalProperties": false, ${keywords} }`);
+
+    // `additionalProperties` doesn't see what `then` defines
+    expect(await inSchema(`"if": { "required": ["a"] }, "then": { "properties": { "b": {} }, "required": ["b"] }`)).to.eql([
+      "'b' is required in 'then', but 'additionalProperties' doesn't allow it, so no object matches 'then'"
+    ]);
+    expect(await inSchema(`"if": { "required": ["a"] }, "else": { "$ref": "#/$defs/b" }, "$defs": { "b": { "required": ["b"] } }`)).to.eql([
+      "'b' is required in 'else', but 'additionalProperties' doesn't allow it, so no object matches 'else'"
+    ]);
+    expect(await inSchema(`"allOf": [{ "if": { "required": ["a"] }, "then": { "required": ["b"] } }]`)).to.eql([
+      "'b' is required in 'then' in 'allOf', but 'additionalProperties' doesn't allow it, so no object matches 'then' in 'allOf'"
+    ]);
+  });
+
+  test("unevaluatedProperties sees what a schema that's sometimes applied evaluates", async () => {
+    expect(await reasons(`{ "$schema": "${draft2020}", "if": { "minProperties": 1 }, "then": { "properties": { "b": {} }, "required": ["b"] }, "unevaluatedProperties": false }`)).to.eql([]);
+    expect(await reasons(`{ "$schema": "${draft2020}", "if": { "minProperties": 1 }, "then": { "required": ["b"] }, "unevaluatedProperties": false }`)).to.eql([
+      "'b' is required in 'then', but 'unevaluatedProperties' doesn't allow it, so no object matches 'then'"
+    ]);
+  });
+
+  test("a schema that's sometimes applied that doesn't allow a required property", async () => {
+    // It can be on purpose, to forbid what the condition matches
+    expect(await reasons(`{ "$schema": "${draft2020}", "required": ["b"], "dependentSchemas": { "a": { "properties": { "b": false } } } }`)).to.eql([]);
+    expect(await reasons(`{ "$schema": "${draft2020}", "required": ["b"], "if": { "required": ["a"] }, "then": { "properties": { "b": false } } }`)).to.eql([]);
+  });
+
+  test("propertyNames", async () => {
+    const reason = "'user_id' is required, but 'propertyNames' doesn't allow it, so no object is valid";
+    for (const propertyNames of [`{ "pattern": "^[a-z]+$" }`, `{ "maxLength": 3 }`, `{ "enum": ["id"] }`, `{ "$ref": "#/$defs/name" }`, "false"]) {
+      expect(await reasons(`{
+        "$schema": "${draft2020}",
+        "required": ["user_id"],
+        "propertyNames": ${propertyNames},
+        "$defs": { "name": { "pattern": "^[a-z]+$" } }
+      }`), propertyNames).to.eql([reason]);
+    }
+    expect(await reasons(`{ "$schema": "${draft2020}", "required": ["user_id"], "propertyNames": { "pattern": "^[a-z_]+$" } }`)).to.eql([]);
+    expect(await reasons(`{ "$schema": "${draft2020}", "required": ["user_id"], "propertyNames": { "$ref": "https://example.com/unknown" } }`)).to.eql([]);
+  });
+
   test("schemas that don't have to pass aren't considered", async () => {
     expect(await reasons(`{ "$schema": "${draft2020}", "additionalProperties": false, "if": { "required": ["b"] }, "then": {} }`)).to.eql([]);
     expect(await reasons(`{ "$schema": "${draft2020}", "additionalProperties": false, "not": { "required": ["b"] } }`)).to.eql([]);
@@ -222,7 +282,7 @@ describe("required-property-not-allowed", () => {
 const lint = async (json) => {
   const file = new VFile({ path: "/schemas/a.schema.json", value: json });
   await linter()
-    .use(requiredPropertyNotAllowed)
+    .use(contradictoryRequired)
     .process(file);
   return file;
 };

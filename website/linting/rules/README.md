@@ -51,10 +51,10 @@ its options, and has examples of what it reports and what it doesn't.
 
 | Rule | Reports |
 | --- | --- |
+| [`contradictory-required`](contradictory-required.md) | A required property that another keyword doesn't allow, like `additionalProperties: false`. No object is valid, or none is when the property is required, like in `then`. |
 | [`impossible-property`](impossible-property.md) | A property no valid object can have, because an object with it needs more properties than `maxProperties` allows. For example, a property that a `dependentRequired` depends on. |
 | [`property-names-type`](property-names-type.md) | `type` in a `propertyNames` schema, or a keyword or value for something other than strings, like `minimum`. Property names are always strings. |
 | [`redundant-required`](redundant-required.md) | A property that's required again where it's already required, like in `dependentRequired`, `then`, or `anyOf`. Requiring it there has no effect. |
-| [`required-property-not-allowed`](required-property-not-allowed.md) | A required property that `properties`, `patternProperties`, `additionalProperties`, or `unevaluatedProperties` doesn't allow. No object is valid, or none matches the schema in `anyOf` or `oneOf` it's in. |
 | [`required-property-not-defined`](required-property-not-defined.md) | A property in `required` that isn't defined in `properties` or `patternProperties` by any schema that applies to the same object. That includes schemas combined with it by `allOf`, `anyOf`, `$ref`, and so on. |
 | [`unconditional-dependency`](unconditional-dependency.md) | A dependency in `dependentRequired`, `dependentSchemas`, or `dependencies` on a property that's already required, so it always applies. Also an `if` that only requires required properties. |
 

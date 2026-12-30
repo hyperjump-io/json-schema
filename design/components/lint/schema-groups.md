@@ -40,10 +40,10 @@ definition can be meant for other types too. `keyword-for-disallowed-type`,
 `schemaGroup`'s links. The links go both ways and include schemas that
 don't have to pass, and telling them apart would take keyword URIs.
 
-- Rejected: `contradictory-limits` and `required-property-not-allowed`
+- Rejected: `contradictory-limits` and `contradictory-required`
   looking at one schema, which misses contradictions across `allOf` or
   `$ref`.
-- `required-property-not-allowed`'s walk for what might mark a property
+- `contradictory-required`'s walk for what might mark a property
   starts at the keyword's schema (`MustPass.schema`), not seeing what
   schemas applying it mark. Rejected: ignoring `unevaluatedProperties`
   because what's evaluated depends on the instance. Whether anything
@@ -58,7 +58,9 @@ don't have to pass, and telling them apart would take keyword URIs.
   checks with what has to pass alongside them, because one that
   contradicts it never matches. `then`, `else`, and dependent schemas
   aren't included: one that can't pass can be a way to forbid what the
-  condition matches.
+  condition matches. `contradictory-required` does look at what they
+  require, because requiring a property that isn't allowed isn't a way to
+  forbid something. It doesn't look at what they don't allow.
 - `read-only-and-write-only` uses both too. The spec says either keyword
   is true for a value if any schema that applies to it says so, so a
   `false` doesn't undo a `true` in another schema.

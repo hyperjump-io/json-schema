@@ -16,7 +16,7 @@ import contentSchemaWithoutMediaType from "./rules/content-schema-without-media-
 import unconditionalDependency from "./rules/unconditional-dependency.js";
 import keywordForDisallowedType from "./rules/keyword-for-disallowed-type.js";
 import typeImpliedByValue from "./rules/type-implied-by-value.js";
-import requiredPropertyNotAllowed from "./rules/required-property-not-allowed.js";
+import contradictoryRequired from "./rules/contradictory-required.js";
 import requiredPropertyNotDefined from "./rules/required-property-not-defined.js";
 import unknownValue from "./rules/unknown-value.js";
 import deprecatedValue from "./rules/deprecated-value.js";
@@ -85,7 +85,7 @@ const recommended = {
     [unconditionalDependency, ["warn"]],
     [keywordForDisallowedType, ["warn"]],
     [typeImpliedByValue, ["warn"]],
-    [requiredPropertyNotAllowed, ["warn"]],
+    [contradictoryRequired, ["warn"]],
     [requiredPropertyNotDefined, ["warn"]],
     [keywordWithoutType, ["warn"]],
     [redundantLimit, ["warn"]],

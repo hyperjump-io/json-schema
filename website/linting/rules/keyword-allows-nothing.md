@@ -31,7 +31,7 @@ These aren't reported:
   [`contradictory-limits`](contradictory-limits.md),
   [`contradictory-not`](contradictory-not.md),
   [`impossible-value`](impossible-value.md), and
-  [`required-property-not-allowed`](required-property-not-allowed.md).
+  [`contradictory-required`](contradictory-required.md).
 
 Where a spec says an array can't be empty, like `anyOf`, or `enum` in
 draft-04, [`empty-array`](empty-array.md) reports it as an error instead. It
