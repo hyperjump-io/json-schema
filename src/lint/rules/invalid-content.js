@@ -49,11 +49,11 @@ const checkString = (node, file) => {
   /** @type Uint8Array | string | undefined */
   let content = encodings.length === 0 ? node.value : undefined;
   for (const encoding of encodings) {
-    const decode = decoders[encoding.toLowerCase()];
-    if (decode === undefined) {
+    const name = encoding.toLowerCase();
+    if (!Object.hasOwn(decoders, name)) {
       continue;
     }
-    const decoded = decode(node.value);
+    const decoded = decoders[name](node.value);
     if (decoded === undefined) {
       file.message(`'contentEncoding' says this is ${encoding}, but it isn't`, { ancestors: [node] });
       return;
