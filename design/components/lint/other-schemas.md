@@ -29,7 +29,10 @@ document finds something. They see what's in registries and what
 - What a URI finds is kept once, and the linted document's references
   are found first, so it's what that document's references find.
 - `reference-without-target` is an error in `recommended` because
-  `compile` fails on it.
+  `compile` fails on it, unless it's in a definition nothing uses. Its
+  message is made from the error's code and URL, not the error's message,
+  which is for developers and gives a random URN for a schema without an
+  identifier.
 - `reference-by-location` is one rule, because it's one mistake, a
   location where an identifier works everywhere. A file found both ways
   is two documents (an entry's `origin` maps the registry's copy to its
