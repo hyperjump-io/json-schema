@@ -44,12 +44,16 @@ export type LintDocument = {
   /** Every schema in these documents, by its location */
   schemaNodes: ReadonlyMap<string, JsonSchemaNode>;
 
-  /** The dialect of each schema in these documents, by URI, or undefined if it isn't known */
+  /**
+   * The dialect of each resource and schema in these documents, by URI, or
+   * undefined if it isn't known. A resource that's only a reference has a
+   * dialect too, though nothing in it is a schema.
+   */
   dialects: ReadonlyMap<string, Dialect | undefined>;
 
   /**
-   * The keywords and formats these documents use that the JSON Schema
-   * definitions have, by URI
+   * The JSON Schema definitions' keywords and formats, by URI. A keyword or
+   * format of a dialect might not have one.
    */
   definitions: KernelDefinitions;
 };

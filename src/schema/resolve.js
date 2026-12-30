@@ -269,6 +269,9 @@ class Resolver {
       // anything, `definitions` included. A reference is a scalar, so nothing
       // finds what's in it. A sibling `$id` doesn't change the base URI.
       this.#data(node, resource, pointer);
+      if (isDocumentRoot) {
+        resource.dialectUri = dialect.uri;
+      }
       return reference(node, effects.reference);
     }
 

@@ -24,24 +24,9 @@ export const kernelDefinitions = (schemaDefinitions, kernel) => {
       for (const { keywordUri, expression } of schema.keywords) {
         const uri = keywordDefinitionUri(keywordUri);
         definitions.keywords[uri] ??= keywordOf(schemaDefinitions.keywords, uri);
-        addDefinitions(definitions, schemaDefinitions, expression, false);
+        addDefinitions(definitions, schemaDefinitions, expression);
       }
     }
-  }
-  return definitions;
-};
-
-/**
- * The definitions expressions use, without the ones that aren't in the JSON
- * Schema definitions, for lint, which evaluates what it can
- *
- * @type (schemaDefinitions: JsonSchemaDefinitions, expressions: Iterable<Expression>) => KernelDefinitions
- */
-export const availableDefinitions = (schemaDefinitions, expressions) => {
-  /** @type MutableDefinitions */
-  const definitions = { keywords: {}, formats: {} };
-  for (const expression of expressions) {
-    addDefinitions(definitions, schemaDefinitions, expression, true);
   }
   return definitions;
 };
@@ -65,27 +50,21 @@ export const keywordEvaluate = (definitions, uri) => {
  */
 
 /**
- * @type (definitions: MutableDefinitions, schemaDefinitions: JsonSchemaDefinitions, expression: Expression, tolerant: boolean) => void
+ * @type (definitions: MutableDefinitions, schemaDefinitions: JsonSchemaDefinitions, expression: Expression) => void
  */
-const addDefinitions = (definitions, schemaDefinitions, expression, tolerant) => {
+const addDefinitions = (definitions, schemaDefinitions, expression) => {
   if (expression.op === "format" && expression.assert) {
     const uri = /** @type string */ (expression.uri);
-    if (!tolerant || uri in schemaDefinitions.formats) {
-      definitions.formats[uri] ??= formatOf(schemaDefinitions.formats, uri, expression.name);
-    }
+    definitions.formats[uri] ??= formatOf(schemaDefinitions.formats, uri, expression.name);
   } else if (expression.op === "format" && expression.uri !== null && expression.uri in schemaDefinitions.formats) {
     // A format that doesn't assert is only checked when annotating with
     // the `formats` option, if the config has it
     definitions.formats[expression.uri] ??= formatOf(schemaDefinitions.formats, expression.uri, expression.name);
   } else if (expression.op === "predicate" || expression.op === "opaque") {
-    if (!tolerant || expression.keyword in schemaDefinitions.keywords) {
-      definitions.keywords[expression.keyword] ??= keywordOf(schemaDefinitions.keywords, expression.keyword);
-      if (!tolerant) {
-        keywordEvaluate(definitions, expression.keyword);
-      }
-    }
+    definitions.keywords[expression.keyword] ??= keywordOf(schemaDefinitions.keywords, expression.keyword);
+    keywordEvaluate(definitions, expression.keyword);
   }
   subexpressions(expression).forEach((subexpression) => {
-    addDefinitions(definitions, schemaDefinitions, subexpression, tolerant);
+    addDefinitions(definitions, schemaDefinitions, subexpression);
   });
 };

@@ -1,9 +1,7 @@
 import { jrefHref, jsonPointerGet } from "@hyperjump/browser";
 import { visit } from "unist-util-visit";
 import { toAbsoluteIri } from "@hyperjump/uri";
-import { availableDefinitions } from "../kernel/definitions.js";
 import { lowerKeywords, nodeReader, targetReader } from "../kernel/lower.js";
-import { keywordDefinitionUri } from "../keywords/unknown.js";
 import { findSchema } from "./find-schema.js";
 import { isSchemaDocument } from "../schema/schema-nodes.js";
 import { getDialect } from "../session.js";
@@ -15,8 +13,7 @@ import { provenance, sourcesWithoutEffect } from "./provenance.js";
  * @import { VFile } from "vfile"
  * @import { NormalizedIri } from "@hyperjump/uri"
  * @import { Dialect } from "../dialect.d.ts"
- * @import { Format } from "../format.d.ts"
- * @import { Keyword, Reference } from "../keyword.d.ts"
+ * @import { Reference } from "../keyword.d.ts"
  * @import { Handle } from "../kernel/kernel.d.ts"
  * @import { ReferenceTarget, Target } from "@hyperjump/browser"
  * @import { Inputs, ObjectSchemaNode, Reader } from "../kernel/lower.js"
@@ -91,8 +88,6 @@ const gatherLoadingAhead = async (session, tree, ahead) => {
   const schemaNodes = new Map();
   /** @type Map<string, Dialect | undefined> */
   const dialects = new Map();
-  /** @type Record<string, Keyword> */
-  const keywords = {};
   /** @type Set<JsonSchemaDocumentNode> */
   const documents = new Set();
   /**
@@ -108,21 +103,14 @@ const gatherLoadingAhead = async (session, tree, ahead) => {
     documents.add(document);
     ahead.from(document);
     const read = await readDocument(session, document);
+    for (const { dialectUri } of Object.values(document.embedded)) {
+      if (dialectUri !== undefined) {
+        dialects.set(dialectUri, undefined);
+      }
+    }
     for (const schemaNode of read.schemaNodes) {
       schemaNodes.set(schemaNode.location, schemaNode);
-      if (!dialects.has(schemaNode.dialectUri)) {
-        // A dialect that can't be found was reported when the schema was
-        // resolved
-        dialects.set(schemaNode.dialectUri, undefined);
-      }
-      if (schemaNode.jsonType === "object") {
-        for (const { keywordUri } of /** @type JsonSchemaKeywordNode[] */ (schemaNode.children)) {
-          const uri = keywordDefinitionUri(keywordUri);
-          if (!(uri in keywords) && uri in definitionsOf(session.config).keywords) {
-            keywords[uri] = definitionsOf(session.config).keywords[uri];
-          }
-        }
-      }
+      dialects.set(schemaNode.dialectUri, undefined);
     }
     for (const reference of read.references) {
       const href = /** @type NormalizedIri */ (jrefHref(reference));
@@ -173,23 +161,10 @@ const gatherLoadingAhead = async (session, tree, ahead) => {
   }
 
   for (const uri of dialects.keys()) {
+    // A dialect that can't be found was reported when the schema was
+    // resolved
     dialects.set(uri, await getDialect(session, uri).catch(() => undefined));
   }
-
-  /** @type Record<string, Format> */
-  const formats = {};
-  for (const dialect of dialects.values()) {
-    for (const uri of Object.values(dialect?.formats ?? {})) {
-      if (!(uri in formats) && uri in definitionsOf(session.config).formats) {
-        formats[uri] = definitionsOf(session.config).formats[uri];
-      }
-    }
-  }
-
-  // The keywords of escape hatches, which can be other than the keywords
-  // that lowered to them
-  const expressions = [...reached.values()].flatMap((loweredKeywords) => loweredKeywords.map(({ group }) => group.expression));
-  const escapeHatches = availableDefinitions(definitionsOf(session.config), expressions);
 
   return {
     tree,
@@ -198,7 +173,7 @@ const gatherLoadingAhead = async (session, tree, ahead) => {
     found,
     schemaNodes,
     dialects,
-    definitions: { keywords: { ...escapeHatches.keywords, ...keywords }, formats: { ...escapeHatches.formats, ...formats } }
+    definitions: definitionsOf(session.config)
   };
 };
 

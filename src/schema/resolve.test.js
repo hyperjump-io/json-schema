@@ -56,6 +56,14 @@ describe("resolveSchema", () => {
 
     expect(messages).to.eql([]);
   });
+
+  test("a document that's only a reference has a dialect", async () => {
+    const { document: tree } = fromJson(JSON.stringify({ $schema: legacyDialectUri, $ref: "#/definitions/a" }), noUrl);
+    const { document } = await resolveSchema(tree, { session: new Hyperjump(testJsonSchema()), uri: baseUri });
+
+    expect(document.children[0]?.type).to.equal("jref-reference");
+    expect(document.dialectUri).to.equal(legacyDialectUri);
+  });
 });
 
 describe("resolveSchemaAt", () => {
