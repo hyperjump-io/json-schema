@@ -63,10 +63,10 @@ describe("more than one keyword that lowers to typeIs", () => {
 
   test("multiple-of-one", async () => {
     expect(await reasons(multipleOfOne, `{ "$schema": "${draft2020}", "type": "number", "allows": ["number", "string"], "multipleOf": 1 }`)).to.eql([
-      "'multipleOf': 1 only allows integers. Remove it, and allow 'integer' instead of 'number' in 'type' and 'allows'."
+      "'multipleOf': 1 only allows integers, which 'type' and 'allows' can say with 'integer' instead of 'number'"
     ]);
     expect(await reasons(multipleOfOne, `{ "$schema": "${draft2020}", "type": ["integer", "string"], "allows": "number", "multipleOf": 1 }`)).to.eql([
-      "'multipleOf': 1 has no effect, because 'type' and 'allows' only allow integers"
+      "'multipleOf': 1 has no effect, because 'type' only allows integers"
     ]);
   });
 

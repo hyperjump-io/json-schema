@@ -41,7 +41,7 @@ its options, and has examples of what it reports and what it doesn't.
 | --- | --- |
 | [`contradictory-limits`](contradictory-limits.md) | A lower limit above its upper limit, like `minimum` above `maximum` or `minLength` above `maxLength`, or limits with no integer or `multipleOf` multiple between them. Also `minItems` or `minProperties` above the number of items or properties allowed, more required properties than `maxProperties` allows, and `contains` with fewer items allowed than have to match. A schema in `anyOf` or `oneOf` is checked with the limits around it. |
 | [`exclusive-limit-without-limit`](exclusive-limit-without-limit.md) | `exclusiveMaximum` without `maximum`, or `exclusiveMinimum` without `minimum`, in draft-04. It has no effect. It's an error. |
-| [`fractional-limit-for-integer`](fractional-limit-for-integer.md) | A numeric limit that isn't an integer when `type` only allows integers. It's the same as an integer limit. |
+| [`fractional-limit-for-integer`](fractional-limit-for-integer.md) | A numeric limit or `multipleOf` that isn't an integer when `type` only allows integers. A limit is the same as an integer limit, and `multipleOf` is the same as an integer or has no effect. |
 | [`multiple-of-one`](multiple-of-one.md) | `multipleOf: 1` when `type` allows numbers, where `type: "integer"` says it more clearly. Also when `type` only allows integers, where it has no effect. |
 | [`redundant-numeric-limit`](redundant-numeric-limit.md) | `maximum` with `exclusiveMaximum`, or `minimum` with `exclusiveMinimum`, where the looser one has no effect |
 | [`single-value-range`](single-value-range.md) | `minimum` and `maximum` with the same value when `type` only allows numbers. `const` says it more directly. |

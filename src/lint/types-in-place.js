@@ -1,3 +1,4 @@
+import { typeIsOf } from "./analysis.js";
 import { nameInPlace } from "./bounds.js";
 import { keywordsThatMustPass } from "./in-place.js";
 import { schemaGroup } from "./schema-group.js";
@@ -69,4 +70,20 @@ export const typesInPlaceIn = (document) => {
       node = from;
     }
   };
+};
+
+/**
+ * What a message calls the `type` that doesn't allow numbers that aren't
+ * integers, if integers are allowed. The schema's own comes first, because
+ * it's easier to follow.
+ *
+ * @type (types: TypeInPlace[]) => string | undefined
+ */
+export const integerTypeIn = (types) => {
+  if (!typeIsOf(types.map(({ keyword }) => keyword))?.types.has("integer")) {
+    return;
+  }
+
+  const integerTypes = types.filter(({ keyword }) => !typeIsOf([keyword])?.types.has("number"));
+  return (integerTypes.find(({ isOwn }) => isOwn) ?? integerTypes[0])?.name;
 };

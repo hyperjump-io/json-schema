@@ -1,5 +1,5 @@
 import { describe, test, expect } from "vitest";
-import { hasMultiple, intersectLimits, isWithinLimits, limitsExclude, limitsImply } from "./limits.js";
+import { hasMultiple, intersectLimits, isWithinLimits, leastIntegerMultiple, limitsExclude, limitsImply } from "./limits.js";
 
 describe("intersectLimits", () => {
   test("the greater minimum and the lesser maximum", () => {
@@ -150,5 +150,20 @@ describe("hasMultiple", () => {
     expect(hasMultiple({ min: 2 ** 60, max: 2 ** 60, exclusiveMin: true }, [1])).toBe(false);
     expect(hasMultiple({ min: 2 ** 60, max: 2 ** 61 }, [1])).toBe(true);
     expect(hasMultiple({ min: 1e300, max: 1e300 }, [7])).toBe(false);
+  });
+});
+
+describe("leastIntegerMultiple", () => {
+  test.each([
+    [0.01, 1n],
+    [0.3, 3n],
+    [1.5, 3n],
+    [12.34, 617n],
+    [1e-7, 1n],
+    [1, 1n],
+    [100, 100n],
+    [1e21, 10n ** 21n]
+  ])("%d", (number, expected) => {
+    expect(leastIntegerMultiple(number)).to.equal(expected);
   });
 });

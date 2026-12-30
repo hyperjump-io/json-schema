@@ -98,6 +98,20 @@ export const hasMultiple = (limits, divisors) => {
 };
 
 /**
+ * The first integer that's a multiple of a number above 0, as the decimal
+ * it's written as. The integers that are multiples of the number are the
+ * multiples of this one.
+ *
+ * @type (number: number) => bigint
+ */
+export const leastIntegerMultiple = (number) => {
+  const [digits, exponent] = decimal(number);
+  return exponent >= 0
+    ? digits * 10n ** BigInt(exponent)
+    : digits / greatestCommonDivisor(digits, 10n ** BigInt(-exponent));
+};
+
+/**
  * Which of two minimums (`direction` 1) or two maximums (-1) allows less:
  * positive if the first does, negative if the second does, and 0 if
  * they're the same. At the same value, an exclusive limit allows less.

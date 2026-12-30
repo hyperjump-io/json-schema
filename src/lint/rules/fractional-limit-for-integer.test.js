@@ -39,6 +39,20 @@ describe("fractional-limit-for-integer", () => {
     ]);
   });
 
+  test("a fractional multipleOf", async () => {
+    /** @type (multipleOf: string) => Promise<string[]> */
+    const integerMultipleOf = (multipleOf) => reasons(`{ "$schema": "${draft2020}", "type": "integer", "multipleOf": ${multipleOf} }`);
+
+    for (const multipleOf of ["0.01", "0.5", "1e-7"]) {
+      expect(await integerMultipleOf(multipleOf)).to.eql(["'multipleOf' isn't an integer, but 'type' only allows integers, so it has no effect"]);
+    }
+    for (const [multipleOf, integer] of [["1.5", 3], ["0.3", 3], ["2.5", 5], ["12.34", 617]]) {
+      expect(await integerMultipleOf(`${multipleOf}`)).to.eql([`'multipleOf' isn't an integer, but 'type' only allows integers, so it's the same as ${integer}`]);
+    }
+    expect(await integerMultipleOf("2")).to.eql([]);
+    expect(await reasons(`{ "$schema": "${draft2020}", "type": "number", "multipleOf": 0.01 }`)).to.eql([]);
+  });
+
   test("integer limits", async () => {
     expect(await reasons(`{ "$schema": "${draft2020}", "type": "integer", "maximum": 7, "minimum": 1.0 }`)).to.eql([]);
   });

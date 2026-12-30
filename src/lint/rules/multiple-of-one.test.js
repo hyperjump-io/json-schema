@@ -6,8 +6,7 @@ import multipleOfOne from "./multiple-of-one.js";
 const draft04 = "http://json-schema.org/draft-04/schema#";
 const draft202012 = "https://json-schema.org/draft/2020-12/schema";
 
-const useInteger = "'multipleOf': 1 only allows integers. Remove it, and replace 'number' with 'integer' in 'type'.";
-const removeNumber = "'multipleOf': 1 only allows integers. Remove it, and 'number' from 'type', which also allows 'integer'.";
+const useInteger = "'multipleOf': 1 only allows integers, which 'type' can say with 'integer' instead of 'number'";
 const noEffect = "'multipleOf': 1 has no effect, because 'type' only allows integers";
 
 describe("multiple-of-one", () => {
@@ -28,7 +27,7 @@ describe("multiple-of-one", () => {
   });
 
   test("with number and integer", async () => {
-    expect(await reasons(`{ "$schema": "${draft202012}", "type": ["number", "integer"], "multipleOf": 1 }`)).to.eql([removeNumber]);
+    expect(await reasons(`{ "$schema": "${draft202012}", "type": ["number", "integer"], "multipleOf": 1 }`)).to.eql([useInteger]);
   });
 
   test("with number and other types", async () => {
@@ -54,6 +53,14 @@ describe("multiple-of-one", () => {
 
   test("in draft-04", async () => {
     expect(await reasons(`{ "$schema": "${draft04}", "type": "number", "multipleOf": 1 }`)).to.eql([useInteger]);
+  });
+
+  test("a type in another schema", async () => {
+    expect(await reasons(`{ "$schema": "${draft202012}", "multipleOf": 1, "$ref": "#/$defs/a", "$defs": { "a": { "type": "integer" } } }`)).to.eql([
+      "'multipleOf': 1 has no effect, because 'type' in '$ref' only allows integers"
+    ]);
+    // The other schema can be for other uses too
+    expect(await reasons(`{ "$schema": "${draft202012}", "multipleOf": 1, "$ref": "#/$defs/a", "$defs": { "a": { "type": "number" } } }`)).to.eql([]);
   });
 
   test("in a subschema", async () => {
