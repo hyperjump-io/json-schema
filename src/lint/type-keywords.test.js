@@ -72,7 +72,7 @@ describe("more than one keyword that lowers to typeIs", () => {
 
   test("fractional-limit-for-integer", async () => {
     expect(await reasons(fractionalLimitForInteger, `{ "$schema": "${draft2020}", "type": "number", "allows": ["integer", "string"], "minimum": 0.5 }`)).to.eql([
-      "'minimum' isn't an integer, but 'type' and 'allows' only allow integers, so it's the same as 1"
+      "'minimum' isn't an integer, but 'allows' only allows integers, so it's the same as 1"
     ]);
   });
 

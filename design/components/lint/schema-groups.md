@@ -25,12 +25,13 @@ instead of the URIs of `not` and `if`.
   missing `type` at every use (86 reports instead of 51 on the benchmark
   corpora schemas).
 
-## What type a keyword's value can be (`keyword-for-disallowed-type`)
+## What type a keyword's value can be (`src/lint/types-in-place.js`)
 
 A keyword is reported if the `type`s that have to pass wherever its schema
 applies don't allow what it applies to: its own, the ones it applies, and
 the ones around the schemas it's in, but not the ones that refer to it. A
-definition can be meant for other types too.
+definition can be meant for other types too. `keyword-for-disallowed-type`
+and `fractional-limit-for-integer` use it.
 
 ## What has to pass (`src/lint/in-place.js`)
 

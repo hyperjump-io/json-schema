@@ -34,8 +34,8 @@ describe("fractional-limit-for-integer", () => {
 
   test("fractional exclusive limits", async () => {
     expect(await reasons(`{ "$schema": "${draft2020}", "type": "integer", "exclusiveMaximum": 7.8, "exclusiveMinimum": 0.5 }`)).to.eql([
-      "'exclusiveMaximum' isn't an integer, but 'type' only allows integers, so it's the same as 7 inclusive",
-      "'exclusiveMinimum' isn't an integer, but 'type' only allows integers, so it's the same as 1 inclusive"
+      "'exclusiveMaximum' isn't an integer, but 'type' only allows integers, so it's the same as an inclusive limit of 7",
+      "'exclusiveMinimum' isn't an integer, but 'type' only allows integers, so it's the same as an inclusive limit of 1"
     ]);
   });
 
@@ -51,6 +51,25 @@ describe("fractional-limit-for-integer", () => {
 
   test("integer with other types that aren't numbers", async () => {
     expect(await reasons(`{ "$schema": "${draft2020}", "type": ["integer", "null"], "maximum": 7.8 }`)).to.have.length(1);
+  });
+
+  test("a type in another schema", async () => {
+    expect(await reasons(`{ "$schema": "${draft2020}", "maximum": 7.8, "$ref": "#/$defs/a", "$defs": { "a": { "type": "integer" } } }`)).to.eql([
+      "'maximum' isn't an integer, but 'type' in '$ref' only allows integers, so it's the same as 7"
+    ]);
+    expect(await reasons(`{ "$schema": "${draft2020}", "type": "integer", "anyOf": [{ "maximum": 7.8 }, { "minimum": 10 }] }`)).to.eql([
+      "'maximum' isn't an integer, but 'type' next to 'anyOf' only allows integers, so it's the same as 7"
+    ]);
+    // Only the one that doesn't allow other numbers is named
+    expect(await reasons(`{ "$schema": "${draft2020}", "type": "number", "maximum": 7.8, "$ref": "#/$defs/a", "$defs": { "a": { "type": "integer" } } }`)).to.eql([
+      "'maximum' isn't an integer, but 'type' in '$ref' only allows integers, so it's the same as 7"
+    ]);
+    // It doesn't have to pass
+    expect(await reasons(`{ "$schema": "${draft2020}", "maximum": 7.8, "anyOf": [{ "type": "integer" }, { "type": "null" }] }`)).to.eql([]);
+  });
+
+  test("a limit in a definition that's also for other numbers", async () => {
+    expect(await reasons(`{ "$schema": "${draft2020}", "type": "integer", "$ref": "#/$defs/a", "$defs": { "a": { "maximum": 7.8 } } }`)).to.eql([]);
   });
 
   test("in a subschema", async () => {
@@ -70,7 +89,7 @@ describe("fractional-limit-for-integer", () => {
       "'maximum' isn't an integer, but 'type' only allows integers, so it's the same as 7"
     ]);
     expect(await reasons(`{ "$schema": "http://json-schema.org/draft-04/schema#", "type": "integer", "maximum": 7.8, "exclusiveMaximum": true }`)).to.eql([
-      "'maximum' isn't an integer, but 'type' only allows integers, so it's the same as 7 inclusive"
+      "'maximum' isn't an integer, but 'type' only allows integers, so it's the same as an inclusive limit of 7"
     ]);
   });
 });

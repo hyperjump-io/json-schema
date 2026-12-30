@@ -2,59 +2,85 @@
 
 In `recommended`, as a warning.
 
-`maximum`, `minimum`, `exclusiveMaximum`, or `exclusiveMinimum` that isn't
-an integer, when `type` allows integers but not other numbers. Only
-integers are valid, so `maximum: 7.8` is the same as `maximum: 7`, and so
-is `exclusiveMaximum: 7.8`. The limit is misleading. It might mean the
-author thought other numbers were allowed.
+A `minimum`, `maximum`, `exclusiveMinimum`, or `exclusiveMaximum` that isn't an
+integer, when the `type` only allows integers. For example, `"maximum": 7.8` is
+the same as `"maximum": 7`, because the highest integer it allows is 7.
 
-Draft-04's `maximum` and `minimum` are checked too. With draft-04's
-boolean `exclusiveMaximum` or `exclusiveMinimum`, they're the same as the
-integer they round to, inclusive. It only looks at `type` in the same
-schema. It has no options.
+If other numbers should be valid, change the `type` to `"number"`. Otherwise, use
+the integer in the message.
+
+Be careful with exclusive limits. `"exclusiveMaximum": 7.8` allows 7, so it's the
+same as `"maximum": 7`, not `"exclusiveMaximum": 7`. In draft-04, where
+`exclusiveMaximum` is a boolean next to `maximum`, remove the boolean when you
+change the limit.
+
+The `type` can be in the same schema, or in one that has to pass wherever the
+limit applies, like the one `$ref` refers to, or the one an `anyOf` is in. A limit
+in a definition isn't reported because of a `type` next to a `$ref` to it, because
+the definition can be used for other numbers too.
+
+The rule applies to every dialect. It has no options.
 
 ## Examples
 
 ### Reported
 
-#### A fractional maximum
+#### A limit that isn't an integer
+
+A 12.5% discount isn't valid, so the `type` should probably be `"number"`.
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "type": "integer",
-  "maximum": 7.8
+  "type": "object",
+  "properties": {
+    "discountPercent": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 12.5
+    }
+  }
 }
 ```
 
-> 'maximum' isn't an integer, but 'type' only allows integers, so it's the same as 7
+> 'maximum' isn't an integer, but 'type' only allows integers, so it's the same as 12
 
-#### A fractional minimum rounds up
+#### Exclusive limits
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "type": "integer",
-  "minimum": 3.2
+  "type": "object",
+  "properties": {
+    "rating": {
+      "type": "integer",
+      "exclusiveMinimum": 0.5,
+      "exclusiveMaximum": 5.5
+    }
+  }
 }
 ```
 
-> 'minimum' isn't an integer, but 'type' only allows integers, so it's the same as 4
-
-#### Fractional exclusive limits
-
-```json
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "type": "integer",
-  "exclusiveMaximum": 7.8,
-  "exclusiveMinimum": 0.5
-}
-```
-
-> 'exclusiveMaximum' isn't an integer, but 'type' only allows integers, so it's the same as 7 inclusive
+> 'exclusiveMinimum' isn't an integer, but 'type' only allows integers, so it's the same as an inclusive limit of 1
 >
-> 'exclusiveMinimum' isn't an integer, but 'type' only allows integers, so it's the same as 1 inclusive
+> 'exclusiveMaximum' isn't an integer, but 'type' only allows integers, so it's the same as an inclusive limit of 5
+
+#### The `type` in a `$ref`
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "quantity": { "$ref": "#/$defs/count", "maximum": 99.9 }
+  },
+  "$defs": {
+    "count": { "type": "integer", "minimum": 1 }
+  }
+}
+```
+
+> 'maximum' isn't an integer, but 'type' in '$ref' only allows integers, so it's the same as 99
 
 ### Not reported
 
@@ -63,18 +89,25 @@ schema. It has no options.
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "type": "integer",
-  "maximum": 7,
-  "minimum": 1
+  "type": "object",
+  "properties": {
+    "rating": { "type": "integer", "minimum": 1, "maximum": 5 }
+  }
 }
 ```
 
-#### A type that allows other numbers
+#### A `type` that allows other numbers
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "type": "number",
-  "maximum": 7.8
+  "type": "object",
+  "properties": {
+    "discountPercent": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 12.5
+    }
+  }
 }
 ```

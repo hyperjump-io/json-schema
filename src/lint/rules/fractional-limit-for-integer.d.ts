@@ -3,7 +3,8 @@ import type { JsonSchemaDocumentNode } from "../../schema/schema-ast.d.ts";
 
 /**
  * `maximum`, `minimum`, `exclusiveMaximum`, or `exclusiveMinimum` that isn't
- * an integer, where `type` allows integers but not other numbers.
+ * an integer, where a `type` that has to pass allows integers but not other
+ * numbers.
  *
  * @see https://hyperjump.io/json-schema/linting/rules/fractional-limit-for-integer/
  */
