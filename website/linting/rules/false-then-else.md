@@ -17,7 +17,7 @@ any value, like `{ "type": "string", "const": 1 }`. A branch that says so with
 `not: {}` or a `$ref` isn't reported.
 
 When the other branch allows something, the rewrite isn't as simple, so that
-isn't reported either. Without `if`, `then-else-without-if` reports `then` and
+isn't reported either. Without `if`, `missing-sibling` reports `then` and
 `else` instead. It has no options.
 
 ## Examples

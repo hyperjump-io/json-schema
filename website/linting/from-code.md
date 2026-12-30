@@ -15,7 +15,7 @@ for (const result of results) {
 ```
 
 ```text
-warn: 'then' has no effect without 'if' (https://hyperjump.io/json-schema/linting/rules/then-else-without-if/)
+warn: 'then' has no effect without 'if' (https://hyperjump.io/json-schema/linting/rules/missing-sibling/)
 ```
 
 It finds the schema the same way `compile` does, so the URI can be in a
@@ -87,7 +87,7 @@ Each result is a `SchemaMessage`, which is a plain object:
 | Property | What it is |
 | --- | --- |
 | `message` | What the rule found |
-| `ruleId` | The rule's name, like `"then-else-without-if"` |
+| `ruleId` | The rule's name, like `"missing-sibling"` |
 | `severity` | `"error"` or `"warn"` |
 | `helpUrl` | The rule's page. Only if the rule has one, as every built-in rule does. |
 | `documentUri` | The URI of the document |
@@ -121,11 +121,11 @@ By default, `lint` uses the recommended preset. To choose other rules, pass
 
 ```typescript
 import recommended from "@hyperjump/json-schema/lint/recommended";
-import thenElseWithoutIf from
-  "@hyperjump/json-schema/lint/rules/then-else-without-if";
+import missingSibling from
+  "@hyperjump/json-schema/lint/rules/missing-sibling";
 
 const results = await lint(config, "https://example.com/person", {
-  plugins: [recommended, [thenElseWithoutIf, ["error"]]]
+  plugins: [recommended, [missingSibling, ["error"]]]
 });
 results[0].severity; // "error"
 ```

@@ -42,7 +42,7 @@ isn't reported either, because a schema in another document could use it with
 `unevaluatedProperties`.
 
 Other rules report a keyword that has no effect because of the keywords around
-it, like [`then-else-without-if`](then-else-without-if.md) and
+it, like [`missing-sibling`](missing-sibling.md) and
 [`unevaluated-without-effect`](unevaluated-without-effect.md).
 [`unknown-keyword`](unknown-keyword.md) reports unknown keywords, and
 [`empty-array`](empty-array.md) reports an empty array that the specs don't

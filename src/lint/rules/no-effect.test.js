@@ -246,7 +246,7 @@ describe("no-effect", () => {
     expect(await reasons(`{ "$schema": "${draft202012}", "if": { "required": ["a"] }, "then": { "title": "a" }, "else": false }`)).to.eql([]);
   });
 
-  test("without if, then-else-without-if reports then", async () => {
+  test("without if, missing-sibling reports then", async () => {
     expect(await reasons(`{ "$schema": "${draft202012}", "then": {} }`)).to.eql([]);
   });
 

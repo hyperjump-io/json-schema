@@ -25,7 +25,7 @@ const minContainsZeroWithoutMaxContains = lintRule({ origin: "json-schema-lint:m
           continue;
         }
 
-        // Without `contains`, min-max-contains-without-contains reports it
+        // Without `contains`, missing-sibling reports it
         const minNode = cameFrom(operation, "min").find((node) => node !== keywordNode);
         if (minNode !== undefined) {
           const containsName = keywordNode.children[0].value;

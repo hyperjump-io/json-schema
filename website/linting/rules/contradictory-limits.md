@@ -43,8 +43,7 @@ These aren't checked:
 - `additionalProperties: false` next to a `patternProperties` that allows
   properties, because any number of names can match a pattern
 - `minContains` and `maxContains` without `contains`, because they have no effect.
-  [`min-max-contains-without-contains`](min-max-contains-without-contains.md)
-  reports them.
+  [`missing-sibling`](missing-sibling.md) reports them.
 
 The rule applies to every dialect. It has no options.
 

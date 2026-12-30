@@ -14,4 +14,4 @@ keyword is optimized, linted, and reported like a built-in one (see
   summary, and a summary might not cover custom keywords.
 - A keyword's syntax is still declared (`shape`, `siblings`), because tools
   need it before lowering, on documents that may be broken. A rule about a
-  particular keyword's syntax, like `then-else-without-if`, names it.
+  particular keyword's syntax, like `missing-sibling`, names it.

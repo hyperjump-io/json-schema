@@ -17,10 +17,10 @@ import type { JsonSchemaDocumentNode } from "../schema/schema-ast.d.ts";
  *
  * ```json
  * {
- *   "$comment": "json-schema-lint-disable then-else-without-if",
+ *   "$comment": "json-schema-lint-disable missing-sibling",
  *   "then": true,
  *   "properties": {
- *     "foo": { "$comment": "json-schema-lint-enable then-else-without-if", "then": true }
+ *     "foo": { "$comment": "json-schema-lint-enable missing-sibling", "then": true }
  *   }
  * }
  * ```

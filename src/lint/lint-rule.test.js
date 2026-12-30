@@ -2,14 +2,14 @@ import { describe, test, expect } from "vitest";
 import { VFile } from "vfile";
 import { linter } from "./test-linter.js";
 import recommended from "./recommended.js";
-import thenElseWithoutIf from "./rules/then-else-without-if.js";
+import missingSibling from "./rules/missing-sibling.js";
 import keywordWithoutType from "./rules/keyword-without-type.js";
 
 describe("configuration comments", () => {
   test("a rule is off in the schema with the directive", async () => {
     const file = await lint(`{
       "$schema": "https://json-schema.org/v1",
-      "$comment": "json-schema-lint-disable then-else-without-if",
+      "$comment": "json-schema-lint-disable missing-sibling",
       "then": { "type": "string" }
     }`);
     expect(file.messages).to.eql([]);
@@ -18,7 +18,7 @@ describe("configuration comments", () => {
   test("a rule is off in subschemas", async () => {
     const file = await lint(`{
       "$schema": "https://json-schema.org/v1",
-      "$comment": "json-schema-lint-disable then-else-without-if",
+      "$comment": "json-schema-lint-disable missing-sibling",
       "properties": { "foo": { "then": { "type": "string" } } }
     }`);
     expect(file.messages).to.eql([]);
@@ -28,7 +28,7 @@ describe("configuration comments", () => {
     const file = await lint(`{
       "$schema": "https://json-schema.org/v1",
       "properties": {
-        "foo": { "$comment": "json-schema-lint-disable then-else-without-if", "then": { "type": "string" } },
+        "foo": { "$comment": "json-schema-lint-disable missing-sibling", "then": { "type": "string" } },
         "bar": { "then": { "type": "string" } }
       },
       "else": { "type": "string" }
@@ -42,19 +42,19 @@ describe("configuration comments", () => {
   test("only the rules it names are off", async () => {
     const file = await lint(`{
       "$schema": "https://json-schema.org/v1",
-      "$comment": "json-schema-lint-disable min-max-contains-without-contains",
+      "$comment": "json-schema-lint-disable single-type-array",
       "then": { "type": "string" },
-      "minContains": 2
+      "type": ["string"]
     }`);
-    expect(ruleIds(file)).to.eql(["then-else-without-if"]);
+    expect(ruleIds(file)).to.eql(["missing-sibling"]);
   });
 
   test("it can name more than one rule", async () => {
     const file = await lint(`{
       "$schema": "https://json-schema.org/v1",
-      "$comment": "json-schema-lint-disable then-else-without-if min-max-contains-without-contains",
+      "$comment": "json-schema-lint-disable missing-sibling single-type-array",
       "then": { "type": "string" },
-      "minContains": 2
+      "type": ["string"]
     }`);
     expect(file.messages).to.eql([]);
   });
@@ -64,7 +64,7 @@ describe("configuration comments", () => {
       "$schema": "https://json-schema.org/v1",
       "$comment": "json-schema-lint-disable",
       "then": { "type": "string" },
-      "minContains": 2
+      "type": ["string"]
     }`);
     expect(file.messages).to.eql([]);
   });
@@ -72,9 +72,9 @@ describe("configuration comments", () => {
   test("a directive inside a schema where the rule is already off doesn't turn it back on", async () => {
     const file = await lint(`{
       "$schema": "https://json-schema.org/v1",
-      "$comment": "json-schema-lint-disable then-else-without-if",
+      "$comment": "json-schema-lint-disable missing-sibling",
       "properties": {
-        "foo": { "$comment": "json-schema-lint-disable then-else-without-if" }
+        "foo": { "$comment": "json-schema-lint-disable missing-sibling" }
       },
       "then": { "type": "string" }
     }`);
@@ -87,7 +87,7 @@ describe("configuration comments", () => {
       "$comment": "Don't use json-schema-lint-disable here",
       "then": { "type": "string" }
     }`);
-    expect(ruleIds(file)).to.eql(["then-else-without-if"]);
+    expect(ruleIds(file)).to.eql(["missing-sibling"]);
   });
 
   test("schema problems can't be turned off", async () => {
@@ -111,14 +111,14 @@ describe("configuration comments", () => {
   test("a rule is turned back on in a subschema", async () => {
     const file = await lint(`{
       "$schema": "https://json-schema.org/v1",
-      "$comment": "json-schema-lint-disable then-else-without-if",
+      "$comment": "json-schema-lint-disable missing-sibling",
       "then": { "type": "string" },
       "properties": {
-        "foo": { "$comment": "json-schema-lint-enable then-else-without-if", "then": { "type": "string" } },
+        "foo": { "$comment": "json-schema-lint-enable missing-sibling", "then": { "type": "string" } },
         "bar": { "then": { "type": "string" } }
       }
     }`);
-    expect(file.messages.map((message) => [message.ruleId, message.line])).to.eql([["then-else-without-if", 6]]);
+    expect(file.messages.map((message) => [message.ruleId, message.line])).to.eql([["missing-sibling", 6]]);
   });
 
   test("every rule is turned back on if it names none", async () => {
@@ -126,10 +126,10 @@ describe("configuration comments", () => {
       "$schema": "https://json-schema.org/v1",
       "$comment": "json-schema-lint-disable",
       "properties": {
-        "foo": { "$comment": "json-schema-lint-enable", "then": { "type": "string" }, "minContains": 2 }
+        "foo": { "$comment": "json-schema-lint-enable", "then": { "type": "string" }, "type": ["string"] }
       }
     }`);
-    expect(ruleIds(file)).to.eql(["then-else-without-if", "min-max-contains-without-contains"]);
+    expect(ruleIds(file)).to.eql(["missing-sibling", "single-type-array"]);
   });
 
   test("turning a rule off in a subschema of one that turned it on", async () => {
@@ -138,21 +138,21 @@ describe("configuration comments", () => {
       "$comment": "json-schema-lint-disable",
       "properties": {
         "foo": {
-          "$comment": "json-schema-lint-enable then-else-without-if",
+          "$comment": "json-schema-lint-enable missing-sibling",
           "properties": {
-            "bar": { "$comment": "json-schema-lint-disable then-else-without-if", "then": { "type": "string" } }
+            "bar": { "$comment": "json-schema-lint-disable missing-sibling", "then": { "type": "string" } }
           },
           "else": { "type": "string" }
         }
       }
     }`);
-    expect(file.messages.map((message) => [message.ruleId, message.line])).to.eql([["then-else-without-if", 10]]);
+    expect(file.messages.map((message) => [message.ruleId, message.line])).to.eql([["missing-sibling", 10]]);
   });
 
   test("an unknown rule is a warning", async () => {
     const file = await lint(`{
       "$schema": "https://json-schema.org/v1",
-      "$comment": "json-schema-lint-disable then-else-without-if not-a-rule"
+      "$comment": "json-schema-lint-disable missing-sibling not-a-rule"
     }`);
     expect(file.messages.map((message) => [message.source, message.ruleId, message.reason, message.fatal, message.line])).to.eql([
       ["json-schema-lint", "unknown-rule", "Unknown rule 'not-a-rule' in 'json-schema-lint-disable'", false, 3]
@@ -167,11 +167,11 @@ describe("configuration comments", () => {
   test("a rule that's off is known", async () => {
     const file = new VFile({
       path: "/schemas/a.schema.json",
-      value: `{ "$schema": "https://json-schema.org/v1", "$comment": "json-schema-lint-disable then-else-without-if" }`
+      value: `{ "$schema": "https://json-schema.org/v1", "$comment": "json-schema-lint-disable missing-sibling" }`
     });
     await linter()
       .use(recommended)
-      .use(thenElseWithoutIf, ["off"])
+      .use(missingSibling, ["off"])
       .process(file);
     expect(file.messages).to.eql([]);
   });
@@ -180,20 +180,20 @@ describe("configuration comments", () => {
   test("a rule that's off with false is known", async () => {
     const file = new VFile({
       path: "/schemas/a.schema.json",
-      value: `{ "$schema": "https://json-schema.org/v1", "$comment": "json-schema-lint-disable then-else-without-if" }`
+      value: `{ "$schema": "https://json-schema.org/v1", "$comment": "json-schema-lint-disable missing-sibling" }`
     });
     await linter()
       .use(recommended)
-      .use(thenElseWithoutIf, false)
+      .use(missingSibling, false)
       .process(file);
     expect(file.messages).to.eql([]);
   });
 
   test("an unknown directive is a warning", async () => {
-    const file = await lint(`{ "$schema": "https://json-schema.org/v1", "$comment": "json-schema-lint-ignore then-else-without-if", "then": { "type": "string" } }`);
+    const file = await lint(`{ "$schema": "https://json-schema.org/v1", "$comment": "json-schema-lint-ignore missing-sibling", "then": { "type": "string" } }`);
     expect(file.messages.map((message) => [message.ruleId, message.reason])).to.eql([
       ["unknown-directive", "Unknown directive 'json-schema-lint-ignore'. Expected 'json-schema-lint-disable' or 'json-schema-lint-enable'."],
-      ["then-else-without-if", "'then' has no effect without 'if'"]
+      ["missing-sibling", "'then' has no effect without 'if'"]
     ]);
   });
 

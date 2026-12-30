@@ -55,6 +55,11 @@
   `no-effect` skips unknown keywords, so `unknown-keyword`'s
   `ignore` works.
 
+- `missing-sibling` reports every keyword that has no effect without a
+  sibling. They were a rule each, but only differed by keyword. Draft-04's
+  exclusive limits are `exclusive-limit-without-limit`, because it's an
+  error: draft-04 says the limit must be there. `if-without-then-else` is
+  its own rule because an `if` alone still annotates.
 - `impossible-value` reports a `const` or `enum` value whatever keyword
   rejects it. Rejected: a rule of its own for `type`. The problem is the
   same, `type` in an applied schema was the other rule's anyway, and nothing
@@ -70,7 +75,7 @@
 ## Writing a rule
 
 - Rules that differ only by keyword are one rule
-  (`then-else-without-if`), and so are rules for different dialects if
+  (`missing-sibling`), and so are rules for different dialects if
   keyword URIs make one work everywhere.
 - Rule IDs are kebab-case and say what's found (`if-without-then-else`),
   not what to do.

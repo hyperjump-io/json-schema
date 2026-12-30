@@ -39,5 +39,5 @@ What lint knows from the expressions is in `src/lint/analysis.d.ts`.
   that are references.
 
 Rules read operations without naming a keyword, unless they're about a
-keyword's syntax (`then-else-without-if`). Which rules name one is in
+keyword's syntax (`missing-sibling`). Which rules name one is in
 [Rules](../../components/lint/rules.md).

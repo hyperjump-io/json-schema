@@ -10,7 +10,7 @@ import type { Preset } from "unified";
  * Use it in `lint`'s `plugins`, and adjust rules after it:
  *
  * ```typescript
- * lint(config, uri, { plugins: [recommended, [thenElseWithoutIf, ["error"]]] });
+ * lint(config, uri, { plugins: [recommended, [missingSibling, ["error"]]] });
  * ```
  */
 declare const recommended: Preset;

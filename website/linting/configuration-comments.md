@@ -30,11 +30,11 @@ everywhere else.
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "json-schema-lint-disable then-else-without-if",
+  "$comment": "json-schema-lint-disable missing-sibling",
   "then": true,
   "properties": {
     "foo": {
-      "$comment": "json-schema-lint-enable then-else-without-if",
+      "$comment": "json-schema-lint-enable missing-sibling",
       "then": true
     }
   }

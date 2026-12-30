@@ -1,4 +1,4 @@
-import thenElseWithoutIf from "./rules/then-else-without-if.js";
+import missingSibling from "./rules/missing-sibling.js";
 import ifWithoutThenElse from "./rules/if-without-then-else.js";
 import duplicateEnumValues from "./rules/duplicate-enum-values.js";
 import duplicateOneOfSchemas from "./rules/duplicate-one-of-schemas.js";
@@ -10,9 +10,7 @@ import contradictoryLimits from "./rules/contradictory-limits.js";
 import contradictoryNot from "./rules/contradictory-not.js";
 import contradictoryTypes from "./rules/contradictory-types.js";
 import impossibleProperty from "./rules/impossible-property.js";
-import additionalItemsWithoutItemsArray from "./rules/additional-items-without-items-array.js";
 import ignoredRefSiblings from "./rules/ignored-ref-siblings.js";
-import contentSchemaWithoutMediaType from "./rules/content-schema-without-media-type.js";
 import unconditionalDependency from "./rules/unconditional-dependency.js";
 import keywordForDisallowedType from "./rules/keyword-for-disallowed-type.js";
 import typeImpliedByValue from "./rules/type-implied-by-value.js";
@@ -29,7 +27,6 @@ import minContainsZeroWithoutMaxContains from "./rules/min-contains-zero-without
 import fractionalLimitForInteger from "./rules/fractional-limit-for-integer.js";
 import unsafeIntegerLimit from "./rules/unsafe-integer-limit.js";
 import readOnlyAndWriteOnly from "./rules/read-only-and-write-only.js";
-import minMaxContainsWithoutContains from "./rules/min-max-contains-without-contains.js";
 import referenceWithoutTarget from "./rules/reference-without-target.js";
 import schemaAppliesItself from "./rules/schema-applies-itself.js";
 import referenceByLocation from "./rules/reference-by-location.js";
@@ -66,7 +63,7 @@ import exclusiveLimitWithoutLimit from "./rules/exclusive-limit-without-limit.js
 /** @type Preset */
 const recommended = {
   plugins: [
-    [thenElseWithoutIf, ["warn"]],
+    [missingSibling, ["warn"]],
     [ifWithoutThenElse, ["warn"]],
     [duplicateEnumValues, ["warn"]],
     [keywordAllowsNothing, ["warn"]],
@@ -79,9 +76,7 @@ const recommended = {
     [contradictoryNot, ["warn"]],
     [contradictoryTypes, ["warn"]],
     [impossibleProperty, ["warn"]],
-    [additionalItemsWithoutItemsArray, ["warn"]],
     [ignoredRefSiblings, ["warn"]],
-    [contentSchemaWithoutMediaType, ["warn"]],
     [unconditionalDependency, ["warn"]],
     [keywordForDisallowedType, ["warn"]],
     [typeImpliedByValue, ["warn"]],
@@ -94,7 +89,6 @@ const recommended = {
     [fractionalLimitForInteger, ["warn"]],
     [unsafeIntegerLimit, ["warn"]],
     [readOnlyAndWriteOnly, ["warn"]],
-    [minMaxContainsWithoutContains, ["warn"]],
     [nonCanonicalDialectUri, ["warn"]],
     [relativeRootId, ["warn"]],
     [implicitDialect, ["warn"]],

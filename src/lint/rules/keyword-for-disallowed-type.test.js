@@ -191,7 +191,7 @@ describe("keyword-for-disallowed-type", () => {
   });
 
   test("a keyword with no effect isn't reported", async () => {
-    // `additional-items-without-items-array` reports it
+    // `missing-sibling` reports it
     expect(await reasons(`{ "$schema": "http://json-schema.org/draft-07/schema#", "type": "number", "additionalItems": false }`)).to.eql([]);
   });
 });

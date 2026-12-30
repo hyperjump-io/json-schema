@@ -14,6 +14,7 @@ its options, and has examples of what it reports and what it doesn't.
 | [`duplicate-array-items`](duplicate-array-items.md) | An item in `required`, `type`, `dependentRequired`, or another array that must be unique, that's equal to one before it. It's an error. |
 | [`empty-array`](empty-array.md) | An empty `allOf`, `anyOf`, `oneOf`, `prefixItems`, or another array the specs say can't be empty. It's an error. |
 | [`keyword-allows-nothing`](keyword-allows-nothing.md) | A keyword that nothing is valid against, like an empty `enum` or `type` or `allOf` with `false` |
+| [`missing-sibling`](missing-sibling.md) | A keyword that has no effect without another one next to it: `then` or `else` without `if`, `minContains` or `maxContains` without `contains`, `contentSchema` without `contentMediaType`, or `additionalItems` without an `items` that's an array of schemas |
 | [`no-effect`](no-effect.md) | A keyword or schema you could remove without changing anything, like `minLength: 0`, `additionalProperties: true`, or `{}` in `allOf` or `then` |
 | [`unevaluated-without-effect`](unevaluated-without-effect.md) | `unevaluatedProperties` or `unevaluatedItems` when other keywords evaluate every property or item, like `additionalProperties: false`. It has no effect. |
 | [`unknown-keyword`](unknown-keyword.md) | A property of a schema that isn't a keyword in its dialect, like a misspelled keyword or one from another dialect. The message suggests a keyword when one is close. The `ignore` option lists names not to report. |
@@ -22,7 +23,6 @@ its options, and has examples of what it reports and what it doesn't.
 
 | Rule | Reports |
 | --- | --- |
-| [`content-schema-without-media-type`](content-schema-without-media-type.md) | `contentSchema` without `contentMediaType` to say what kind of content the string has. It has no effect. |
 | [`contradictory-types`](contradictory-types.md) | `type` keywords that apply to the same value but have no type in common, like `type` next to a `$ref` to a schema with another `type`, so nothing is valid. Also a property whose types have none in common, so it's never valid, and a schema in `anyOf` or `oneOf` that never matches. |
 | [`duplicate-enum-values`](duplicate-enum-values.md) | A value in `enum` that's equal to one before it. It has no effect. |
 | [`impossible-value`](impossible-value.md) | A `const` value or a value in `enum` that's never valid, because `type` doesn't allow it or another keyword rejects it, like `multipleOf` or `properties`. Also a schema in `anyOf` or `oneOf` that never matches because of its values. |
@@ -62,9 +62,7 @@ its options, and has examples of what it reports and what it doesn't.
 
 | Rule | Reports |
 | --- | --- |
-| [`additional-items-without-items-array`](additional-items-without-items-array.md) | `additionalItems` without an `items` that's an array of schemas (draft-04 through 2019-09) |
 | [`min-contains-zero-without-max-contains`](min-contains-zero-without-max-contains.md) | `minContains: 0` next to `contains` without `maxContains`. `contains` never fails. |
-| [`min-max-contains-without-contains`](min-max-contains-without-contains.md) | `minContains` or `maxContains` without `contains` |
 
 ### Combining schemas
 
@@ -84,7 +82,6 @@ its options, and has examples of what it reports and what it doesn't.
 | --- | --- |
 | [`false-then-else`](false-then-else.md) | `then` or `else` that allows nothing when `not` or the `if` schema would say the same thing. Also `then` and `else` that both allow nothing, so nothing is valid. |
 | [`if-without-then-else`](if-without-then-else.md) | `if` without `then` or `else` |
-| [`then-else-without-if`](then-else-without-if.md) | `then` or `else` without `if` |
 
 ### References and identifiers
 

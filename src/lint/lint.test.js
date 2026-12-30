@@ -7,7 +7,7 @@ import { jsonSchemaConfig } from "../json-schema.js";
 import { SchemaRegistry } from "../registry/schema-registry.js";
 import { v1Dialect, v1DialectUri } from "../dialects/v1/index.js";
 import recommended from "./recommended.js";
-import thenElseWithoutIf from "./rules/then-else-without-if.js";
+import missingSibling from "./rules/missing-sibling.js";
 import referenceWithoutTarget from "./rules/reference-without-target.js";
 import unknownValue from "./rules/unknown-value.js";
 import { lint } from "../operations/lint.js";
@@ -49,20 +49,20 @@ describe("lint", () => {
   });
 
   test("results are plain data", async () => {
-    expect(await lint(jsonSchemaWith(a), "https://example.com/a", { plugins: [thenElseWithoutIf] })).to.eql([{
+    expect(await lint(jsonSchemaWith(a), "https://example.com/a", { plugins: [missingSibling] })).to.eql([{
       source: "json-schema-lint",
-      ruleId: "then-else-without-if",
+      ruleId: "missing-sibling",
       severity: "warn",
       documentUri: "https://example.com/a",
       place: { start: { line: 4, column: 3, offset: 81 }, end: { line: 4, column: 31, offset: 109 } },
       valueLocation: "https://example.com/a#/then",
       message: "'then' has no effect without 'if'",
-      helpUrl: "https://hyperjump.io/json-schema/linting/rules/then-else-without-if/"
+      helpUrl: "https://hyperjump.io/json-schema/linting/rules/missing-sibling/"
     }]);
   });
 
   test("a schema given as a value says where by location", async () => {
-    const results = await lint(jsonSchemaWith(a), { $schema: v1DialectUri, properties: { a: { then: true } } }, { plugins: [thenElseWithoutIf] });
+    const results = await lint(jsonSchemaWith(a), { $schema: v1DialectUri, properties: { a: { then: true } } }, { plugins: [missingSibling] });
 
     expect(results.map(({ valueLocation }) => valueLocation)).to.eql([`${results[0].documentUri}#/properties/a/then`]);
     // It isn't JSON text, so there's no position, and no `place` at all
@@ -79,20 +79,20 @@ describe("lint", () => {
   test("the recommended preset by default", async () => {
     const results = await lint(jsonSchemaWith(a), "https://example.com/a");
 
-    expect(results.map((result) => result.ruleId)).to.eql(["then-else-without-if"]);
+    expect(results.map((result) => result.ruleId)).to.eql(["missing-sibling"]);
   });
 
   test("a preset with a rule adjusted after it", async () => {
     const results = await lint(jsonSchemaWith(a), "https://example.com/a", {
-      plugins: [recommended, [thenElseWithoutIf, ["error"]]]
+      plugins: [recommended, [missingSibling, ["error"]]]
     });
 
-    expect(results.map((result) => [result.ruleId, result.severity])).to.eql([["then-else-without-if", "error"]]);
+    expect(results.map((result) => [result.ruleId, result.severity])).to.eql([["missing-sibling", "error"]]);
   });
 
   test("a rule that's off", async () => {
     const results = await lint(jsonSchemaWith(a), "https://example.com/a", {
-      plugins: [recommended, [thenElseWithoutIf, ["off"]]]
+      plugins: [recommended, [missingSibling, ["off"]]]
     });
 
     expect(results).to.eql([]);
@@ -103,7 +103,7 @@ describe("lint", () => {
       "$schema": "${v1DialectUri}",
       "$id": "https://example.com/main",
       "$defs": { "unused": { "then": { "type": "string" } } }
-    }`), "https://example.com/main", { plugins: [thenElseWithoutIf] });
+    }`), "https://example.com/main", { plugins: [missingSibling] });
 
     expect(results).to.have.length(1);
   });
@@ -114,7 +114,7 @@ describe("lint", () => {
       "$id": "https://example.com/main",
       "then": { "type": "string" },
       "$defs": { "foo": { "else": true } }
-    }`), "https://example.com/main#/$defs/foo", { plugins: [thenElseWithoutIf] });
+    }`), "https://example.com/main#/$defs/foo", { plugins: [missingSibling] });
 
     expect(results).to.have.length(2);
   });
@@ -131,7 +131,7 @@ describe("lint", () => {
       "$schema": "${v1DialectUri}",
       "$id": "https://example.com/other",
       "then": { "type": "string" }
-    }`), "https://example.com/main", { plugins: [thenElseWithoutIf, referenceWithoutTarget] });
+    }`), "https://example.com/main", { plugins: [missingSibling, referenceWithoutTarget] });
 
     expect(results.map((result) => [result.documentUri, result.ruleId])).to.eql([
       ["https://example.com/main", "reference-without-target"]
@@ -142,19 +142,19 @@ describe("lint", () => {
     const results = await lint(jsonSchemaWith(`{
       "$schema": "${v1DialectUri}",
       "$id": "https://example.com/main",
-      "$comment": "json-schema-lint-disable then-else-without-if",
+      "$comment": "json-schema-lint-disable missing-sibling",
       "then": { "type": "string" }
-    }`), "https://example.com/main", { plugins: [thenElseWithoutIf] });
+    }`), "https://example.com/main", { plugins: [missingSibling] });
 
     expect(results).to.eql([]);
   });
 
   describe("a schema given as a value, which has no positions", () => {
-    const disable = "json-schema-lint-disable then-else-without-if";
-    const enable = "json-schema-lint-enable then-else-without-if";
+    const disable = "json-schema-lint-disable missing-sibling";
+    const enable = "json-schema-lint-enable missing-sibling";
 
     /** @type (schema: any, plugins?: import("unified").PluggableList) => Promise<[string, string | undefined][]> */
-    const lintValue = async (schema, plugins = [thenElseWithoutIf]) => {
+    const lintValue = async (schema, plugins = [missingSibling]) => {
       const results = await lint(jsonSchemaWith(a), { $schema: v1DialectUri, ...schema }, { plugins });
       return results.map(({ ruleId, valueLocation }) => [ruleId, valueLocation?.replace(/^urn:uuid:[^#]*/, "")]);
     };
@@ -170,14 +170,14 @@ describe("lint", () => {
         else: true,
         properties: { a: { then: true, $comment: disable }, b: { then: true } }
       })).to.eql([
-        ["then-else-without-if", "#/else"],
-        ["then-else-without-if", "#/properties/b/then"]
+        ["missing-sibling", "#/else"],
+        ["missing-sibling", "#/properties/b/then"]
       ]);
     });
 
     test("the innermost configuration comment wins", async () => {
       expect(await lintValue({ $comment: disable, then: true, properties: { a: { $comment: enable, then: true }, b: { then: true } } })).to.eql([
-        ["then-else-without-if", "#/properties/a/then"]
+        ["missing-sibling", "#/properties/a/then"]
       ]);
     });
 
@@ -192,9 +192,9 @@ describe("lint", () => {
     test("a rule's messages are in document order", async () => {
       // The rule finds every `then` before any `else`
       expect(await lintValue({ else: true, properties: { a: { else: true } }, then: true })).to.eql([
-        ["then-else-without-if", "#/else"],
-        ["then-else-without-if", "#/properties/a/else"],
-        ["then-else-without-if", "#/then"]
+        ["missing-sibling", "#/else"],
+        ["missing-sibling", "#/properties/a/else"],
+        ["missing-sibling", "#/then"]
       ]);
     });
   });
@@ -222,11 +222,11 @@ describe("lint", () => {
         dialects: [v1Dialect],
         registry: new SchemaRegistry([{ schema: trailingComma, origin: "comma.schema.json" }])
       });
-      const results = await lint(jsonSchema, "https://example.com/comma", { plugins: [thenElseWithoutIf] });
+      const results = await lint(jsonSchema, "https://example.com/comma", { plugins: [missingSibling] });
 
       expect(results).toMatchObject([
         { source: "json", ruleId: "trailing-comma", severity: "error", documentUri: "https://example.com/comma", origin: "comma.schema.json" },
-        { source: "json-schema-lint", ruleId: "then-else-without-if", severity: "warn", documentUri: "https://example.com/comma", origin: "comma.schema.json", place: { start: { line: 1 } } }
+        { source: "json-schema-lint", ruleId: "missing-sibling", severity: "warn", documentUri: "https://example.com/comma", origin: "comma.schema.json", place: { start: { line: 1 } } }
       ]);
     });
 
@@ -242,20 +242,20 @@ describe("lint", () => {
     test("with the schema option, it's linted as both", async () => {
       const results = await lint(jsonSchemaWith(trailingComma, `{ "$schema": "${v1DialectUri}", "$id": "https://example.com/strict", "required": ["title"] }`), "https://example.com/comma", {
         schema: "https://example.com/strict",
-        plugins: [thenElseWithoutIf]
+        plugins: [missingSibling]
       });
 
-      expect(results.map(({ ruleId }) => ruleId)).to.eql(["trailing-comma", "then-else-without-if", "https://json-schema.org/keyword/required"]);
+      expect(results.map(({ ruleId }) => ruleId)).to.eql(["trailing-comma", "missing-sibling", "https://json-schema.org/keyword/required"]);
     });
 
     test("a syntax error it can't recover from is the only kind reported", async () => {
-      const results = await lint(jsonSchemaWith(`{ "$schema": "${v1DialectUri}", "$id": "https://example.com/missing", "then": true, "type": }`), "https://example.com/missing", { plugins: [thenElseWithoutIf] });
+      const results = await lint(jsonSchemaWith(`{ "$schema": "${v1DialectUri}", "$id": "https://example.com/missing", "then": true, "type": }`), "https://example.com/missing", { plugins: [missingSibling] });
 
       expect(results.map(({ ruleId }) => ruleId)).to.eql(["value-expected"]);
     });
 
     test("a schema problem still keeps it from being linted", async () => {
-      const results = await lint(jsonSchemaWith(`{ "$schema": "${v1DialectUri}", "$id": "https://example.com/both", "then": true, "minLength": -1, }`), "https://example.com/both", { plugins: [thenElseWithoutIf] });
+      const results = await lint(jsonSchemaWith(`{ "$schema": "${v1DialectUri}", "$id": "https://example.com/both", "then": true, "minLength": -1, }`), "https://example.com/both", { plugins: [missingSibling] });
 
       expect(results.map(({ ruleId }) => ruleId)).to.eql(["trailing-comma", "https://json-schema.org/keyword/minLength"]);
     });
@@ -302,19 +302,19 @@ describe("lint", () => {
     });
 
     test("a schema value with the schema option is linted as both", async () => {
-      const results = await lint(jsonSchemaWith(person), { $schema: v1DialectUri, then: true }, { schema: "https://example.com/person", plugins: [thenElseWithoutIf, unknownValue] });
+      const results = await lint(jsonSchemaWith(person), { $schema: v1DialectUri, then: true }, { schema: "https://example.com/person", plugins: [missingSibling, unknownValue] });
 
       expect(results.map(({ ruleId, message }) => [ruleId, message])).to.eql([
-        ["then-else-without-if", "'then' has no effect without 'if'"],
+        ["missing-sibling", "'then' has no effect without 'if'"],
         ["unknown-value", "The schema doesn't describe 'then'"]
       ]);
     });
 
     test("a schema given by URI with the schema option is linted as both, with positions", async () => {
-      const results = await lint(jsonSchemaWith(person, a), "https://example.com/a", { schema: "https://example.com/person", plugins: [thenElseWithoutIf, unknownValue] });
+      const results = await lint(jsonSchemaWith(person, a), "https://example.com/a", { schema: "https://example.com/person", plugins: [missingSibling, unknownValue] });
 
       expect(results.map(({ ruleId, place, valueLocation }) => [ruleId, place && "start" in place ? place.start.line : undefined, valueLocation])).to.eql([
-        ["then-else-without-if", 4, "https://example.com/a#/then"],
+        ["missing-sibling", 4, "https://example.com/a#/then"],
         ["unknown-value", 3, "https://example.com/a#/$id"],
         ["unknown-value", 4, "https://example.com/a#/then"]
       ]);
@@ -354,7 +354,7 @@ describe("lint", () => {
     });
 
     test("a value without $schema with the schema option is only an instance", async () => {
-      const results = await lint(jsonSchemaWith(person), { name: "a", then: true }, { schema: "https://example.com/person", plugins: [thenElseWithoutIf, unknownValue] });
+      const results = await lint(jsonSchemaWith(person), { name: "a", then: true }, { schema: "https://example.com/person", plugins: [missingSibling, unknownValue] });
 
       expect(results.map(({ ruleId }) => ruleId)).to.eql(["unknown-value"]);
     });
@@ -377,11 +377,11 @@ describe("lint", () => {
     });
 
     test("schema rules don't lint instances, and instance rules don't lint schemas", async () => {
-      const instance = await lint(jsonSchemaWith(person), { then: true }, { schema: { $schema: v1DialectUri, properties: { then: true } }, plugins: [thenElseWithoutIf, unknownValue] });
-      const schema = await lint(jsonSchemaWith(a), "https://example.com/a", { plugins: [thenElseWithoutIf, unknownValue] });
+      const instance = await lint(jsonSchemaWith(person), { then: true }, { schema: { $schema: v1DialectUri, properties: { then: true } }, plugins: [missingSibling, unknownValue] });
+      const schema = await lint(jsonSchemaWith(a), "https://example.com/a", { plugins: [missingSibling, unknownValue] });
 
       expect(instance).to.eql([]);
-      expect(schema.map(({ ruleId }) => ruleId)).to.eql(["then-else-without-if"]);
+      expect(schema.map(({ ruleId }) => ruleId)).to.eql(["missing-sibling"]);
     });
 
     test("the recommended preset by default", async () => {
@@ -427,13 +427,13 @@ describe("lint", () => {
       await writeFile(path, `{\n  "$schema": "${v1DialectUri}",\n  "then": true,\n  "then": false\n}`);
       const jsonSchema = jsonSchemaConfig({ dialects: [v1Dialect], allowRetrieval: [pathToFileURL(join(directory, "/")).href] });
 
-      const results = await lint(jsonSchema, pathToFileURL(path).href, { plugins: [thenElseWithoutIf] });
+      const results = await lint(jsonSchema, pathToFileURL(path).href, { plugins: [missingSibling] });
 
       expect(results.map(({ source, ruleId, severity, place }) => [source, ruleId, severity, place && "start" in place ? place.start.line : undefined])).to.eql([
         ["json", "duplicate-property-name", "warn", 4],
         // The tree has every property, so rules see both
-        ["json-schema-lint", "then-else-without-if", "warn", 3],
-        ["json-schema-lint", "then-else-without-if", "warn", 4]
+        ["json-schema-lint", "missing-sibling", "warn", 3],
+        ["json-schema-lint", "missing-sibling", "warn", 4]
       ]);
       expect(results[0].message).to.equal("'then' is a property of this object more than once");
     });
@@ -443,13 +443,13 @@ describe("lint", () => {
       await writeFile(path, `{\n  "$schema": "${v1DialectUri}",\n  "then": true,\n  "then": false,\n}`);
       const jsonSchema = jsonSchemaConfig({ dialects: [v1Dialect], allowRetrieval: [pathToFileURL(join(directory, "/")).href] });
 
-      const results = await lint(jsonSchema, pathToFileURL(path).href, { plugins: [thenElseWithoutIf] });
+      const results = await lint(jsonSchema, pathToFileURL(path).href, { plugins: [missingSibling] });
 
       expect(results.map(({ ruleId, severity }) => [ruleId, severity])).to.eql([
         ["trailing-comma", "error"],
         ["duplicate-property-name", "warn"],
-        ["then-else-without-if", "warn"],
-        ["then-else-without-if", "warn"]
+        ["missing-sibling", "warn"],
+        ["missing-sibling", "warn"]
       ]);
     });
 

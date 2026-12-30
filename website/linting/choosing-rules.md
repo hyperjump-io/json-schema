@@ -8,15 +8,15 @@ with its setting instead.
 
 ```typescript
 import recommended from "@hyperjump/json-schema/lint/recommended";
-import thenElseWithoutIf from
-  "@hyperjump/json-schema/lint/rules/then-else-without-if";
+import missingSibling from
+  "@hyperjump/json-schema/lint/rules/missing-sibling";
 import typeImpliedByValue from
   "@hyperjump/json-schema/lint/rules/type-implied-by-value";
 
 const results = await lint(config, "https://example.com/person", {
   plugins: [
     recommended,
-    [thenElseWithoutIf, ["error"]],
+    [missingSibling, ["error"]],
     [typeImpliedByValue, ["off"]]
   ]
 });
