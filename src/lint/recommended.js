@@ -1,8 +1,7 @@
 import missingSibling from "./rules/missing-sibling.js";
 import ifWithoutThenElse from "./rules/if-without-then-else.js";
 import duplicateEnumValues from "./rules/duplicate-enum-values.js";
-import duplicateAllOfAnyOfSchemas from "./rules/duplicate-all-of-any-of-schemas.js";
-import redundantAllOfAnyOfSchemas from "./rules/redundant-all-of-any-of-schemas.js";
+import redundantSchema from "./rules/redundant-schema.js";
 import coveredOneOf from "./rules/covered-one-of.js";
 import exclusiveOneOfSchemas from "./rules/exclusive-one-of-schemas.js";
 import contradictoryLimits from "./rules/contradictory-limits.js";
@@ -66,8 +65,7 @@ const recommended = {
     [ifWithoutThenElse, ["warn"]],
     [duplicateEnumValues, ["warn"]],
     [keywordAllowsNothing, ["warn"]],
-    [duplicateAllOfAnyOfSchemas, ["warn"]],
-    [redundantAllOfAnyOfSchemas, ["warn"]],
+    [redundantSchema, ["warn"]],
     [coveredOneOf, ["warn"]],
     [exclusiveOneOfSchemas, ["warn"]],
     [contradictoryLimits, ["warn"]],

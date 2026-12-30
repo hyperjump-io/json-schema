@@ -70,10 +70,9 @@ its options, and has examples of what it reports and what it doesn't.
 | --- | --- |
 | [`contradictory-not`](contradictory-not.md) | `not` that rejects everything the other keywords allow, like `not: { "required": ["id"] }` next to a `$ref` to a schema that requires `id`. Nothing is valid, or nothing matches the schema in `anyOf` or `oneOf` it contradicts. |
 | [`covered-one-of`](covered-one-of.md) | A schema in `oneOf` that allows nothing another one doesn't, or that's a copy of one before it. A value it matches always fails. |
-| [`duplicate-all-of-any-of-schemas`](duplicate-all-of-any-of-schemas.md) | A schema in `allOf` or `anyOf` that's the same as one before it. It has no effect. |
 | [`exclusive-one-of-schemas`](exclusive-one-of-schemas.md) | A `oneOf` whose schemas can't match the same value. `anyOf` means the same. |
 | [`mergeable-schemas`](mergeable-schemas.md) | A schema in `allOf`, or alone in `anyOf` or `oneOf`, whose keywords can be moved into its parent without changing what's valid |
-| [`redundant-all-of-any-of-schemas`](redundant-all-of-any-of-schemas.md) | A schema in `anyOf` that allows nothing another one doesn't, or in `allOf` that allows everything another one does. It has no effect. |
+| [`redundant-schema`](redundant-schema.md) | A schema in `anyOf` that allows nothing another one doesn't, or in `allOf` that allows everything another one does, or a copy of another one. It has no effect. |
 
 ### Conditions
 

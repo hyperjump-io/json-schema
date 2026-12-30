@@ -1,7 +1,7 @@
 # Implication and exclusion (`src/kernel/implies.js`)
 
 What `implies`, `excludes`, `overlapping`, and `comparable` know is in
-their JSDoc. Lint's `redundant-all-of-any-of-schemas`,
+their JSDoc. Lint's `redundant-schema`,
 `covered-one-of`, and `exclusive-one-of-schemas` read them. They're
 in the kernel because they're about what expressions mean, and know
 nothing about documents.

@@ -31,6 +31,14 @@ These rules compare lowered schemas with the kernel's
   that apply themselves in different ways can be the same, and are alike
   to any fixed depth, which following until a schema repeats wouldn't be.
 
+## `redundant-schema`
+
+- **It reports copies too, with their own message.** "It's already there"
+  is clearer for a copy. They were `duplicate-all-of-any-of-schemas`, so
+  most copies were reported twice. Neither check finds everything the
+  other does: a copy can annotate, or be of a schema that can't be
+  compared, like one with a reference that isn't found.
+
 ## `covered-one-of`
 
 - **It's a rule of its own because the schema isn't redundant.** It's why
@@ -52,9 +60,6 @@ These rules compare lowered schemas with the kernel's
 
 ## Rejected
 
-- **Merging `redundant-all-of-any-of-schemas` with
-  `duplicate-all-of-any-of-schemas`.** That rule also reports schemas
-  that annotate the same, and "it's already there" is clearer for a copy.
 - **A rule for a `oneOf` whose schemas might match the same value.**
   `excludes` not knowing they can't isn't knowing they can.
 - **A rule for schemas in `allOf` that exclude each other**, or reporting

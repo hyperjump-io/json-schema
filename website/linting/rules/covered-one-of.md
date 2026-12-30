@@ -15,9 +15,8 @@ How to fix it depends on what was meant:
 
 Schemas are compared by what they mean, as far as that's known without trying
 values. So the rule doesn't find every schema like this, but a value that matches
-one it reports always fails.
-[`redundant-all-of-any-of-schemas`](redundant-all-of-any-of-schemas.md) lists what
-can be compared.
+one it reports always fails. [`redundant-schema`](redundant-schema.md) lists what can
+be compared.
 
 A copy doesn't have to be written the same way. For example, `"type": "string"` is
 the same as `"type": ["string"]`, and the order of the keywords doesn't matter. If
