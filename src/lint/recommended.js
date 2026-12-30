@@ -13,7 +13,7 @@ import impossibleProperty from "./rules/impossible-property.js";
 import additionalItemsWithoutItemsArray from "./rules/additional-items-without-items-array.js";
 import ignoredRefSiblings from "./rules/ignored-ref-siblings.js";
 import contentSchemaWithoutMediaType from "./rules/content-schema-without-media-type.js";
-import dependencyOnRequiredProperty from "./rules/dependency-on-required-property.js";
+import unconditionalDependency from "./rules/unconditional-dependency.js";
 import keywordForDisallowedType from "./rules/keyword-for-disallowed-type.js";
 import minPropertiesCoveredByRequired from "./rules/min-properties-covered-by-required.js";
 import typeImpliedByValue from "./rules/type-implied-by-value.js";
@@ -83,7 +83,7 @@ const recommended = {
     [additionalItemsWithoutItemsArray, ["warn"]],
     [ignoredRefSiblings, ["warn"]],
     [contentSchemaWithoutMediaType, ["warn"]],
-    [dependencyOnRequiredProperty, ["warn"]],
+    [unconditionalDependency, ["warn"]],
     [keywordForDisallowedType, ["warn"]],
     [minPropertiesCoveredByRequired, ["warn"]],
     [typeImpliedByValue, ["warn"]],

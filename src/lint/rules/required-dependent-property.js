@@ -40,7 +40,7 @@ const requiredDependentProperty = lintRule({ origin: "json-schema-lint:required-
       const { keywordNode } = keyword;
       for (const [condition, then] of dependencies) {
         // A dependency on a required property is reported by
-        // dependency-on-required-property
+        // unconditional-dependency
         const dependency = dependsOn(condition);
         if (dependency === undefined || required.has(dependency) || then === null) {
           continue;

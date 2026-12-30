@@ -51,13 +51,13 @@ its options, and has examples of what it reports and what it doesn't.
 
 | Rule | Reports |
 | --- | --- |
-| [`dependency-on-required-property`](dependency-on-required-property.md) | A dependency in `dependentRequired`, `dependentSchemas`, or `dependencies` on a property that's already required, so it always applies. Also an `if` that only requires required properties. |
 | [`impossible-property`](impossible-property.md) | A property no valid object can have, because an object with it needs more properties than `maxProperties` allows. For example, a property that a `dependentRequired` depends on. |
 | [`min-properties-covered-by-required`](min-properties-covered-by-required.md) | `minProperties` that's no more than the number of properties already required. It has no effect. |
 | [`property-names-type`](property-names-type.md) | `type` in a `propertyNames` schema. Property names are always strings, so it either has no effect or rejects every property name. |
 | [`required-dependent-property`](required-dependent-property.md) | A property that a dependency in `dependentRequired` or `dependencies` requires but that's already required. Requiring it there has no effect. |
 | [`required-property-not-allowed`](required-property-not-allowed.md) | A required property that `properties`, `patternProperties`, `additionalProperties`, or `unevaluatedProperties` doesn't allow. No object is valid, or none matches the schema in `anyOf` or `oneOf` it's in. |
 | [`required-property-not-defined`](required-property-not-defined.md) | A property in `required` that isn't defined in `properties` or `patternProperties` by any schema that applies to the same object. That includes schemas combined with it by `allOf`, `anyOf`, `$ref`, and so on. |
+| [`unconditional-dependency`](unconditional-dependency.md) | A dependency in `dependentRequired`, `dependentSchemas`, or `dependencies` on a property that's already required, so it always applies. Also an `if` that only requires required properties. |
 
 ### Arrays
 

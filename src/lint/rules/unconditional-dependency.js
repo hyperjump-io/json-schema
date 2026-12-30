@@ -20,7 +20,7 @@ import { nodeFor } from "../utilities.js";
  *
  * @type import("unified-lint-rule").Plugin<JsonSchemaDocumentNode, void>
  */
-const dependencyOnRequiredProperty = lintRule({ origin: "json-schema-lint:dependency-on-required-property", url: "https://hyperjump.io/json-schema/linting/rules/dependency-on-required-property/" }, async (tree, file) => {
+const unconditionalDependency = lintRule({ origin: "json-schema-lint:unconditional-dependency", url: "https://hyperjump.io/json-schema/linting/rules/unconditional-dependency/" }, async (tree, file) => {
   const document = await documentForLint(tree, file);
   if (document === undefined) {
     return;
@@ -62,7 +62,7 @@ const dependencyOnRequiredProperty = lintRule({ origin: "json-schema-lint:depend
   }
 });
 
-export default dependencyOnRequiredProperty;
+export default unconditionalDependency;
 
 /**
  * The properties a condition requires, if that's all it asserts, following

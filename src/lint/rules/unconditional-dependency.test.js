@@ -1,19 +1,19 @@
 import { describe, test, expect } from "vitest";
 import { VFile } from "vfile";
 import { linter } from "../test-linter.js";
-import dependencyOnRequiredProperty from "./dependency-on-required-property.js";
+import unconditionalDependency from "./unconditional-dependency.js";
 
 const draft2020 = "https://json-schema.org/draft/2020-12/schema";
 const draft07 = "http://json-schema.org/draft-07/schema#";
 
 const message = "'meta' is required, so this dependency always applies";
 
-describe("dependency-on-required-property", () => {
+describe("unconditional-dependency", () => {
   test("dependentRequired", async () => {
     const json = `{ "$schema": "${draft2020}", "required": ["meta"], "dependentRequired": { "meta": ["data"] } }`;
     const file = await lint(json);
     expect(file.messages.map((message) => message.reason)).to.eql([message]);
-    expect(file.messages[0].ruleId).to.equal("dependency-on-required-property");
+    expect(file.messages[0].ruleId).to.equal("unconditional-dependency");
     expect(file.messages[0].source).to.equal("json-schema-lint");
     expect(file.messages[0].fatal).to.equal(false);
     const entry = `"meta": ["data"]`;
@@ -101,7 +101,7 @@ describe("dependency-on-required-property", () => {
 const lint = async (json) => {
   const file = new VFile({ path: "/schemas/a.schema.json", value: json });
   await linter()
-    .use(dependencyOnRequiredProperty)
+    .use(unconditionalDependency)
     .process(file);
   return file;
 };

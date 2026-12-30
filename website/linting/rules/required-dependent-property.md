@@ -10,7 +10,7 @@ A property that's already required but that a dependency also requires, in
 A property is required if every object that passes the schema's other
 keywords has it. That means `required` in an `allOf` or in a schema that a
 `$ref` applies counts too. A dependency on a required property is reported
-by `dependency-on-required-property` instead. It has no options.
+by `unconditional-dependency` instead. It has no options.
 
 ## Examples
 
