@@ -50,12 +50,17 @@ These rules compare lowered schemas with the kernel's
 - **Of two schemas that allow the same values, the later one is
   reported.** It's one mistake.
 
-## `exclusive-one-of-schemas`
+## `exclusive-one-of`
 
 - **It's in `recommended`, as a warning.** 94% of the `oneOf`s in the
   benchmark corpora are like this. A user who prefers `oneOf` turns it
   off. `lint.test.js` checks `recommended` doesn't take exponential time
   on nested `oneOf`s (see [`implies`](../kernel/implies.md)).
+- **The keywords next to the `oneOf` count.** They have to pass too, like a
+  `required` that's outside of schemas that each have a `const` for the
+  property. The message says so, because a value can still match more than
+  one of the schemas. Of 1,609 findings in the benchmark corpora, 4 are
+  like that (2026-12-30).
 - **A `oneOf` of one schema isn't reported.** `mergeable-schemas` is.
 
 ## Rejected

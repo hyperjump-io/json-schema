@@ -167,26 +167,50 @@ export const coveredSchemas = (document) => {
  * them can pass any value, and `any` of them would say the same. It's
  * with the schema it's in.
  *
- * @type (document: LintDocument) => { schemaNode: JsonSchemaNode; keywordNode: JsonSchemaKeywordNode }[]
+ * If they only exclude each other together with the schema's other
+ * keywords, which have to pass too, `withOthers` is true.
+ *
+ * One that allows nothing isn't one, because `any` of them wouldn't either.
+ *
+ * @typedef {{ schemaNode: JsonSchemaNode; keywordNode: JsonSchemaKeywordNode; withOthers: boolean }} Exclusive
+ *
+ * @type (document: LintDocument) => Exclusive[]
  */
 export const exclusiveSchemas = (document) => {
   const relationsFrom = schemaRelations(document);
 
-  /** @type {{ schemaNode: JsonSchemaNode; keywordNode: JsonSchemaKeywordNode }[]} */
+  /** @type Exclusive[] */
   const exclusive = [];
   for (const [schemaNode, keywords] of document.schemas) {
     const { excludes: expressionExcludes, overlapping: mightOverlap } = relationsFrom(schemaNode);
+    /** @type (expressions: Expression[]) => boolean */
+    const excludeEachOther = (expressions) => {
+      const others = mightOverlap(expressions);
+      return expressions.every((each, index) => {
+        return others(index).every((other) => other < index || expressionExcludes(each, expressions[other]));
+      });
+    };
+
     for (const { group, keywordNode } of keywords) {
       const { expression } = group;
       if (expression.op !== "one" || expression.of.length < 2 || !expression.of.every(({ op }) => op === "apply")) {
         continue;
       }
 
-      // Schemas that can't allow the same value exclude each other
       const { of } = expression;
-      const others = mightOverlap(of);
-      if (of.every((each, index) => others(index).every((other) => other < index || expressionExcludes(each, of[other])))) {
-        exclusive.push({ schemaNode, keywordNode });
+      if (of.every((each) => expressionExcludes(each, { op: "pass" }))) {
+        continue;
+      }
+
+      if (excludeEachOther(of)) {
+        exclusive.push({ schemaNode, keywordNode, withOthers: false });
+        continue;
+      }
+
+      /** @type Expression */
+      const around = { op: "all", of: keywords.filter((keyword) => keyword.group !== group).map((keyword) => keyword.group.expression) };
+      if (!expressionExcludes(around, { op: "pass" }) && excludeEachOther(of.map((each) => ({ op: "all", of: [around, each] })))) {
+        exclusive.push({ schemaNode, keywordNode, withOthers: true });
       }
     }
   }

@@ -1,18 +1,18 @@
 import { describe, test, expect } from "vitest";
 import { VFile } from "vfile";
 import { linter } from "../test-linter.js";
-import exclusiveOneOfSchemas from "./exclusive-one-of-schemas.js";
+import exclusiveOneOf from "./exclusive-one-of.js";
 
 const draft2020 = "https://json-schema.org/draft/2020-12/schema";
 
 const message = "No value matches more than one schema in 'oneOf', so 'anyOf' means the same";
 
-describe("exclusive-one-of-schemas", () => {
+describe("exclusive-one-of", () => {
   test("schemas with different types", async () => {
     const json = `{ "$schema": "${draft2020}", "oneOf": [{ "type": "string" }, { "type": "number" }] }`;
     const file = await lint(json);
     expect(file.messages.map((message) => message.reason)).to.eql([message]);
-    expect(file.messages[0].ruleId).to.equal("exclusive-one-of-schemas");
+    expect(file.messages[0].ruleId).to.equal("exclusive-one-of");
     expect(file.messages[0].source).to.equal("json-schema-lint");
     expect(file.messages[0].fatal).to.equal(false);
     const keyword = `"oneOf": [{ "type": "string" }, { "type": "number" }]`;
@@ -99,6 +99,28 @@ describe("exclusive-one-of-schemas", () => {
     expect(await reasons(`{ "$schema": "${draft2020}", ${itself}, "oneOf": [{ "$ref": "#/$defs/s" }, { "type": "number" }] }`)).to.eql([]);
   });
 
+  test("schemas that only exclude each other with the other keywords", async () => {
+    const message = "The other keywords don't allow a value that matches more than one schema in 'oneOf', so 'anyOf' means the same";
+    const oneOf = `"oneOf": [{ "properties": { "kind": { "const": "a" } } }, { "properties": { "kind": { "const": "b" } } }]`;
+    expect(await reasons(`{ "$schema": "${draft2020}", "type": "object", "required": ["kind"], ${oneOf} }`)).to.eql([message]);
+    expect(await reasons(`{ "$schema": "${draft2020}", "type": "string", "oneOf": [{ "minLength": 5 }, { "maxLength": 3 }] }`)).to.eql([message]);
+    expect(await reasons(`{ "$schema": "${draft2020}", "$ref": "#/$defs/a", ${oneOf}, "$defs": { "a": { "type": "object", "required": ["kind"] } } }`)).to.eql([message]);
+    expect(await reasons(`{ "$schema": "${draft2020}", "allOf": [{ "type": "object" }, { "required": ["kind"] }], ${oneOf} }`)).to.eql([message]);
+
+    // An object without `kind`, and a value that isn't an object
+    expect(await reasons(`{ "$schema": "${draft2020}", "type": "object", ${oneOf} }`)).to.eql([]);
+    expect(await reasons(`{ "$schema": "${draft2020}", "required": ["kind"], ${oneOf} }`)).to.eql([]);
+    // The other keywords allow nothing on their own
+    expect(await reasons(`{ "$schema": "${draft2020}", "type": "object", "allOf": [false], ${oneOf} }`)).to.eql([]);
+    // In draft-07, what's next to a reference is ignored
+    expect(await reasons(`{ "$schema": "http://json-schema.org/draft-07/schema#", "$ref": "#/definitions/a", ${oneOf}, "definitions": { "a": { "type": "object", "required": ["kind"] } } }`)).to.eql([]);
+  });
+
+  test("a oneOf that allows nothing isn't reported", async () => {
+    expect(await reasons(`{ "$schema": "${draft2020}", "oneOf": [false, false] }`)).to.eql([]);
+    expect(await reasons(`{ "$schema": "${draft2020}", "oneOf": [false, { "not": {} }] }`)).to.eql([]);
+  });
+
   test("one schema isn't reported", async () => {
     expect(await reasons(`{ "$schema": "${draft2020}", "oneOf": [{ "type": "string" }] }`)).to.eql([]);
   });
@@ -118,7 +140,7 @@ describe("exclusive-one-of-schemas", () => {
 
   test("it's in the recommended preset as a warning", async () => {
     const { default: recommended } = await import("../recommended.js");
-    expect(recommended.plugins?.some((plugin) => Array.isArray(plugin) && plugin[0] === exclusiveOneOfSchemas && plugin[1]?.[0] === "warn")).to.equal(true);
+    expect(recommended.plugins?.some((plugin) => Array.isArray(plugin) && plugin[0] === exclusiveOneOf && plugin[1]?.[0] === "warn")).to.equal(true);
   });
 });
 
@@ -126,7 +148,7 @@ describe("exclusive-one-of-schemas", () => {
 const lint = async (json) => {
   const file = new VFile({ path: "/schemas/a.schema.json", value: json });
   await linter()
-    .use(exclusiveOneOfSchemas)
+    .use(exclusiveOneOf)
     .process(file);
   return file;
 };

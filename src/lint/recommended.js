@@ -3,7 +3,7 @@ import ifWithoutThenElse from "./rules/if-without-then-else.js";
 import duplicateEnumValues from "./rules/duplicate-enum-values.js";
 import redundantSchema from "./rules/redundant-schema.js";
 import coveredOneOf from "./rules/covered-one-of.js";
-import exclusiveOneOfSchemas from "./rules/exclusive-one-of-schemas.js";
+import exclusiveOneOf from "./rules/exclusive-one-of.js";
 import contradictoryLimits from "./rules/contradictory-limits.js";
 import contradictoryNot from "./rules/contradictory-not.js";
 import contradictoryTypes from "./rules/contradictory-types.js";
@@ -67,7 +67,7 @@ const recommended = {
     [keywordAllowsNothing, ["warn"]],
     [redundantSchema, ["warn"]],
     [coveredOneOf, ["warn"]],
-    [exclusiveOneOfSchemas, ["warn"]],
+    [exclusiveOneOf, ["warn"]],
     [contradictoryLimits, ["warn"]],
     [contradictoryNot, ["warn"]],
     [contradictoryTypes, ["warn"]],

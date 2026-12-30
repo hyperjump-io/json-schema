@@ -5,7 +5,7 @@ import type { JsonSchemaDocumentNode } from "../../schema/schema-ast.d.ts";
  * A `oneOf` whose schemas can't match the same value, like schemas with
  * different `type`s or different `const`s for a required property.
  *
- * @see https://hyperjump.io/json-schema/linting/rules/exclusive-one-of-schemas/
+ * @see https://hyperjump.io/json-schema/linting/rules/exclusive-one-of/
  */
-declare const exclusiveOneOfSchemas: Plugin<JsonSchemaDocumentNode, void>;
-export default exclusiveOneOfSchemas;
+declare const exclusiveOneOf: Plugin<JsonSchemaDocumentNode, void>;
+export default exclusiveOneOf;

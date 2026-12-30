@@ -89,7 +89,7 @@
   it's usually right; that's what configuration is for
   (`type-implied-by-value` reports a `type` code generators may
   want). Style rules are in `recommended` too, like `mergeable-schemas`
-  and `exclusive-one-of-schemas`. Much more opinionated ones, like
+  and `exclusive-one-of`. Much more opinionated ones, like
   whether `$defs` comes first or last, go in a style preset, when there
   is one. Matters of taste aren't rules: requiring
   `additionalProperties`, a `description` and `title`, or a prefix on

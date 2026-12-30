@@ -16,23 +16,26 @@ const anyOfUri = "https://json-schema.org/keyword/anyOf";
  *
  * @type import("unified-lint-rule").Plugin<JsonSchemaDocumentNode, void>
  */
-const exclusiveOneOfSchemas = lintRule({ origin: "json-schema-lint:exclusive-one-of-schemas", url: "https://hyperjump.io/json-schema/linting/rules/exclusive-one-of-schemas/" }, async (tree, file) => {
+const exclusiveOneOf = lintRule({ origin: "json-schema-lint:exclusive-one-of", url: "https://hyperjump.io/json-schema/linting/rules/exclusive-one-of/" }, async (tree, file) => {
   const document = await documentForLint(tree, file);
   if (document === undefined) {
     return;
   }
 
-  for (const { schemaNode, keywordNode } of exclusiveSchemas(document)) {
+  for (const { schemaNode, keywordNode, withOthers } of exclusiveSchemas(document)) {
     const dialect = schemaNode.type === "json-schema" ? document.dialects.get(schemaNode.dialectUri) : undefined;
     const anyOf = dialect && nameOf(dialect, anyOfUri);
     if (anyOf !== undefined) {
       const name = keywordNode.children[0].value;
-      file.message(`No value matches more than one schema in '${name}', so '${anyOf}' means the same`, { ancestors: [keywordNode] });
+      const reason = withOthers
+        ? `The other keywords don't allow a value that matches more than one schema in '${name}'`
+        : `No value matches more than one schema in '${name}'`;
+      file.message(`${reason}, so '${anyOf}' means the same`, { ancestors: [keywordNode] });
     }
   }
 });
 
-export default exclusiveOneOfSchemas;
+export default exclusiveOneOf;
 
 /** @type (dialect: Dialect, uri: string) => string | undefined */
 const nameOf = ({ keywords }, uri) => Object.keys(keywords).find((name) => keywords[name] === uri);
