@@ -2,65 +2,88 @@
 
 In `recommended`, as an error.
 
-`exclusiveMaximum` without `maximum`, or `exclusiveMinimum` without
-`minimum`, in draft-04. There, they're booleans that make the limit next
-to them exclusive, so without that limit they have no effect, and the
-limit might be missing by mistake.
+A draft-04 `exclusiveMaximum` without a `maximum`, or an `exclusiveMinimum`
+without a `minimum`. In draft-04, they're booleans that make the limit next to
+them exclusive. Without that limit, they have no effect.
 
-Draft-04 says the limit must be there, but this implementation accepts it
-anyway. Other implementations might not, so it's an error in the
-recommended preset. It has no options.
+To fix it, add the missing limit, or remove the exclusive one. If the other limit
+is there, like a `minimum` next to an `exclusiveMaximum`, one of them might be the
+wrong keyword.
+
+The limit has to be in the same schema. A `maximum` in another schema, like one in
+`allOf`, doesn't count.
+
+It's an error because draft-04 requires the limit, so other implementations might
+reject the schema.
+
+The rule only applies to draft-04. In later dialects, `exclusiveMaximum` and
+`exclusiveMinimum` are numbers that work on their own. It has no options.
 
 ## Examples
 
 ### Reported
 
-#### Without maximum
+#### `exclusiveMaximum` without `maximum`
 
 ```json
 {
   "$schema": "http://json-schema.org/draft-04/schema#",
-  "type": "number",
-  "exclusiveMaximum": true
+  "type": "object",
+  "properties": {
+    "discount": { "type": "number", "exclusiveMaximum": true }
+  }
 }
 ```
 
 > 'exclusiveMaximum' has no effect without 'maximum'
 
-#### The other limit doesn't count
+#### `exclusiveMaximum` with `minimum`
+
+This is meant to require a price greater than 0, but `exclusiveMaximum` should be
+`exclusiveMinimum`, so 0 is valid.
 
 ```json
 {
   "$schema": "http://json-schema.org/draft-04/schema#",
-  "type": "number",
-  "minimum": 0,
-  "exclusiveMaximum": true
+  "type": "object",
+  "properties": {
+    "price": {
+      "type": "number",
+      "minimum": 0,
+      "exclusiveMaximum": true
+    }
+  }
 }
 ```
 
 > 'exclusiveMaximum' has no effect without 'maximum'
-
-#### Without minimum
-
-```json
-{
-  "$schema": "http://json-schema.org/draft-04/schema#",
-  "type": "number",
-  "exclusiveMinimum": true
-}
-```
-
-> 'exclusiveMinimum' has no effect without 'minimum'
 
 ### Not reported
 
-#### With the limit
+#### `exclusiveMinimum` with `minimum`
 
 ```json
 {
   "$schema": "http://json-schema.org/draft-04/schema#",
-  "type": "number",
-  "maximum": 1,
-  "exclusiveMaximum": true
+  "type": "object",
+  "properties": {
+    "price": {
+      "type": "number",
+      "minimum": 0,
+      "exclusiveMinimum": true
+    }
+  }
+}
+```
+
+#### `exclusiveMinimum` as a number
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "price": { "type": "number", "exclusiveMinimum": 0 }
+  }
 }
 ```
