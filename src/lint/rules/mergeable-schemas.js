@@ -4,6 +4,7 @@ import { readsMarks } from "../../kernel/kernel.js";
 import { operationsOf } from "../analysis.js";
 import { documentForLint, lowerSchemaForLint } from "../document.js";
 import { lintRule } from "../lint-rule.js";
+import { hasAny, referableSchemas } from "../referable.js";
 
 /**
  * @import { JsonSchemaDocumentNode, JsonSchemaKeywordNode, JsonSchemaNode } from "../../schema/schema-ast.d.ts"
@@ -16,15 +17,20 @@ const schemaUri = "https://json-schema.org/keyword/schema";
 /**
  * The schemas a keyword applies are mergeable if its group is the same as
  * applying them all: `all` of them (`allOf`), or one schema (`anyOf` or
- * `oneOf` with one), and they're in its value, so a reference isn't. Its keywords can be moved if the schema it's in, with them in
- * it, lowers to what the two lower to separately (`lowerSchemaForLint`).
+ * `oneOf` with one), and they're in its value, so a reference isn't. Its
+ * keywords can be moved if the schema it's in, with them in it, lowers to
+ * what the two lower to separately (`lowerSchemaForLint`).
  * A keyword that's in both is combined: arrays are joined and objects
  * merged, and a value in both is kept once. So `required` and maps whose
  * entries don't depend on each other combine, and a keyword moved next to
  * one it reads, or that reads it, like `then` next to `if`, is found from
  * what it lowers to, not from a list of keywords.
  *
- * What lowering doesn't say is checked too: identifiers (a `resolve` hook)
+ * If either of two schemas can be moved, but not both, neither is reported.
+ * Which one to move would be arbitrary, and the keyword stays for the other.
+ *
+ * What lowering doesn't say is checked too: something that refers to the
+ * schema or into it (`referableSchemas`), identifiers (a `resolve` hook),
  * and definitions (a keyword without a group that holds schemas no keyword
  * reads), whose URIs would change, `$schema`, and keywords that read what
  * their siblings evaluated, which have the same expression wherever they
@@ -39,6 +45,7 @@ const mergeableSchemas = lintRule({ origin: "json-schema-lint:mergeable-schemas"
   }
 
   const lowered = document.schemas;
+  const referable = referableSchemas(document);
   const { keywords: definitions } = document.definitions;
 
   /** @type Set<JsonSchemaKeywordNode> */
@@ -87,51 +94,91 @@ const mergeableSchemas = lintRule({ origin: "json-schema-lint:mergeable-schemas"
 
       const name = allOfNode.children[0].value;
 
+      const parentKeywords = (/** @type JsonSchemaKeywordNode[] */ (schemaNode.children)).filter((keywordNode) => keywordNode !== allOfNode);
+
+      const [onlyBranch] = valueNode.children;
+      if (valueNode.children.length === 1 && onlyBranch.type === "jref-reference") {
+        // A schema that's a reference (draft-04 through draft-07) replaces the
+        // schema it's in, so it can only replace one with nothing else in
+        // it. From 2019-09, `$ref` is a keyword like any other.
+        if (parentKeywords.length === 0) {
+          file.message(`This schema can replace the schema '${name}' is in`, { ancestors: [onlyBranch] });
+        }
+        continue;
+      }
+
+      /** @type (keywordNodes: JsonSchemaKeywordNode[]) => Promise<Merged | undefined> */
+      const lower = async (keywordNodes) => {
+        const groups = await lowerSchemaForLint(document, /** @type JsonSchemaNode */ ({ ...schemaNode, children: keywordNodes }));
+        return groups && { keywordNodes, groups };
+      };
+
+      // Keywords with a branch's moved in, if they mean the same together
+      /** @type (into: Merged, branch: Branch) => Promise<Merged | undefined> */
+      const move = async (into, { keywordNodes, groups }) => {
+        if (keywordNodes.some(({ keywordUri }) => into.keywordNodes.some((other) => interact(keywordUri, other.keywordUri)))) {
+          return;
+        }
+
+        const combined = combine(into.keywordNodes, keywordNodes);
+        const together = combined && await lower(combined);
+        return together && sameOperations([...into.groups, ...groups], together.groups) ? together : undefined;
+      };
+
+      const parent = await lower(parentKeywords);
+      if (parent === undefined) {
+        continue;
+      }
+
       // The schema's keywords, and those of the schemas moved into it so far
-      /** @type JsonSchemaKeywordNode[] */
-      let merged = (/** @type JsonSchemaKeywordNode[] */ (schemaNode.children)).filter((keywordNode) => keywordNode !== allOfNode);
+      let merged = parent;
+      /** @type Set<Branch> */
+      const movable = new Set();
+      for (const node of /** @type JsonSchemaNode[] */ (valueNode.children)) {
+        if (node.type !== "json-schema" || node.jsonType !== "object") {
+          continue;
+        }
 
-      /** @type (keywordNodes: JsonSchemaKeywordNode[]) => Promise<KeywordGroup[] | undefined> */
-      const lower = (keywordNodes) => lowerSchemaForLint(document, /** @type JsonSchemaNode */ ({ ...schemaNode, children: keywordNodes }));
+        const keywordNodes = /** @type JsonSchemaKeywordNode[] */ (node.children);
+        const groups = lowered.get(node)?.map(({ group }) => group);
+        if (keywordNodes.length === 0 || groups === undefined
+          || keywordNodes.some(isUnmovable) || hasAny(node, referable)) {
+          continue;
+        }
 
-      // What `merged` lowers to, which only changes when a schema is moved
-      let separately = await lower(merged);
+        const branch = { node, keywordNodes, groups };
+        const together = await move(merged, branch);
+        if (together !== undefined) {
+          merged = together;
+          movable.add(branch);
+          continue;
+        }
 
-      for (const branch of /** @type JsonSchemaNode[] */ (valueNode.children)) {
-        if (branch.type === "jref-reference") {
-          // A schema that's a reference (draft-04 through draft-07) replaces the
-          // schema it's in, so it can only replace one with nothing else in
-          // it. From 2019-09, `$ref` is a keyword like any other.
-          if (valueNode.children.length === 1 && merged.length === 0) {
-            file.message(`This schema can replace the schema '${name}' is in`, { ancestors: [branch] });
+        // It could be moved instead of the ones it can't be moved with
+        const instead = await move(parent, branch);
+        for (const other of instead === undefined ? [] : [...movable]) {
+          if (await move(/** @type Merged */ (instead), other) === undefined) {
+            movable.delete(other);
           }
-          continue;
         }
+      }
 
-        const branchKeywords = branch.jsonType === "object" ? /** @type JsonSchemaKeywordNode[] */ (branch.children) : [];
-        const branchGroups = lowered.get(branch);
-        if (branch.jsonType !== "object" || branchGroups === undefined || branchKeywords.some(isUnmovable)
-          || branchKeywords.some(({ keywordUri }) => merged.some((other) => interact(keywordUri, other.keywordUri)))) {
-          continue;
-        }
-
-        const candidate = combine(merged, branchKeywords);
-        const together = candidate === undefined ? undefined : await lower(candidate);
-        if (candidate === undefined || separately === undefined || together === undefined) {
-          continue;
-        }
-
-        if (sameOperations([...separately, ...branchGroups.map(({ group }) => group)], together)) {
-          merged = candidate;
-          separately = together;
-          file.message(`This schema's keywords can be moved into the schema '${name}' is in`, { ancestors: [branch] });
-        }
+      for (const { node } of movable) {
+        file.message(`This schema's keywords can be moved into the schema '${name}' is in`, { ancestors: [node] });
       }
     }
   }
 });
 
 export default mergeableSchemas;
+
+/**
+ * Keywords that are in one schema, or would be, and what they lower to
+ *
+ * @typedef {{ keywordNodes: JsonSchemaKeywordNode[]; groups: KeywordGroup[] }} Merged
+ */
+
+/** @typedef {Merged & { node: JsonSchemaNode }} Branch */
 
 /**
  * A schema's keywords with another's moved in. A keyword in both is

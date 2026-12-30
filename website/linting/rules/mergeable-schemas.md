@@ -2,99 +2,98 @@
 
 In `recommended`, as a warning.
 
-A schema whose keywords can be moved into its parent schema without
-changing what's valid, so wrapping it isn't needed. That can be a
-schema in `allOf`, or the only schema in an `anyOf` or `oneOf`, which means
-the same as `allOf` with that schema. If you compose schemas in `allOf`
-because you find it clearer, turn the rule off.
+A schema in `allOf` that doesn't need to be there, because its keywords can be moved
+into the schema the `allOf` is in without changing what's valid. The only schema in an
+`anyOf` or `oneOf` is reported too, because it means the same as `allOf` with that
+schema.
 
-A schema can be moved if the parent, with the keywords moved into it,
-means the same as the two schemas separately. A keyword that's in both is
-combined:
+Move its keywords out, and remove the `allOf` if it's empty. If a keyword is already
+there, combine the two:
 
-- Arrays are joined, like the names in `required`.
-- Objects are merged, like `properties` and other maps, as long as they
-  don't have the same name with different values.
-- A keyword with the same value in both is kept once.
+- **Arrays, like `required`:** join them.
+- **Objects, like `properties`:** put what's in both in one object. If both have the
+  same name with different values, the schema isn't reported.
+- **The same value in both:** keep one of them.
 
-Whether the result means the same comes from what the keywords lower to.
-Some keywords read each other, like `additionalProperties` and
-`properties`, or `if` and `then`. Moving a keyword next to one that it
-reads, or that reads it, changes its meaning, so it isn't reported. Neither
-is `anyOf` combined with `anyOf`. This works for custom keywords too,
-including the siblings that a keyword that doesn't lower declares it reads.
+If you compose schemas in `allOf` because you find it clearer, turn the rule off.
 
-These can't be moved:
+These aren't reported:
 
-- A schema with an identifier, like `$id` or `$anchor` (a keyword with a
-  `resolve` hook), or with definitions. Their URIs would change.
-- A schema with a keyword that reads what its siblings evaluated, like
-  `unevaluatedProperties`.
+- **A schema whose keywords would mean something else:** some keywords depend on the
+  ones next to them, like `additionalProperties` on `properties`, or `then` on `if`.
+- **A schema with a keyword that's already there and can't be combined:** for example,
+  a schema can only have one `$ref`, and combining two `anyOf`s would allow more.
+- **Schemas that can each be moved, but not together:** for example, if two schemas in
+  `allOf` each have an `if`, you could move either one, but the other would still need
+  the `allOf`.
+- **A schema that a reference needs:** it has an `$id` or an `$anchor`, it has
+  definitions, or a `$ref` refers to it or to something in it. Moving it would break
+  the reference.
+- **A schema with `unevaluatedProperties` or `unevaluatedItems`:** what they apply to
+  depends on the other keywords in the schema they're in.
+- **An empty schema, or `true` or `false`:** there aren't any keywords to move. See
+  [`no-effect`](no-effect.md) and [`keyword-allows-nothing`](keyword-allows-nothing.md).
 
-A schema that a `$ref` refers to isn't inside the parent schema, so it
-isn't reported. In 2019-09 and later, `$ref` is a keyword like any other,
-so `allOf: [{ "$ref": … }]` is reported. In draft-04 through draft-07,
-though, a schema that's a `$ref` replaces the schema it's in, so it's only
-reported if it's the only schema in `allOf` and the parent has nothing but
-`allOf`. Booleans aren't reported.
-
-It only looks at the schema and the schemas inside it, not at what they
-reference, so it doesn't matter what a `$ref` refers to. A reference into a
-moved schema, like `#/allOf/0/properties/a`, would need to change too, but
-this rule doesn't look for those. It has no options.
+The rule applies to every dialect. In draft-04 through draft-07, `$ref` replaces the
+keywords next to it, so a schema with a `$ref` is only reported if it's the only schema
+in `allOf` and there's nothing next to the `allOf`. Then it can replace the schema the
+`allOf` is in. The rule has no options.
 
 ## Examples
 
 ### Reported
 
-#### A schema that can be moved
+#### A `$ref` that doesn't need `allOf`
 
-```json
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "allOf": [{ "type": "string", "minLength": 5 }]
-}
-```
-
-> This schema's keywords can be moved into the schema 'allOf' is in
-
-#### $ref is a keyword in 2019-09 and later
-
-```json
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$defs": { "a": {} },
-  "allOf": [{ "$ref": "#/$defs/a" }, { "required": ["b"] }]
-}
-```
-
-> This schema's keywords can be moved into the schema 'allOf' is in
->
-> This schema's keywords can be moved into the schema 'allOf' is in
-
-#### A keyword that's already there with the same value
+In draft-07, `description` would be ignored next to `$ref`, so `allOf` was needed. Since
+2019-09, it isn't.
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
-  "allOf": [{ "type": "object", "required": ["a"] }]
+  "properties": {
+    "shipping": {
+      "description": "Where to send the order",
+      "allOf": [{ "$ref": "#/$defs/address" }]
+    }
+  },
+  "$defs": {
+    "address": {
+      "type": "object",
+      "properties": {
+        "city": { "type": "string" }
+      }
+    }
+  }
 }
 ```
 
 > This schema's keywords can be moved into the schema 'allOf' is in
 
-#### A draft-07 $ref that's the only thing in the schema
+#### Keywords that can be combined
+
+`properties` can be merged, and `required` can be moved.
 
 ```json
 {
-  "$schema": "http://json-schema.org/draft-07/schema#",
-  "definitions": { "a": {} },
-  "properties": { "foo": { "allOf": [{ "$ref": "#/definitions/a" }] } }
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "name": { "type": "string" }
+  },
+  "allOf": [
+    {
+      "properties": {
+        "email": { "type": "string" }
+      },
+      "required": ["email"]
+    }
+  ]
 }
 ```
 
-> This schema can replace the schema 'allOf' is in
+> This schema's keywords can be moved into the schema 'allOf' is in
 
 #### `oneOf` with one schema
 
@@ -102,31 +101,109 @@ this rule doesn't look for those. It has no options.
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
-  "oneOf": [{ "required": ["a"] }]
+  "properties": {
+    "id": {
+      "oneOf": [{ "type": "string", "minLength": 5 }]
+    }
+  }
 }
 ```
 
 > This schema's keywords can be moved into the schema 'oneOf' is in
 
-### Not reported
-
-#### A keyword that's already there with another value
+#### A draft-07 `$ref` with nothing next to `allOf`
 
 ```json
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$defs": { "a": {}, "b": {} },
-  "$ref": "#/$defs/a",
-  "allOf": [{ "$ref": "#/$defs/b" }]
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "shipping": {
+      "allOf": [{ "$ref": "#/definitions/address" }]
+    }
+  },
+  "definitions": {
+    "address": {
+      "type": "object",
+      "properties": {
+        "city": { "type": "string" }
+      }
+    }
+  }
 }
 ```
 
-#### What a $ref refers to doesn't matter
+> This schema can replace the schema 'allOf' is in
+
+### Not reported
+
+#### More than one condition
+
+A schema can only have one `if`, so each condition needs its own schema.
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$defs": { "a": { "allOf": [{ "$anchor": "x" }] } },
-  "properties": { "foo": { "$ref": "#/$defs/a" } }
+  "type": "object",
+  "properties": {
+    "card": { "type": "string" },
+    "cvv": { "type": "string" },
+    "coupon": { "type": "string" },
+    "email": { "type": "string" }
+  },
+  "allOf": [
+    {
+      "if": { "required": ["card"] },
+      "then": { "required": ["cvv"] }
+    },
+    {
+      "if": { "required": ["coupon"] },
+      "then": { "required": ["email"] }
+    }
+  ]
+}
+```
+
+#### More than one `$ref`
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "allOf": [
+    { "$ref": "#/$defs/person" },
+    { "$ref": "#/$defs/contact" }
+  ],
+  "$defs": {
+    "person": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" }
+      }
+    },
+    "contact": {
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" }
+      }
+    }
+  }
+}
+```
+
+#### A keyword that depends on the ones next to it
+
+In `allOf`, `additionalProperties` limits the length of every property, including `name`.
+Next to `properties`, it wouldn't apply to `name` anymore.
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "name": { "type": "string" }
+  },
+  "allOf": [
+    { "additionalProperties": { "type": "string", "maxLength": 20 } }
+  ]
 }
 ```

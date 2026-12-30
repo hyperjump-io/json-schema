@@ -47,8 +47,8 @@ describe("mergeable-schemas", () => {
   test("properties with different names are combined", async () => {
     expect(await reasons(`{ "$schema": "${draft2020}", "type": "object", "properties": { "name": {} }, "allOf": [{ "properties": { "age": {} } }] }`))
       .to.eql([mergeable]);
-    expect(await reasons(`{ "$schema": "${draft2020}", "properties": { "a": {} }, "allOf": [{ "properties": { "b": {} } }, { "properties": { "b": {} } }] }`))
-      .to.eql([mergeable]);
+    expect(await reasons(`{ "$schema": "${draft2020}", "properties": { "a": {} }, "allOf": [{ "properties": { "b": {} } }, { "properties": { "c": {} } }] }`))
+      .to.eql([mergeable, mergeable]);
   });
 
   test("properties with a name in common", async () => {
@@ -104,14 +104,31 @@ describe("mergeable-schemas", () => {
     expect(await reasons(`{ "$schema": "${draft2020}", "oneOf": [{ "type": "string" }, { "type": "number" }] }`)).to.eql([]);
   });
 
-  test("a keyword from a schema before it", async () => {
-    expect(await reasons(`{ "$schema": "${draft2020}", "allOf": [{ "type": "number" }, { "maximum": 100 }, { "type": "integer" }] }`)).to.eql([mergeable, mergeable]);
+  test("schemas that can each be moved, but not together", async () => {
+    // Only the one that can be moved whichever of the others is
+    const json = `{ "$schema": "${draft2020}", "allOf": [{ "type": "number" }, { "maximum": 100 }, { "type": "integer" }] }`;
+    const file = await lint(json);
+    expect(file.messages.map((message) => message.column)).to.eql([json.indexOf(`{ "maximum": 100 }`) + 1]);
+
+    const condition = (/** @type string */ name) => `{ "if": { "required": ["${name}"] }, "then": { "required": ["b"] } }`;
+    expect(await reasons(`{ "$schema": "${draft2020}", "allOf": [${condition("a")}, ${condition("c")}, ${condition("d")}] }`)).to.eql([]);
+    expect(await reasons(`{ "$schema": "${draft2020}", "allOf": [${condition("a")}] }`)).to.eql([mergeable]);
+    expect(await reasons(`{ "$schema": "${draft2020}", "allOf": [{ "$ref": "#/$defs/a" }, { "$ref": "#/$defs/b" }], "$defs": { "a": {}, "b": {} } }`)).to.eql([]);
+  });
+
+  test("a schema something refers to", async () => {
+    expect(await reasons(`{ "$schema": "${draft2020}", "properties": { "a": { "$ref": "#/allOf/0" } }, "allOf": [{ "type": "object" }] }`)).to.eql([]);
+    expect(await reasons(`{ "$schema": "${draft2020}", "properties": { "a": { "$ref": "#/allOf/0/items" } }, "allOf": [{ "items": {} }] }`)).to.eql([]);
+  });
+
+  test("an empty schema", async () => {
+    expect(await reasons(`{ "$schema": "${draft2020}", "allOf": [{}] }`)).to.eql([]);
   });
 
   test("keywords that depend on each other", async () => {
     expect(await reasons(`{ "$schema": "${draft2020}", "properties": { "a": {} }, "allOf": [{ "additionalProperties": false }] }`)).to.eql([]);
     expect(await reasons(`{ "$schema": "${draft2020}", "if": true, "allOf": [{ "then": false }] }`)).to.eql([]);
-    expect(await reasons(`{ "$schema": "${draft2020}", "allOf": [{ "contains": true }, { "minContains": 2 }] }`)).to.eql([mergeable]);
+    expect(await reasons(`{ "$schema": "${draft2020}", "allOf": [{ "contains": true }, { "minContains": 2 }] }`)).to.eql([]);
     expect(await reasons(`{ "$schema": "${draft2020}", "prefixItems": [{}], "allOf": [{ "items": false }] }`)).to.eql([]);
   });
 

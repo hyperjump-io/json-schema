@@ -33,7 +33,9 @@
   and still needs `required` by URI. Rejected: not combining a keyword in
   both, which drops `nodeReader` and `Reader` but loses those findings.
   Rejected: putting the merged schema in a document, which
-  rebuilds `nodeReader`.
+  rebuilds `nodeReader`. If either of two schemas can be moved, but not
+  both, like two with an `if` or two with a `$ref`, neither is reported,
+  because which one to move is arbitrary and the `allOf` stays.
 - Rules find nodes with `unist-util-visit`, because a node's type says
   what it is.
 - A rule that looks up a schema by location builds the map from its tree,
