@@ -58,8 +58,8 @@ supports, user-defined keywords included.
     instance naming its schema.
 - In draft-04–07, a `$ref` replaces its schema, and its siblings are
   plain JSON, `definitions` included. A reference is a scalar, as JRef
-  says, so a JSON Pointer can't go into it. `ignored-ref-siblings` says to
-  wrap the `$ref` in an `allOf`. An `$id` next to a root `$ref` is ignored
+  says, so a JSON Pointer can't go into it. `ignored-ref-siblings` reports
+  them, and its page says to wrap the `$ref` in an `allOf`. An `$id` next to a root `$ref` is ignored
   too, so a registry schema without a retrieval URI can't be found, and
   the error says why.
   - Rejected: keeping the schemas in `definitions` next to a `$ref`, as
