@@ -67,6 +67,11 @@
   way around. That was `misnamed-definitions`, but it's a keyword from
   another dialect like any other, and `reference-without-target` reports
   the references that don't find a schema because of it.
+- `inexact-dialect` reports v1 too, as a warning. That was
+  `invalid-dialect-uri`, an error because v1 doesn't allow a fragment or a
+  URI that isn't normalized. Each was reported by both rules, the fix is the
+  same in every dialect, and the drafts before v1 don't allow one that
+  isn't normalized either.
 - `impossible-value` reports a `const` or `enum` value whatever keyword
   rejects it. Rejected: a rule of its own for `type`. The problem is the
   same, `type` in an applied schema was the other rule's anyway, and nothing

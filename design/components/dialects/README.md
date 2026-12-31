@@ -11,7 +11,7 @@
   it's ignored with a message and the parent's dialect is used.
 - `$schema` is read tolerantly in every dialect: normalized, without its
   fragment, so `HTTP://json-schema.org/draft-07/schema` finds draft-07.
-  Lint reports it (`non-canonical-dialect-uri`, `invalid-dialect-uri`),
+  Lint reports it (`inexact-dialect`),
   because implementations that compare dialect URIs as strings only
   recognize the exact forms: draft-04 through draft-07 meta-schemas
   identify themselves with an empty fragment, and 2019-09 and 2020-12's

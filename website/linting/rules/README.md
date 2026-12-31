@@ -97,10 +97,9 @@ its options, and has examples of what it reports and what it doesn't.
 | --- | --- |
 | [`embedded-dialect-change`](embedded-dialect-change.md) | An embedded schema resource whose `$schema` names a different dialect from the schema it's in, in 2019-09 and custom dialects based on it |
 | [`implicit-dialect`](implicit-dialect.md) | A root schema without `$schema`, or with one that's next to a `$ref` in draft-04 through draft-07. Other tools might not know the dialect. |
-| [`invalid-dialect-uri`](invalid-dialect-uri.md) | A v1 `$schema` that has a fragment or isn't normalized. v1 doesn't allow either, so it's an error. |
+| [`inexact-dialect`](inexact-dialect.md) | A `$schema` that other implementations might not recognize, because it isn't exactly its dialect's URI, like draft-07's without the `#` |
 | [`misplaced-dialect`](misplaced-dialect.md) | `$schema` where its dialect doesn't allow it: anywhere but a schema resource's root, or the document's root in draft-04 through draft-07. It's an error. |
 | [`misplaced-vocabulary`](misplaced-vocabulary.md) | `$vocabulary` anywhere but a schema resource's root (2019-09 and 2020-12). It's an error. |
-| [`non-canonical-dialect-uri`](non-canonical-dialect-uri.md) | A `$schema` that other implementations might not recognize. It has a fragment that isn't empty, isn't normalized, or doesn't match its dialect's official URI, like draft-07 without `#`. |
 
 ## Rules for instances
 

@@ -28,8 +28,7 @@ import readOnlyAndWriteOnly from "./rules/read-only-and-write-only.js";
 import referenceWithoutTarget from "./rules/reference-without-target.js";
 import schemaAppliesItself from "./rules/schema-applies-itself.js";
 import referenceByLocation from "./rules/reference-by-location.js";
-import nonCanonicalDialectUri from "./rules/non-canonical-dialect-uri.js";
-import invalidDialectUri from "./rules/invalid-dialect-uri.js";
+import inexactDialect from "./rules/inexact-dialect.js";
 import relativeRootId from "./rules/relative-root-id.js";
 import implicitDialect from "./rules/implicit-dialect.js";
 import noEffect from "./rules/no-effect.js";
@@ -84,7 +83,7 @@ const recommended = {
     [fractionalLimitForInteger, ["warn"]],
     [unsafeIntegerLimit, ["warn"]],
     [readOnlyAndWriteOnly, ["warn"]],
-    [nonCanonicalDialectUri, ["warn"]],
+    [inexactDialect, ["warn"]],
     [relativeRootId, ["warn"]],
     [implicitDialect, ["warn"]],
     [referenceByLocation, ["warn"]],
@@ -107,7 +106,6 @@ const recommended = {
     [deprecatedValue, ["warn"]],
     [invalidContent, ["warn"]],
     [invalidFormat, ["warn"]],
-    [invalidDialectUri, ["error"]],
     [misplacedDialect, ["error"]],
     [misplacedVocabulary, ["error"]],
     [duplicateArrayItems, ["error"]],
