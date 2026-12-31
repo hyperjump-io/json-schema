@@ -18,7 +18,7 @@ describe("implicit-dialect", () => {
   test("a dialect from how it was loaded", async () => {
     const file = await lint(`{ "type": "string" }`, { dialectUri: draft202012 });
     expect(file.messages.map((message) => message.reason)).to.eql([
-      `The schema doesn't declare its dialect, so it's '${draft202012}' only because of how it was loaded. Add '"$schema": "${draft202012}"' so other tools read it the same way.`
+      `The schema doesn't have '$schema', so it's '${draft202012}' only because of how it was loaded`
     ]);
     expect(file.messages[0].ruleId).to.equal("implicit-dialect");
     expect(file.messages[0].source).to.equal("json-schema-lint");
@@ -32,7 +32,7 @@ describe("implicit-dialect", () => {
   test("a dialect from the dialectUri option", async () => {
     const file = await lint(`{ "type": "string" }`, { dialectUri: draft07 });
     expect(file.messages.map((message) => message.reason)).to.eql([
-      `The schema doesn't declare its dialect, so it's '${draft07}#' only because of how it was loaded. Add '"$schema": "${draft07}#"' so other tools read it the same way.`
+      `The schema doesn't have '$schema', so it's '${draft07}#' only because of how it was loaded`
     ]);
   });
 
@@ -41,10 +41,24 @@ describe("implicit-dialect", () => {
     expect(file.messages).to.eql([]);
   });
 
-  // The resolver doesn't give a document whose root is a reference a dialect
-  test("a draft-07 reference without $schema isn't reported", async () => {
-    const file = await lint(`{ "$ref": "#/definitions/foo", "definitions": { "foo": {} } }`, { dialectUri: draft07 });
-    expect(file.messages.filter((message) => message.ruleId === "implicit-dialect")).to.eql([]);
+  test("a draft-07 reference", async () => {
+    const file = await lint(`{ "$ref": "https://example.com/a" }`, { dialectUri: draft07 });
+    expect(file.messages.map((message) => message.reason)).to.eql([`The schema doesn't have '$schema', so it's '${draft07}#' only because of how it was loaded`]);
+  });
+
+  test("$schema next to a draft-07 $ref, which other implementations might ignore", async () => {
+    const json = `{ "$schema": "${draft07}#", "$ref": "https://example.com/a" }`;
+    const file = await lint(json, {});
+    expect(file.messages.map((message) => message.reason)).to.eql(["'$schema' might be ignored, because it's next to '$ref'"]);
+    const { start, end } = /** @type any */ (file.messages[0].place);
+    expect(json.slice(start.offset, end.offset)).to.equal(`"$schema": "${draft07}#"`);
+  });
+
+  test("$schema next to a $ref in allOf, or in a later dialect", async () => {
+    const wrapped = await lint(`{ "$schema": "${draft07}#", "allOf": [{ "$ref": "https://example.com/a" }] }`, {});
+    expect(wrapped.messages).to.eql([]);
+    const later = await lint(`{ "$schema": "${draft202012}", "$ref": "https://example.com/a" }`, {});
+    expect(later.messages).to.eql([]);
   });
 
   test("an embedded resource without $schema", async () => {

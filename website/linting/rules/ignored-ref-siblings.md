@@ -20,7 +20,9 @@ where `$ref` works together with the keywords next to it.
 
 These aren't reported:
 
-- **`$schema`:** it decides which dialect the schema uses, so it isn't ignored.
+- **`$schema`:** this implementation uses it. Others might not, which
+  [`implicit-dialect`](implicit-dialect.md) reports at the root, and
+  [`misplaced-dialect`](misplaced-dialect.md) reports anywhere else.
 - **`$comment`:** a comment never has an effect. A
   [configuration comment](../configuration-comments.md) works next to a `$ref`.
 
