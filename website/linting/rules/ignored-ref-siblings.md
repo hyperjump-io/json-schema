@@ -65,7 +65,7 @@ An empty `nickname` is valid, because `minLength` is ignored.
 }
 ```
 
-> 'minLength' is ignored, because '$ref' replaces the schema it's in
+> 'minLength' is ignored, because it's next to '$ref'
 
 #### Annotations next to `$ref`
 
@@ -91,9 +91,9 @@ An empty `nickname` is valid, because `minLength` is ignored.
 }
 ```
 
-> 'title' is ignored, because '$ref' replaces the schema it's in
+> 'title' is ignored, because it's next to '$ref'
 >
-> 'description' is ignored, because '$ref' replaces the schema it's in
+> 'description' is ignored, because it's next to '$ref'
 
 #### `definitions` next to `$ref`
 
@@ -115,7 +115,7 @@ doesn't work.
 }
 ```
 
-> 'definitions' is ignored, because '$ref' replaces the schema it's in, so its schemas can't be found
+> 'definitions' is ignored, because it's next to '$ref', so its schemas can't be found
 
 ### Not reported
 

@@ -12,7 +12,7 @@ describe("ignored-ref-siblings", () => {
   test("a keyword next to $ref", async () => {
     const json = `{ "$schema": "${draft07}", "definitions": { "a": {} }, "properties": { "foo": { "$ref": "#/definitions/a", "minimum": 0 } } }`;
     const file = await lint(json);
-    expect(file.messages.map((message) => message.reason)).to.eql(["'minimum' is ignored, because '$ref' replaces the schema it's in"]);
+    expect(file.messages.map((message) => message.reason)).to.eql(["'minimum' is ignored, because it's next to '$ref'"]);
     expect(file.messages[0].ruleId).to.equal("ignored-ref-siblings");
     expect(file.messages[0].source).to.equal("json-schema-lint");
     expect(file.messages[0].fatal).to.equal(false);
@@ -29,20 +29,20 @@ describe("ignored-ref-siblings", () => {
       "definitions": { "a": {} },
       "properties": { "foo": { "description": "a foo", "$ref": "#/definitions/a", "type": "integer" } }
     }`)).to.eql([
-      "'description' is ignored, because '$ref' replaces the schema it's in",
-      "'type' is ignored, because '$ref' replaces the schema it's in"
+      "'description' is ignored, because it's next to '$ref'",
+      "'type' is ignored, because it's next to '$ref'"
     ]);
   });
 
   test("at the root, where $schema isn't ignored, but definitions are", async () => {
     expect(await reasons(`{ "$schema": "${draft07}", "$ref": "#/definitions/a", "definitions": { "a": {} } }`)).to.eql([
-      "'definitions' is ignored, because '$ref' replaces the schema it's in, so its schemas can't be found"
+      "'definitions' is ignored, because it's next to '$ref', so its schemas can't be found"
     ]);
   });
 
   test("definitions next to $ref that isn't at the root", async () => {
     expect(await reasons(`{ "$schema": "${draft07}", "items": { "$ref": "#/items/definitions/a", "definitions": { "a": {} } } }`)).to.eql([
-      "'definitions' is ignored, because '$ref' replaces the schema it's in, so its schemas can't be found"
+      "'definitions' is ignored, because it's next to '$ref', so its schemas can't be found"
     ]);
   });
 
@@ -78,7 +78,7 @@ describe("ignored-ref-siblings", () => {
     });
 
     test("in a document that's only a reference", async () => {
-      expect(await reasons(`{ "$schema": "${draft07}", "$ref": "https://example.com/a", "title": "A", "type": "string" }`, options)).to.eql(["'type' is ignored, because '$ref' replaces the schema it's in"]);
+      expect(await reasons(`{ "$schema": "${draft07}", "$ref": "https://example.com/a", "title": "A", "type": "string" }`, options)).to.eql(["'type' is ignored, because it's next to '$ref'"]);
     });
 
     test("it's off by default", async () => {

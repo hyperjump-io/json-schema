@@ -53,7 +53,7 @@ const ignoredRefSiblings = lintRule({ origin: "json-schema-lint:ignored-ref-sibl
 
     const name = property.children[0].value;
     const consequence = name === definitions ? ", so its schemas can't be found" : "";
-    file.message(`'${name}' is ignored, because '$ref' replaces the schema it's in${consequence}`, { ancestors: [property] });
+    file.message(`'${name}' is ignored, because it's next to '$ref'${consequence}`, { ancestors: [property] });
   }
 });
 
