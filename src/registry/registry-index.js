@@ -443,6 +443,9 @@ const rootEffects = (definitions, root, dialect, retrievalUri) => {
   let isReference = false;
   /** @type string | undefined */
   let idName;
+  // A reference ignores an invalid identifier too, and it can come after it
+  /** @type VFileMessage | undefined */
+  let problem;
 
   for (const [name, valueNodeOf] of root.properties) {
     const keywordUri = Object.hasOwn(dialect.keywords, name) ? dialect.keywords[name] : undefined;
@@ -458,12 +461,12 @@ const rootEffects = (definitions, root, dialect, retrievalUri) => {
       vocabulary: (uri) => definitions.vocabularies[toId(uri)],
       dialectUri: dialect.uri,
       setBaseUri: (reference) => {
+        idName = name;
         try {
           uri = resolveId(reference, retrievalUri);
           uriNode = valueNode;
-          idName = name;
         } catch (error) {
-          throw new VFileMessage(`'${reference}' isn't a valid URI reference: ${iriProblem(error)}`, { place: iriPlace(valueNode, error), ruleId: keyword.uri, source: "json-schema" });
+          problem ??= new VFileMessage(`'${reference}' isn't a valid URI reference: ${iriProblem(error)}`, { place: iriPlace(valueNode, error), ruleId: keyword.uri, source: "json-schema" });
         }
       },
       addAnchor: () => {},
@@ -475,13 +478,21 @@ const rootEffects = (definitions, root, dialect, retrievalUri) => {
         definedDialect = definition;
       },
       message: (reason) => {
-        throw new VFileMessage(reason, { place: valueNode.position, ruleId: keyword.uri, source: "json-schema" });
+        problem ??= new VFileMessage(reason, { place: valueNode.position, ruleId: keyword.uri, source: "json-schema" });
       }
     };
     keyword.resolve(/** @type any */ (valueNode), context);
   }
 
-  return isReference ? { uri: retrievalUri, ignoredId: idName } : { uri: uri ?? retrievalUri, uriNode: uri === undefined ? undefined : uriNode, definedDialect };
+  if (isReference) {
+    return { uri: retrievalUri, ignoredId: idName };
+  }
+
+  if (problem !== undefined) {
+    throw problem;
+  }
+
+  return { uri: uri ?? retrievalUri, uriNode: uri === undefined ? undefined : uriNode, definedDialect };
 };
 
 /**

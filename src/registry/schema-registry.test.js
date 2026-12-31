@@ -162,6 +162,16 @@ describe("SchemaRegistry", () => {
 
         await expect(compile(registry, "https://example.com/a")).rejects.toThrow(`Its 'id' ${ignored}`);
       });
+
+      test.each(["a", "https://example.com/a b", "#/a"])("an $id that can't identify the schema, %s", async ($id) => {
+        const $schema = "http://json-schema.org/draft-07/schema#";
+        const definitions = { a: true };
+
+        for (const schema of [{ $schema, $id, $ref: "#/x", definitions }, { $schema, $ref: "#/x", $id, definitions }]) {
+          const registry = new SchemaRegistry([{ schema, retrievalUri: "https://example.com/b" }]);
+          await expect(compile(registry, "https://example.com/b")).rejects.toMatchObject({ cause: { code: expect.stringMatching(/^ERR_POINTER_/) } });
+        }
+      });
     });
 
     test("a miss for another URI keeps its own error, even if a schema can't be identified", async () => {
