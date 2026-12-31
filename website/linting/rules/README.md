@@ -95,7 +95,7 @@ its options, and has examples of what it reports and what it doesn't.
 
 | Rule | Reports |
 | --- | --- |
-| [`embedded-dialect-change`](embedded-dialect-change.md) | An embedded schema resource whose `$schema` names a different dialect from the 2019-09 schema it's in |
+| [`embedded-dialect-change`](embedded-dialect-change.md) | An embedded schema resource whose `$schema` names a different dialect from the schema it's in, in 2019-09 and custom dialects based on it |
 | [`implicit-dialect`](implicit-dialect.md) | A root schema without `$schema` whose dialect came from how it was loaded, like the `defaultDialects` config. Other tools might not know the dialect. |
 | [`invalid-dialect-uri`](invalid-dialect-uri.md) | A v1 `$schema` that has a fragment or isn't normalized. v1 doesn't allow either, so it's an error. |
 | [`misplaced-dialect`](misplaced-dialect.md) | `$schema` where its dialect doesn't allow it: anywhere but a schema resource's root, or the document's root in draft-04 through draft-07. It's an error. |
