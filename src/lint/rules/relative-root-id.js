@@ -1,4 +1,4 @@
-import { isIri, isIriReference } from "@hyperjump/uri";
+import { getScheme, isIri, isIriReference } from "@hyperjump/uri";
 import { lintRule } from "../lint-rule.js";
 import { findKeyword } from "../utilities.js";
 
@@ -13,6 +13,11 @@ const idUris = [
 
 /** @type import("unified-lint-rule").Plugin<JsonSchemaDocumentNode, void> */
 const relativeRootId = lintRule({ origin: "json-schema-lint:relative-root-id", url: "https://hyperjump.io/json-schema/linting/rules/relative-root-id/" }, (tree, file) => {
+  // A relative `$id` at the root of a file is the resolver's error
+  if (getScheme(tree.uri) === "file") {
+    return;
+  }
+
   for (const child of tree.children) {
     const schemaNode = /** @type JsonSchemaNode */ (child);
     for (const uri of idUris) {
@@ -29,7 +34,7 @@ const relativeRootId = lintRule({ origin: "json-schema-lint:relative-root-id", u
       }
 
       const name = keywordNode.children[0].value;
-      file.message(`'${valueNode.value}' is relative, so the schema is identified by resolving it against wherever the schema was retrieved from. Give the root '${name}' an absolute URI so the schema has the same identifier wherever it is.`, { ancestors: [valueNode] });
+      file.message(`'${valueNode.value}' is relative, so the schema is identified partly by its '${name}' and partly by where it was retrieved from`, { ancestors: [valueNode] });
     }
   }
 });

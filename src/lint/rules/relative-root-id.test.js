@@ -1,5 +1,7 @@
 import { describe, test, expect } from "vitest";
+import { unified } from "unified";
 import { VFile } from "vfile";
+import { rejsonParse } from "@hyperjump/browser";
 import { linter } from "../test-linter.js";
 import relativeRootId from "./relative-root-id.js";
 
@@ -10,10 +12,10 @@ const draft202012 = "https://json-schema.org/draft/2020-12/schema";
 describe("relative-root-id", () => {
   test("a relative root $id", async () => {
     const file = await lint(`{ "$schema": "${draft202012}", "$id": "/user" }`);
-    expect(ruleMessages(file).map((message) => message.reason)).to.eql([
-      "'/user' is relative, so the schema is identified by resolving it against wherever the schema was retrieved from. Give the root '$id' an absolute URI so the schema has the same identifier wherever it is."
+    expect(file.messages.map((message) => message.reason)).to.eql([
+      "'/user' is relative, so the schema is identified partly by its '$id' and partly by where it was retrieved from"
     ]);
-    const [message] = ruleMessages(file);
+    const [message] = file.messages;
     expect(message.ruleId).to.equal("relative-root-id");
     expect(message.source).to.equal("json-schema-lint");
     expect(message.fatal).to.equal(false);
@@ -51,7 +53,7 @@ describe("relative-root-id", () => {
 
   test("a relative root $id in draft-07", async () => {
     const file = await lint(`{ "$schema": "${draft07}", "$id": "user.schema.json" }`);
-    expect(ruleMessages(file).map((message) => message.ruleId)).to.eql(["relative-root-id"]);
+    expect(file.messages.map((message) => message.ruleId)).to.eql(["relative-root-id"]);
   });
 
   test("a fragment-only root $id in draft-07", async () => {
@@ -61,13 +63,26 @@ describe("relative-root-id", () => {
 
   test("a relative root id in draft-04", async () => {
     const file = await lint(`{ "$schema": "${draft04}", "id": "user.schema.json" }`);
-    expect(ruleMessages(file).map((message) => message.reason)).to.eql([
-      "'user.schema.json' is relative, so the schema is identified by resolving it against wherever the schema was retrieved from. Give the root 'id' an absolute URI so the schema has the same identifier wherever it is."
+    expect(file.messages.map((message) => message.reason)).to.eql([
+      "'user.schema.json' is relative, so the schema is identified partly by its 'id' and partly by where it was retrieved from"
     ]);
   });
 
   test("$id in draft-04 isn't an identifier", async () => {
     const file = await lint(`{ "$schema": "${draft04}", "$id": "user.schema.json" }`);
+    expect(file.messages).to.eql([]);
+  });
+
+  test("a relative root $id in a file is only the resolver's error", async () => {
+    const file = new VFile({ path: "/schemas/a.schema.json", value: `{ "$schema": "${draft202012}", "$id": "/user" }` });
+    await linter()
+      .use(relativeRootId)
+      .process(file);
+    expect(file.messages.map((message) => message.ruleId)).to.eql(["file-uri-not-allowed"]);
+  });
+
+  test("a relative root $id next to a $ref in draft-07", async () => {
+    const file = await lint(`{ "$schema": "${draft07}", "$id": "user", "$ref": "#/definitions/user", "definitions": {} }`);
     expect(file.messages).to.eql([]);
   });
 
@@ -79,17 +94,11 @@ describe("relative-root-id", () => {
 
 /** @type (json: string) => Promise<VFile> */
 const lint = async (json) => {
-  const file = new VFile({ path: "/schemas/a.schema.json", value: json });
+  const file = new VFile({ value: json });
+  // The linter's parser is shared, so giving it a URL would change other tests
+  const parser = unified().use(rejsonParse, { accept: "recovered", url: "https://example.com/schemas/a.schema.json" });
   await linter()
     .use(relativeRootId)
-    .process(file);
+    .run(/** @type any */ (parser.parse(file)), file);
   return file;
 };
-
-/**
- * The rule's messages. In a file, a relative root `$id` resolves to a
- * `file:` URI, which the resolver reports too.
- *
- * @type (file: VFile) => VFile["messages"]
- */
-const ruleMessages = (file) => file.messages.filter((message) => message.ruleId === "relative-root-id");

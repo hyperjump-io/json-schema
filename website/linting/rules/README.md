@@ -88,7 +88,7 @@ its options, and has examples of what it reports and what it doesn't.
 | [`ignored-ref-siblings`](ignored-ref-siblings.md) | A property next to `$ref` in draft-04 through draft-07, where `$ref` replaces the whole schema |
 | [`reference-by-location`](reference-by-location.md) | A `$ref` that finds a schema by its file or by a JSON Pointer into an embedded resource instead of by the schema's `$id` |
 | [`reference-without-target`](reference-without-target.md) | A `$ref` that doesn't find a schema, such as a file that doesn't exist or a JSON Pointer that doesn't point to anything. It's an error. |
-| [`relative-root-id`](relative-root-id.md) | A relative `$id` on the root schema, like `/user`. The schema's identifier then depends on where it was retrieved from. |
+| [`relative-root-id`](relative-root-id.md) | A relative `$id` at the root of a schema that has a URL, like `/user`. The schema is then identified partly by its `$id` and partly by its URL. |
 | [`schema-applies-itself`](schema-applies-itself.md) | A schema that applies itself to the same value, like `{ "$ref": "#" }`. It can't be compiled, or validating fails when a value leads to it. It's an error. |
 
 ### Dialects

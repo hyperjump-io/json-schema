@@ -51,7 +51,8 @@
   It leaves something
   out only so it's reported once, at the severity of a rule for a MUST
   (`keyword-allows-nothing` and `no-effect` skip what
-  `empty-array` reports), or so another rule's configuration works:
+  `empty-array` reports, and `relative-root-id` skips files, where the
+  resolver reports it), or so another rule's configuration works:
   `keyword-implied-by-value` skips `type`, so
   `type-implied-by-value` can be off alone, and
   `no-effect` skips unknown keywords, so `unknown-keyword`'s
