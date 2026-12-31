@@ -2,29 +2,44 @@
 
 In `recommended`, as an error.
 
-A schema that applies itself to the same value, directly or through other
-schemas. Validating a value against it never ends, because each time the
-schema is applied it applies itself again. The usual cause is a reference
-back to the schema it's in, which was usually meant to point somewhere
-else.
+A reference that makes a schema apply itself to the same value. Validating never ends,
+because each time the schema is applied, it applies itself again.
 
-A schema that always applies itself can't be compiled. The rule also
-reports one that only does it for some values, like a reference back to
-the schema in `then`, or in `anyOf` after another schema. That one
-compiles, and validating fails when a value leads to it.
+A schema can refer to itself. In this schema for a folder, each `$ref` goes one level
+deeper into the value, so validating ends when there are no more folders:
 
-A schema that applies itself to a property or an item isn't reported,
-because that's how a schema describes a tree, and it ends when the value
-does. References are followed into other documents, but a `$dynamicRef`
-isn't, because what it applies isn't known until a value is validated.
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "name": { "type": "string" },
+    "folders": {
+      "type": "array",
+      "items": { "$ref": "#" }
+    }
+  }
+}
+```
 
-In draft-04 through draft-07, a schema that's a `$ref` is the schema it
-refers to. So references that lead back to each other, or a reference to
-itself, are a schema that applies itself, wherever they are, and they're
-reported at the first of them in the document.
+If the `$ref` were in `allOf` instead, it would check the same folder again, and then
+again, without end.
 
-It needs the schema to be resolved first with `jsonSchemaResolve`.
-Otherwise it does nothing. It has no options.
+To fix it, change the reference to the schema you meant. If you're describing a tree,
+move the reference into the keyword for the part of the value that repeats, like
+`properties` or `items`.
+
+If the schema always applies itself, it can't be compiled, and you get an
+[error](../../guides/loading-schemas.md#when-a-schema-cant-be-loaded). If it only does
+for some values, it compiles, and validating one of those values throws an error.
+
+These aren't reported:
+
+- **A schema that applies itself to a property or an item:** it ends when the value does.
+- **A schema that applies itself with `$dynamicRef`:** what a `$dynamicRef` applies isn't
+  known until a value is validated. If it never ends, validating throws an error.
+
+The rule applies to every dialect. It has no options.
 
 ## Examples
 
@@ -33,62 +48,67 @@ Otherwise it does nothing. It has no options.
 #### A reference to the schema it's in
 
 ```json
-{ "$schema": "https://json-schema.org/draft/2020-12/schema", "$ref": "#" }
-```
-
-> This schema applies itself to the same value, so validating with it never ends
-
-#### Schemas that apply each other
-
-```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$ref": "#/$defs/a",
+  "type": "object",
+  "properties": {
+    "address": { "$ref": "#/$defs/address" }
+  },
   "$defs": {
-    "a": { "$ref": "#/$defs/b" },
-    "b": { "$ref": "#/$defs/a" }
+    "address": {
+      "type": "object",
+      "$ref": "#/$defs/address"
+    }
   }
 }
 ```
 
-> This schema applies itself to the same value, so validating with it never ends
+> This reference makes a schema apply itself to the same value, so validating never ends
 
 #### Only for some values
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "if": { "type": "object" },
+  "type": "object",
+  "if": { "required": ["children"] },
   "then": { "$ref": "#" }
 }
 ```
 
-> This schema can apply itself to the same value, and validating never ends when it does
+> This reference can make a schema apply itself to the same value, and validating never ends when it does
 
 #### References that lead back to each other in draft-07
 
 ```json
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "shipping": { "$ref": "#/definitions/address" }
+  },
   "definitions": {
-    "a": { "$ref": "#/definitions/b" },
-    "b": { "$ref": "#/definitions/a" }
+    "address": { "$ref": "#/definitions/location" },
+    "location": { "$ref": "#/definitions/address" }
   }
 }
 ```
 
-> This schema applies itself to the same value, so validating with it never ends
+> This reference makes a schema apply itself to the same value, so validating never ends
 
 ### Not reported
 
-#### A schema that applies itself to a property
+#### A schema that applies itself to items
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "children": { "type": "array", "items": { "$ref": "#" } }
+    "children": {
+      "type": "array",
+      "items": { "$ref": "#" }
+    }
   }
 }
 ```

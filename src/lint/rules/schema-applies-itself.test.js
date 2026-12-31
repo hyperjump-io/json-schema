@@ -6,8 +6,8 @@ import schemaAppliesItself from "./schema-applies-itself.js";
 const draft2020 = "https://json-schema.org/draft/2020-12/schema";
 const draft07 = "http://json-schema.org/draft-07/schema#";
 
-const always = "This schema applies itself to the same value, so validating with it never ends";
-const sometimes = "This schema can apply itself to the same value, and validating never ends when it does";
+const always = "This reference makes a schema apply itself to the same value, so validating never ends";
+const sometimes = "This reference can make a schema apply itself to the same value, and validating never ends when it does";
 
 describe("schema-applies-itself", () => {
   test("a reference to the schema it's in", async () => {
@@ -67,6 +67,29 @@ describe("schema-applies-itself", () => {
   test("in draft-07, where a schema with $ref is the reference", async () => {
     expect(await reasons(`{ "$schema": "${draft07}", "allOf": [{ "$ref": "#" }] }`)).to.eql([always]);
     expect(await reasons(`{ "$schema": "${draft07}", "properties": { "a": { "$ref": "#" } } }`)).to.eql([]);
+  });
+
+  test("it's reported at the reference", async () => {
+    /** @type (schema: string) => Promise<string[]> */
+    const places = async (schema) => {
+      const { messages } = await lint(schema);
+      return messages.map(({ place }) => {
+        const { start, end } = /** @type any */ (place);
+        return schema.slice(start.offset, end.offset);
+      });
+    };
+
+    const required = `{ "required": ["a"] }`;
+    expect(await places(`{ "$schema": "${draft2020}", "if": ${required}, "then": { "$ref": "#" } }`)).to.eql([`"$ref": "#"`]);
+    expect(await places(`{ "$schema": "${draft2020}", "allOf": [{ "anyOf": [${required}, { "$ref": "#" }] }] }`)).to.eql([`"$ref": "#"`]);
+    expect(await places(`{ "$schema": "${draft07}", "allOf": [{ "oneOf": [${required}, { "$ref": "#" }] }] }`)).to.eql([`{ "$ref": "#" }`]);
+    // Each reference that leads back is one to fix
+    expect(await places(`{ "$schema": "${draft2020}", "allOf": [{ "$ref": "#" }, { "$ref": "#", "minLength": 1 }] }`)).to.eql([`"$ref": "#"`, `"$ref": "#"`]);
+    // The first of the references that lead back to each other
+    expect(await places(`{
+      "$schema": "${draft2020}",
+      "$defs": { "a": { "allOf": [{ "$ref": "#/$defs/b" }] }, "b": { "allOf": [{ "$ref": "#/$defs/a" }] } }
+    }`)).to.eql([`"$ref": "#/$defs/b"`]);
   });
 
   test("in draft-07, a reference to itself", async () => {

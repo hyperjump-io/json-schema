@@ -1,12 +1,38 @@
 import { visit } from "unist-util-visit";
 import { appliedInPlace, leadsBackTo, selfApplication } from "../../kernel/self-application.js";
-import { appliedSchemas } from "../applied.js";
+import { appliedSchemas, schemasIn } from "../applied.js";
 import { documentForLint } from "../document.js";
 import { lintRule } from "../lint-rule.js";
 
 /**
  * @import { JsonSchemaDocumentNode, JsonSchemaKeywordNode, JsonSchemaNode } from "../../schema/schema-ast.d.ts"
+ * @import { LoweredKeyword } from "../lower.d.ts"
  */
+
+/**
+ * What applies a schema by reference: the keyword, or in draft-04 through
+ * draft-07, the schema that's a reference
+ *
+ * @typedef {JsonSchemaKeywordNode | JsonSchemaNode} ReferringNode
+ */
+
+const alwaysReason = "This reference makes a schema apply itself to the same value, so validating never ends";
+const sometimesReason = "This reference can make a schema apply itself to the same value, and validating never ends when it does";
+
+/**
+ * The reference a keyword applies a schema by, or undefined for a subschema
+ *
+ * @type (keyword: LoweredKeyword, handle: string) => ReferringNode | undefined
+ */
+const referenceTo = ({ keywordNode, sourceNodes }, handle) => {
+  /** @type {(node: JsonSchemaKeywordNode) => any} */
+  const valueOf = (node) => node.children[1];
+  const subschemas = [keywordNode, ...sourceNodes].flatMap((node) => schemasIn(valueOf(node)));
+  if (subschemas.length === 0) {
+    return keywordNode;
+  }
+  return subschemas.find((node) => node.type === "jref-reference" && (node.href === handle || node.location === handle));
+};
 
 /**
  * A schema applies another to the same value if a keyword of its lowers to
@@ -28,9 +54,9 @@ const schemaAppliesItself = lintRule({ origin: "json-schema-lint:schema-applies-
 
   /** @type Map<string, JsonSchemaNode> */
   const nodes = new Map();
-  /** @type Map<string, [string, JsonSchemaKeywordNode][]> */
+  /** @type Map<string, [string, ReferringNode | undefined][]> */
   const appliedAlways = new Map();
-  /** @type Map<string, [string, JsonSchemaKeywordNode][]> */
+  /** @type Map<string, [string, ReferringNode | undefined][]> */
   const appliedSometimes = new Map();
 
   /**
@@ -51,9 +77,9 @@ const schemaAppliesItself = lintRule({ origin: "json-schema-lint:schema-applies-
 
   /**
    * The schemas a schema applies to the same value, by location, each with
-   * the keyword that applies it
+   * the reference it's applied by, unless it's a subschema
    *
-   * @type (location: string, sometimes: boolean) => [string, JsonSchemaKeywordNode][]
+   * @type (location: string, sometimes: boolean) => [string, ReferringNode | undefined][]
    */
   const appliedBySchema = (location, sometimes) => {
     const known = (sometimes ? appliedSometimes : appliedAlways).get(location);
@@ -62,7 +88,7 @@ const schemaAppliesItself = lintRule({ origin: "json-schema-lint:schema-applies-
     }
 
     const node = nodes.get(location);
-    /** @type [string, JsonSchemaKeywordNode][] */
+    /** @type [string, ReferringNode | undefined][] */
     const result = [];
     for (const keyword of (node && keywordsOf(node)) ?? []) {
       const applied = appliedBy(keyword);
@@ -70,7 +96,7 @@ const schemaAppliesItself = lintRule({ origin: "json-schema-lint:schema-applies-
         const schemaNode = schemaOf(applied(handle));
         if (schemaNode !== undefined) {
           nodes.set(schemaNode.location, schemaNode);
-          result.push([schemaNode.location, keyword.keywordNode]);
+          result.push([schemaNode.location, referenceTo(keyword, handle)]);
         }
       }
     }
@@ -110,7 +136,7 @@ const schemaAppliesItself = lintRule({ origin: "json-schema-lint:schema-applies-
       for (const reference of wayAround) {
         reportedReferences.add(reference);
       }
-      file.message("This schema applies itself to the same value, so validating with it never ends", { ancestors: [node] });
+      file.message(alwaysReason, { ancestors: [node] });
     }
   });
 
@@ -123,29 +149,35 @@ const schemaAppliesItself = lintRule({ origin: "json-schema-lint:schema-applies-
     return;
   }
 
-  // Each way around is reported once, where the first of its schemas in
-  // the document applies the next
+  // Subschemas only go deeper, so every way around has a reference, and one
+  // that has a schema in this document leaves it by a reference in it. The
+  // first of those in the document is where it's reported, once.
+  const locations = [...document.schemas.keys()].map(({ location }) => location);
+  /** @type Map<string, number> */
+  const order = new Map(locations.map((location, index) => [location, index]));
   /** @type Set<string> */
+  const appliesItself = new Set();
+  /** @type Set<ReferringNode> */
   const reported = new Set();
-  for (const schemaNode of document.schemas.keys()) {
-    const { location } = schemaNode;
-
-    for (const sometimes of withSelfApplication) {
-      const chain = leadsBackTo(location, (each) => appliedBySchema(each, sometimes).map(([applied]) => applied));
+  for (const sometimes of withSelfApplication) {
+    for (const location of locations) {
+      const chain = appliesItself.has(location)
+        ? undefined
+        : leadsBackTo(location, (each) => appliedBySchema(each, sometimes).map(([applied]) => applied));
       if (chain === undefined) {
         continue;
       }
+      appliesItself.add(location);
 
-      const key = [...new Set(chain)].sort().join("\n");
-      if (!reported.has(key)) {
-        reported.add(key);
-        const keywordNode = appliedBySchema(location, sometimes).find(([applied]) => applied === chain[1])?.[1];
-        const reason = sometimes
-          ? "This schema can apply itself to the same value, and validating never ends when it does"
-          : "This schema applies itself to the same value, so validating with it never ends";
-        file.message(reason, { ancestors: [keywordNode ?? schemaNode] });
+      const [first] = chain.slice(0, -1)
+        .map((from, index) => ({ from, reference: appliedBySchema(from, sometimes).find(([applied, reference]) => applied === chain[index + 1] && reference)?.[1] }))
+        .filter(({ from, reference }) => order.has(from) && reference !== undefined)
+        .sort((a, b) => /** @type number */ (order.get(a.from)) - /** @type number */ (order.get(b.from)));
+      const reference = /** @type ReferringNode */ (first.reference);
+      if (!reported.has(reference)) {
+        reported.add(reference);
+        file.message(sometimes ? sometimesReason : alwaysReason, { ancestors: [reference] });
       }
-      break;
     }
   }
 });
