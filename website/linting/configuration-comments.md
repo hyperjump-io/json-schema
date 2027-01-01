@@ -31,17 +31,24 @@ everywhere else.
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$comment": "json-schema-lint-disable missing-sibling",
-  "then": true,
+  "type": "object",
   "properties": {
-    "foo": {
+    "name": { "type": "string" },
+    "address": {
       "$comment": "json-schema-lint-enable missing-sibling",
-      "then": true
+      "type": "object",
+      "properties": {
+        "street": { "type": "string" },
+        "postalCode": { "type": "string" }
+      },
+      "then": { "required": ["postalCode"] }
     }
-  }
+  },
+  "then": { "required": ["address"] }
 }
 ```
 
-Here, the `then` at the root isn't reported, but the one in `foo` is.
+Here, the `then` at the root isn't reported, but the one in `address` is.
 
 Configuration comments work in every dialect, even draft-04 and draft-06,
 which don't have `$comment`. Validation in those dialects ignores

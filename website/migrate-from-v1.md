@@ -36,9 +36,9 @@ import { registerSchema, validate } from "@hyperjump/json-schema/draft-2020-12";
 registerSchema({
   $schema: "https://json-schema.org/draft/2020-12/schema",
   type: "string"
-}, "https://example.com/string");
+}, "https://example.com/name");
 
-const output = await validate("https://example.com/string", "foo");
+const output = await validate("https://example.com/name", "Jason");
 
 // v2
 import {
@@ -53,9 +53,9 @@ const config = jsonSchemaConfig({ dialects: [draft202012Dialect] });
 const registry = new SchemaRegistry().with({
   $schema: "https://json-schema.org/draft/2020-12/schema",
   type: "string"
-}, { retrievalUri: "https://example.com/string" });
+}, { retrievalUri: "https://example.com/name" });
 
-const valid = await validate(config, "https://example.com/string", "foo", { registry });
+const valid = await validate(config, "https://example.com/name", "Jason", { registry });
 ```
 
 A config starts with no dialects, so give it every dialect your schemas
@@ -78,10 +78,10 @@ schema as a URI or pass the schema itself. Options are the last argument:
 
 ```typescript
 // v1
-const output = await validate("https://example.com/string", "foo", BASIC);
+const output = await validate("https://example.com/name", "Jason", BASIC);
 
 // v2
-const result = await validate(config, "https://example.com/string", "foo", { registry, output: BASIC });
+const result = await validate(config, "https://example.com/name", "Jason", { registry, output: BASIC });
 ```
 
 In v1, `validate` without an instance compiled the schema and returned a
@@ -89,12 +89,12 @@ validator. In v2, that's `validator`:
 
 ```typescript
 // v1
-const isString = await validate("https://example.com/string");
-isString("foo"); // { valid: true }
+const isName = await validate("https://example.com/name");
+isName("Jason"); // { valid: true }
 
 // v2
-const isString = await validator(config, "https://example.com/string", { registry });
-isString("foo"); // true
+const isName = await validator(config, "https://example.com/name", { registry });
+isName("Jason"); // true
 ```
 
 A v1 validator took an output format on each call, but a v2 validator gets
@@ -165,11 +165,11 @@ with the `output` option. In v1, they were in
 
 ```typescript
 // v1
-const output = await validate("https://example.com/string", 42, BASIC);
+const output = await validate("https://example.com/name", 42, BASIC);
 output.errors[0].keyword; // "https://json-schema.org/keyword/type"
 
 // v2
-const result = await validate(config, "https://example.com/string", 42, { registry, output: BASIC });
+const result = await validate(config, "https://example.com/name", 42, { registry, output: BASIC });
 result.errors[0].ruleId; // "https://json-schema.org/keyword/draft-2020-12/type"
 ```
 
@@ -194,12 +194,12 @@ schema:
 
 ```typescript
 // v1
-const isString = await validate("https://example.com/string");
-const serialized = isString.serialize();
+const isName = await validate("https://example.com/name");
+const serialized = isName.serialize();
 const restored = restoreValidator(serialized);
 
 // v2
-const compiled = await compile(config, "https://example.com/string", { registry });
+const compiled = await compile(config, "https://example.com/name", { registry });
 const serialized = serialize(compiled);
 const restored = validatorFor(restore(config, serialized));
 ```
