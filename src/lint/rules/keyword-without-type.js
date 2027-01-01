@@ -1,6 +1,6 @@
 import { visit } from "unist-util-visit";
 import { subexpressions } from "../../kernel/kernel.js";
-import { canPass, formatOfKeyword, keywordAppliesTo, operationsOf } from "../analysis.js";
+import { canPass, formatOfKeyword, hasInvalidKeyword, keywordAppliesTo, operationsOf } from "../analysis.js";
 import { appliedSchemas } from "../applied.js";
 import { documentForLint } from "../document.js";
 import { lintRule } from "../lint-rule.js";
@@ -166,8 +166,9 @@ const keywordWithoutType = lintRule({ origin: "json-schema-lint:keyword-without-
   const byReference = new Map();
 
   for (const group of new Set(schemas.map((schemaNode) => schemaGroup(document, schemaNode)))) {
-    // What can't be followed might say the type
-    if (group.unknown) {
+    // What can't be followed might say the type, and so might a keyword with
+    // an invalid value
+    if (group.unknown || group.schemas.some((schemaNode) => hasInvalidKeyword(document, schemaNode))) {
       continue;
     }
 

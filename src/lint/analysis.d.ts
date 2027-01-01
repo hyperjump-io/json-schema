@@ -1,6 +1,6 @@
 import type { JsonType } from "@hyperjump/browser";
 import type { Expression, Selector, TypeName } from "../kernel/kernel.d.ts";
-import type { JsonSchemaKeywordNode } from "../schema/schema-ast.d.ts";
+import type { JsonSchemaKeywordNode, JsonSchemaNode } from "../schema/schema-ast.d.ts";
 import type { LintDocument } from "./document.d.ts";
 import type { LoweredKeyword } from "./lower.d.ts";
 
@@ -14,6 +14,16 @@ import type { LoweredKeyword } from "./lower.d.ts";
  * applies to the types its definition says, if it's known.
  */
 export const appliesTo: (document: LintDocument, expression: Expression) => Set<JsonType>;
+
+/**
+ * Whether a schema has a keyword that couldn't be lowered, because its value
+ * or a sibling's is invalid. Rules run on schemas with problems, and that
+ * keyword isn't in `LintDocument.schemas`. A rule that reports that
+ * something is missing asks this first, because the keyword might have been
+ * what says it. It doesn't tell which keyword, or what it was meant to say.
+ * A keyword that never lowers, like `$defs`, doesn't count.
+ */
+export const hasInvalidKeyword: (document: LintDocument, schemaNode: JsonSchemaNode) => boolean;
 
 /**
  * The types of value a keyword applies to ({@link appliesTo}), in a schema

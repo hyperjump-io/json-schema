@@ -67,9 +67,7 @@ find schemas that can't be compiled or that the spec doesn't allow, like a
 
 Problems that make a schema invalid, like a `minLength` of `-1`, aren't
 lint rules at all. They're always errors, and you can't turn them off. The
-rules still run on a schema that has one, so you see everything at once. A
-rule might treat an invalid keyword as if it weren't there, so if a warning
-doesn't make sense, fix the errors first.
+rules still run on a schema that has one, so you see everything at once.
 
 ## In this section
 

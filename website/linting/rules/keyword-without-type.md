@@ -46,6 +46,8 @@ definition in another document is always reported on the `$ref`.
 - In a definition that nothing in the document uses, because the schemas that use
   it might have a `type`
 - When a reference can't be followed, because it might lead to a `type`
+- When a keyword that applies to the same value is invalid, because it might have
+  been what says the type
 - In `not`, because values of other types are already rejected there
 - In `propertyNames`, because property names are always strings
 

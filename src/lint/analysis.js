@@ -1,4 +1,5 @@
 import { domains, subexpressions } from "../kernel/kernel.js";
+import { keywordDefinitionUri } from "../keywords/unknown.js";
 import { patternRegExp } from "../keywords/utilities.js";
 
 /**
@@ -55,6 +56,20 @@ export const appliesTo = (document, expression) => {
       // `oneOfValues`, `opaque`
       return all();
   }
+};
+
+/** @type typeof API.hasInvalidKeyword */
+export const hasInvalidKeyword = (document, schemaNode) => {
+  const keywords = document.reached.get(schemaNode);
+  if (keywords === undefined || schemaNode.jsonType !== "object") {
+    return false;
+  }
+
+  const lowered = new Set(keywords.map(({ keywordNode }) => keywordNode));
+  return /** @type JsonSchemaKeywordNode[] */ (schemaNode.children).some((keywordNode) => {
+    const { lower } = document.definitions.keywords[keywordDefinitionUri(keywordNode.keywordUri)];
+    return lower !== undefined && !lowered.has(keywordNode);
+  });
 };
 
 /** @type typeof API.keywordAppliesTo */

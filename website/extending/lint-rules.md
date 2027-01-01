@@ -72,6 +72,10 @@ what the keyword allows. For example, a `minimum` could be a string. Check
 a value's type before you use it. If a rule throws, its error is reported
 as a result with the rule's name, next to the schema's problems.
 
+If your rule reports that something is missing, an invalid keyword might be
+what was meant to provide it. Use `hasInvalidKeyword` to find out whether a
+schema has one.
+
 ## Finding keywords
 
 A rule runs after every schema and keyword in the document has been

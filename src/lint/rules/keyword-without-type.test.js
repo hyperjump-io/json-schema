@@ -215,6 +215,34 @@ describe("keyword-without-type", () => {
   test("draft-04", async () => {
     expect(await reasons(`{ "$schema": "http://json-schema.org/draft-04/schema#", "maximum": 5 }`)).to.have.length(1);
   });
+
+  describe("an invalid keyword might say the type", () => {
+    test.each([
+      ["type", `{ "$schema": "${draft2020}", "type": null, "minLength": 1 }`],
+      ["enum", `{ "$schema": "${draft2020}", "enum": null, "minLength": 1 }`],
+      ["in allOf", `{ "$schema": "${draft2020}", "allOf": [{ "type": "nope" }], "minLength": 1 }`],
+      ["in a schema it's applied by", `{ "$schema": "${draft2020}", "type": "nope", "allOf": [{ "minLength": 1 }] }`],
+      ["in what $ref refers to", `{ "$schema": "${draft2020}", "$ref": "#/$defs/a", "minLength": 1, "$defs": { "a": { "type": "nope" } } }`],
+      ["draft-04", `{ "$schema": "http://json-schema.org/draft-04/schema#", "type": null, "maximum": 5 }`]
+    ])("%s", async (_name, json) => {
+      expect(await reasons(json)).to.eql(["problem"]);
+    });
+
+    test("one that doesn't lower can't", async () => {
+      expect(await reasons(`{ "$schema": "${draft2020}", "$defs": 5, "minLength": 1 }`)).to.eql([
+        "problem",
+        "'minLength' applies only to strings, but there's no 'type', so values of other types are valid"
+      ]);
+    });
+
+    test("one for another value can't", async () => {
+      expect(await reasons(`{ "$schema": "${draft2020}", "minLength": 1, "properties": { "a": { "type": "nope" } } }`)).to.eql([
+        "problem",
+        "'minLength' applies only to strings, but there's no 'type', so values of other types are valid",
+        "'properties' applies only to objects, but there's no 'type', so values of other types are valid"
+      ]);
+    });
+  });
 });
 
 /** @type (json: string) => Promise<VFile> */
@@ -227,4 +255,4 @@ const lint = async (json) => {
 };
 
 /** @type (json: string) => Promise<string[]> */
-const reasons = async (json) => (await lint(json)).messages.map((message) => message.reason);
+const reasons = async (json) => (await lint(json)).messages.map((message) => message.source === "json-schema" ? "problem" : message.reason);

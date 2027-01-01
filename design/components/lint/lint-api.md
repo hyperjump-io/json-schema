@@ -17,9 +17,11 @@ How `lint` (`src/operations/lint.js`) is used is in its `.d.ts`.
   - A rule's message can explain a problem: `unknown-field` in
     `@hyperjump/openapi` says that a Discriminator Object without
     `propertyName` has a `propertyname`.
-  - So rules have to expect keywords with invalid values. A rule can read
-    an invalid keyword as if it isn't there, like `keyword-without-type`
-    with `"type": null`, which is wrong until the problem is fixed.
+  - So rules have to expect keywords with invalid values. One that reports
+    something missing, like `keyword-without-type`, asks
+    `hasInvalidKeyword` first, because lowering leaves an invalid keyword
+    out. It's quiet next to any invalid keyword, even one that couldn't
+    say the type, because what an invalid one means isn't known.
   - Rejected: not running rules on a schema with problems, in `lint` or in
     a pipeline. It loses the messages that explain a problem.
 - `compile` doesn't lint. A compiled schema is an entry point and what it
