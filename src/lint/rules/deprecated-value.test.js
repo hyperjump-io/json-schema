@@ -120,6 +120,12 @@ describe("deprecated-value", () => {
     }
   });
 
+  test("a deprecated property whose value has a name more than once", async () => {
+    const places = await placesInText({ properties: { a: { deprecated: true } } }, `{ "a": { "b": 1, "b": 2 } }`);
+    // After the parser's warning about the name
+    expect(places.at(-1)).toMatchObject({ start: { column: 3 }, end: { column: 6 } });
+  });
+
   test("a deprecated value is reported at the value", async () => {
     expect(await placesInText({ properties: { a: { anyOf: [{ enum: ["new"] }, { const: "old", deprecated: true }] } } }, `{ "a": "old" }`)).toMatchObject([
       { start: { column: 8 }, end: { column: 13 } }

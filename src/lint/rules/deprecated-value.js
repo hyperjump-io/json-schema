@@ -1,7 +1,7 @@
 import { instanceLintRule } from "../lint-rule.js";
 
 /**
- * @import { Node } from "unist"
+ * @import { Data, Node } from "unist"
  * @import { JsonDocumentNode, JsonNode, JsonPropertyNode } from "@hyperjump/browser"
  * @import { EvaluationLocation, EvaluationPlugin } from "../../kernel/evaluation-plugin.d.ts"
  * @import { Expression } from "../../kernel/kernel.d.ts"
@@ -36,7 +36,7 @@ const deprecatedValue = instanceLintRule({ origin: "json-schema-lint:deprecated-
   for (const { node, property } of found) {
     if (property === undefined) {
       file.message("This value is deprecated", { ancestors: [node] });
-    } else if (always.has(node)) {
+    } else if (always.has(node.data)) {
       const nameNode = property.children[0];
       file.message(`'${nameNode.value}' is deprecated`, { ancestors: [property, nameNode] });
     } else {
@@ -75,15 +75,18 @@ const find = (node, property, found) => {
  * one applied to the property, or one it applies with `$ref` or `allOf`. One
  * applied with `anyOf` or `then`, for example, depends on the value.
  *
+ * Each is its node's `data`, which its annotations are in. An object that has
+ * a name more than once is evaluated as a copy, with the same `data`.
+ *
  * The evaluator is loaded when it's needed, so code that only lints schemas
  * doesn't load it.
  *
- * @type (compiled: CompiledSchema, root: JsonNode) => Promise<Set<Node>>
+ * @type (compiled: CompiledSchema, root: JsonNode) => Promise<Set<Data | undefined>>
  */
 const alwaysDeprecated = async (compiled, root) => {
   const { validatorFor } = await import("../../operations/validate-compiled.js");
 
-  /** @type Set<Node> */
+  /** @type Set<Data | undefined> */
   const result = new Set();
 
   /**
@@ -104,7 +107,7 @@ const alwaysDeprecated = async (compiled, root) => {
         parent.found.push(...state.found);
       } else {
         for (const node of state.found) {
-          result.add(node);
+          result.add(node.data);
         }
       }
     },
