@@ -18,7 +18,11 @@ for (const result of results) {
 warn: 'then' has no effect without 'if' (https://hyperjump.io/json-schema/linting/rules/missing-sibling/)
 ```
 
-It finds the schema the same way
+By default, `lint` runs the rules in the recommended preset. To change which
+rules run, or whether they're warnings or errors, use the `plugins` option.
+See [Choosing rules](choosing-rules.md).
+
+`lint` finds the schema the same way
 [`validator`](../guides/validating.md#the-schema) does, so the URI can be in
 a registry, a file, or anywhere [`allowRetrieval`](../guides/retrieval.md)
 allows.
@@ -112,20 +116,4 @@ syntax errors first, followed by what the rules find.
 
 ```typescript
 const hasErrors = results.some((result) => result.severity === "error");
-```
-
-## Choosing rules
-
-By default, `lint` uses the recommended preset. To choose other rules, pass
-`plugins`, a list that [Choosing rules](choosing-rules.md) explains.
-
-```typescript
-import recommended from "@hyperjump/json-schema/lint/recommended";
-import missingSibling from
-  "@hyperjump/json-schema/lint/rules/missing-sibling";
-
-const results = await lint(config, "https://example.com/person", {
-  plugins: [recommended, [missingSibling, ["error"]]]
-});
-results[0].severity; // "error"
 ```
