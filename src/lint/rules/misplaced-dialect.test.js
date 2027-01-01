@@ -3,6 +3,7 @@ import { unified } from "unified";
 import { VFile } from "vfile";
 import { fromJson, jsonPointerGet, Hyperjump } from "@hyperjump/browser";
 import { linter } from "../test-linter.js";
+import { lint as lintSchema } from "../../operations/lint.js";
 import { jsonSchemaConfig } from "../../json-schema.js";
 import { resolveSchemaAt } from "../../schema/resolve.js";
 import { toId, noUrl } from "../../identifiers.js";
@@ -23,7 +24,7 @@ describe("misplaced-dialect", () => {
   test("$schema in a subschema", async () => {
     const json = `{ "$schema": "${draft202012}", "properties": { "foo": { "$schema": "${draft07}", "type": "string" } } }`;
     const file = await lint(json);
-    expect(file.messages.map((message) => message.reason)).to.eql(["'$schema' is only allowed at the root of a schema resource. It's ignored."]);
+    expect(file.messages.map((message) => message.reason)).to.eql(["'$schema' is ignored, because the schema it's in doesn't have '$id'"]);
     expect(file.messages[0].ruleId).to.equal("misplaced-dialect");
     expect(file.messages[0].source).to.equal("json-schema-lint");
     expect(file.messages[0].fatal).to.equal(false);
@@ -40,10 +41,10 @@ describe("misplaced-dialect", () => {
 
   test("draft-04 through draft-07 only allow it at the document's root", async () => {
     expect(await reasons(`{ "$schema": "${draft07}", "definitions": { "a": { "$schema": "${draft07}" } } }`)).to.eql([
-      "'$schema' is only allowed at the root of the document in draft-07. It's ignored."
+      "'$schema' is ignored, because it isn't at the root of the document"
     ]);
     expect(await reasons(`{ "$schema": "${draft04}", "properties": { "a": { "$schema": "${draft04}" } } }`)).to.eql([
-      "'$schema' is only allowed at the root of the document in draft-04. It's ignored."
+      "'$schema' is ignored, because it isn't at the root of the document"
     ]);
   });
 
@@ -52,14 +53,33 @@ describe("misplaced-dialect", () => {
       "$schema": "${draft07}",
       "definitions": { "a": { "$id": "https://example.com/a", "$schema": "${draft202012}" } }
     }`)).to.eql([
-      "'$schema' is only allowed at the root of the document in draft-07. Other implementations might ignore it."
+      "'$schema' might be ignored, because it isn't at the root of the document"
     ]);
   });
 
   test("draft-07 next to $ref, where it decides what $ref means", async () => {
     expect(await reasons(`{ "$schema": "${draft07}", "items": { "$schema": "${draft07}", "$ref": "#" } }`)).to.eql([
-      "'$schema' is only allowed at the root of the document in draft-07. Other implementations might ignore it."
+      "'$schema' might be ignored, because it isn't at the root of the document"
     ]);
+  });
+
+  test("a custom dialect based on draft-07 or 2020-12", async () => {
+    const mine07 = "https://example.com/mine-07";
+    const mine202012 = "https://example.com/mine-2020-12";
+    const config = jsonSchemaConfig({
+      dialects: [draft07Dialect, draft202012Dialect, { ...draft07Dialect, uri: mine07 }, { ...draft202012Dialect, uri: mine202012 }]
+    });
+    /** @type (outer: string, schema: Record<string, any>) => Promise<string[]> */
+    const reasonsIn = async (outer, schema) => {
+      const messages = await lintSchema(config, { $schema: outer, properties: { a: schema } }, { plugins: [misplacedDialect] });
+      return messages.map(({ message }) => message);
+    };
+
+    const embedded = { $id: "https://example.com/a", $schema: draft202012 };
+    expect(await reasonsIn(mine07, { $schema: draft202012 })).to.eql(["'$schema' is ignored, because it isn't at the root of the document"]);
+    expect(await reasonsIn(mine07, embedded)).to.eql(["'$schema' might be ignored, because it isn't at the root of the document"]);
+    expect(await reasonsIn(mine202012, { $schema: draft07 })).to.eql(["'$schema' is ignored, because the schema it's in doesn't have '$id'"]);
+    expect(await reasonsIn(mine202012, embedded)).to.eql([]);
   });
 
   test("the dialect of the schema it's in decides, not the one it names", async () => {
@@ -99,7 +119,7 @@ describe("misplaced-dialect", () => {
         ignored: { $schema: draft07, type: "string" },
         resource: { $id: "https://example.com/a", $schema: draft07, type: "string" }
       }, draft202012)).to.eql([
-        "'$schema' is only allowed at the root of a schema resource. It's ignored."
+        "'$schema' is ignored, because the schema it's in doesn't have '$id'"
       ]);
     });
 
@@ -108,13 +128,13 @@ describe("misplaced-dialect", () => {
         ignored: { $schema: draft07, type: "string" },
         resource: { $id: "https://example.com/a", $schema: draft07, type: "string" }
       }, draft07)).to.eql([
-        "'$schema' is only allowed at the root of the document in draft-07. It's ignored."
+        "'$schema' is ignored, because it isn't at the root of the document"
       ]);
     });
 
     test("in a subschema", async () => {
       expect(await reasonsAt({ a: { items: { $schema: draft202012 } } }, draft202012)).to.eql([
-        "'$schema' is only allowed at the root of a schema resource. It's ignored."
+        "'$schema' is ignored, because the schema it's in doesn't have '$id'"
       ]);
     });
   });
@@ -181,6 +201,7 @@ const reasonsAt = async (schemas, dialectUri) => {
   }
 
   const file = new VFile({ path: "/document.json" });
+  file.data.jsonSchemaSession = session;
   await unified()
     .use(misplacedDialect)
     .run(document, file);

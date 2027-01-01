@@ -2,30 +2,47 @@
 
 In `recommended`, as an error.
 
-`$schema` where the dialect of the schema it's in doesn't allow it. In
-2019-09 and later, it's allowed at the root of a schema resource: the
-document's root, or a schema with an `$id`. In draft-04 through draft-07,
-it's only allowed at the document's root. The specs say it must not appear
-anywhere else.
+A `$schema` in a place where the specification doesn't allow it. It's either ignored, or
+might be in another implementation, and then the schema has the dialect of the schema
+it's in. Its keywords might mean something different there, or not exist.
 
-Where a schema resource doesn't start, this implementation ignores
-`$schema` and reads the schema in its parent's dialect. It does use one at
-the root of an embedded resource in draft-04 through draft-07, though, and
-one next to `$ref`, where it decides what `$ref` means. Other
-implementations might ignore it in those places or use it in others, so
-it's an error in the recommended preset. It has no options.
+Where `$schema` is allowed depends on the dialect of the outer schema:
+
+- **In 2019-09 and later:** at the root of the document, and in an embedded schema, which
+  is one that has an `$id`.
+- **In draft-04 through draft-07:** only at the root of the document. This implementation
+  uses one in an embedded schema or next to a `$ref`, but others might not.
+
+If the `$schema` is for the same dialect as the outer schema, remove it, because it
+doesn't change anything. If it's for a different dialect:
+
+- In 2019-09 and later, add an `$id`.
+- In draft-04 through draft-07, move the schema to its own document, and use a `$ref` to
+  refer to it. You can also convert the outer schema to 2020-12, which allows any dialect
+  in an embedded schema.
+
+These aren't reported:
+
+- **A different dialect in a schema embedded in 2019-09:** it's allowed, but might not
+  work everywhere. [`embedded-dialect-change`](embedded-dialect-change.md) reports it.
+- **`$schema` next to a `$ref` at the root:** [`implicit-dialect`](implicit-dialect.md)
+  reports it in draft-04 through draft-07.
+
+The rule applies to every dialect, including
+[custom dialects](../../extending/dialects.md). It has no options.
 
 ## Examples
 
 ### Reported
 
-#### In a subschema
+#### In a schema without `$id`
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
   "properties": {
-    "foo": {
+    "name": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "type": "string"
     }
@@ -33,46 +50,62 @@ it's an error in the recommended preset. It has no options.
 }
 ```
 
-> '$schema' is only allowed at the root of a schema resource. It's ignored.
+> '$schema' is ignored, because the schema it's in doesn't have '$id'
 
-#### Naming the same dialect in a subschema
-
-```json
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "items": { "$schema": "https://json-schema.org/draft/2020-12/schema" }
-}
-```
-
-> '$schema' is only allowed at the root of a schema resource. It's ignored.
-
-#### At the root of an embedded resource in draft-07
+#### In an embedded schema in draft-07
 
 ```json
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "address": { "$ref": "https://example.com/address" }
+  },
   "definitions": {
-    "a": {
-      "$id": "https://example.com/a",
-      "$schema": "https://json-schema.org/draft/2020-12/schema"
+    "address": {
+      "$id": "https://example.com/address",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "string"
     }
   }
 }
 ```
 
-> '$schema' is only allowed at the root of the document in draft-07. Other implementations might ignore it.
+> '$schema' might be ignored, because it isn't at the root of the document
+
+#### In a schema without `$id` in draft-07
+
+```json
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "name": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "string"
+    }
+  }
+}
+```
+
+> '$schema' is ignored, because it isn't at the root of the document
 
 ### Not reported
 
-#### At the root of an embedded resource in 2020-12
+#### In an embedded schema in 2020-12
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "address": { "$ref": "https://example.com/address" }
+  },
   "$defs": {
-    "a": {
-      "$id": "https://example.com/a",
-      "$schema": "http://json-schema.org/draft-07/schema#"
+    "address": {
+      "$id": "https://example.com/address",
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "string"
     }
   }
 }

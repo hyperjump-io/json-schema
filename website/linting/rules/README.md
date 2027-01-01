@@ -98,7 +98,7 @@ its options, and has examples of what it reports and what it doesn't.
 | [`embedded-dialect-change`](embedded-dialect-change.md) | An embedded schema resource whose `$schema` names a different dialect from the schema it's in, in 2019-09 and custom dialects based on it |
 | [`implicit-dialect`](implicit-dialect.md) | A root schema without `$schema`, or with one that's next to a `$ref` in draft-04 through draft-07. Other tools might not know the dialect. |
 | [`inexact-dialect`](inexact-dialect.md) | A `$schema` that other implementations might not recognize, because it isn't exactly its dialect's URI, like draft-07's without the `#` |
-| [`misplaced-dialect`](misplaced-dialect.md) | `$schema` where its dialect doesn't allow it: anywhere but a schema resource's root, or the document's root in draft-04 through draft-07. It's an error. |
+| [`misplaced-dialect`](misplaced-dialect.md) | `$schema` where it's ignored, or might be: in a schema without `$id`, or anywhere but the document's root in draft-04 through draft-07. It's an error. |
 | [`misplaced-vocabulary`](misplaced-vocabulary.md) | `$vocabulary` anywhere but a schema resource's root (2019-09 and 2020-12). It's an error. |
 
 ## Rules for instances

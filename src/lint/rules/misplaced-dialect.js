@@ -1,3 +1,4 @@
+import { documentForLint } from "../document.js";
 import { lintRule } from "../lint-rule.js";
 
 /**
@@ -6,18 +7,7 @@ import { lintRule } from "../lint-rule.js";
  */
 
 const schemaUri = "https://json-schema.org/keyword/schema";
-
-/**
- * The drafts that only allow `$schema` at the document's root. 2019-09 and
- * later allow it at the root of every schema resource.
- *
- * @type Record<string, string>
- */
-const rootOnly = {
-  "http://json-schema.org/draft-04/schema": "draft-04",
-  "http://json-schema.org/draft-06/schema": "draft-06",
-  "http://json-schema.org/draft-07/schema": "draft-07"
-};
+const legacyIdUri = "https://json-schema.org/keyword/draft-07/id";
 
 /**
  * Where `$schema` is allowed depends on the dialect of the schema it's in,
@@ -25,9 +15,25 @@ const rootOnly = {
  * doesn't start, except next to a draft-04–07 `$ref`, where it decides what
  * `$ref` means. A schema resource's root has an empty fragment.
  *
+ * Draft-04 through draft-07 only allow `$schema` at the document's root, and
+ * 2019-09 and later allow it at the root of every schema resource. A dialect
+ * is one of those drafts, or a custom dialect based on one, if it has their
+ * `$id`, which later dialects don't.
+ *
  * @type import("unified-lint-rule").Plugin<JsonSchemaDocumentNode, void>
  */
-const misplacedDialect = lintRule({ origin: "json-schema-lint:misplaced-dialect", url: "https://hyperjump.io/json-schema/linting/rules/misplaced-dialect/" }, (tree, file) => {
+const misplacedDialect = lintRule({ origin: "json-schema-lint:misplaced-dialect", url: "https://hyperjump.io/json-schema/linting/rules/misplaced-dialect/" }, async (tree, file) => {
+  const document = await documentForLint(tree, file);
+  if (document === undefined) {
+    return;
+  }
+
+  /** @type (dialectUri: string) => boolean */
+  const isRootOnly = (dialectUri) => {
+    const keywords = document.dialects.get(dialectUri)?.keywords;
+    return keywords !== undefined && Object.values(keywords).includes(legacyIdUri);
+  };
+
   /** @type (node: Node, dialectUri: string | undefined) => void */
   const walk = (node, dialectUri) => {
     const schemaNode = /** @type JsonSchemaNode */ (/** @type unknown */ (node));
@@ -47,12 +53,10 @@ const misplacedDialect = lintRule({ origin: "json-schema-lint:misplaced-dialect"
         }
 
         const isIgnored = schemaNode.type === "json-schema" && !isResourceRoot;
-        const draft = rootOnly[enclosingDialectUri];
-        if (draft !== undefined) {
-          const consequence = isIgnored ? "It's ignored." : "Other implementations might ignore it.";
-          file.message(`'$schema' is only allowed at the root of the document in ${draft}. ${consequence}`, { ancestors: [property] });
+        if (isRootOnly(enclosingDialectUri)) {
+          file.message(`'$schema' ${isIgnored ? "is" : "might be"} ignored, because it isn't at the root of the document`, { ancestors: [property] });
         } else if (isIgnored) {
-          file.message("'$schema' is only allowed at the root of a schema resource. It's ignored.", { ancestors: [property] });
+          file.message("'$schema' is ignored, because the schema it's in doesn't have '$id'", { ancestors: [property] });
         }
       }
     }
