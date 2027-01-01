@@ -47,6 +47,12 @@ its options, and has examples of what it reports and what it doesn't.
 | [`single-value-range`](single-value-range.md) | `minimum` and `maximum` with the same value when `type` only allows numbers. `const` says it more directly, or `enum` in draft-04. |
 | [`unsafe-integer-limit`](unsafe-integer-limit.md) | A limit beyond ±2⁵³ - 1 when `type` only allows integers. Implementations that use doubles might compare it inexactly. |
 
+### Strings
+
+| Rule | Reports |
+| --- | --- |
+| [`unportable-pattern`](unportable-pattern.md) | A `pattern`, or a pattern in `patternProperties`, with syntax that some regular expression engines don't support, like a lookahead |
+
 ### Objects
 
 | Rule | Reports |

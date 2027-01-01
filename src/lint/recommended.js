@@ -24,6 +24,7 @@ import falseThenElse from "./rules/false-then-else.js";
 import containsNeverFails from "./rules/contains-never-fails.js";
 import fractionalLimitForInteger from "./rules/fractional-limit-for-integer.js";
 import unsafeIntegerLimit from "./rules/unsafe-integer-limit.js";
+import unportablePattern from "./rules/unportable-pattern.js";
 import readOnlyAndWriteOnly from "./rules/read-only-and-write-only.js";
 import referenceWithoutTarget from "./rules/reference-without-target.js";
 import schemaAppliesItself from "./rules/schema-applies-itself.js";
@@ -83,6 +84,7 @@ const recommended = {
     [containsNeverFails, ["warn"]],
     [fractionalLimitForInteger, ["warn"]],
     [unsafeIntegerLimit, ["warn"]],
+    [unportablePattern, ["warn"]],
     [readOnlyAndWriteOnly, ["warn"]],
     [inexactDialect, ["warn"]],
     [relativeRootId, ["warn"]],

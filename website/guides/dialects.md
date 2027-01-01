@@ -98,6 +98,10 @@ misspelling.
 
 `pattern` and `patternProperties` are ECMA-262 regular expressions with the
 `u` flag, so `.` matches a whole character and `\p{L}` matches any letter.
+Other implementations might use an engine that doesn't support all of that
+syntax, which the [`unportable-pattern`](../linting/rules/unportable-pattern.md)
+lint rule reports.
+
 Some patterns are only valid without the flag, usually because they escape
 punctuation that doesn't need it, like `\&` or `\%`:
 

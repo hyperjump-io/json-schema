@@ -73,6 +73,7 @@ source of truth for the API. User documentation is in
   - [Schema groups](components/lint/schema-groups.md)
   - [Redundant, covered, and exclusive schemas](components/lint/redundant-schemas.md)
   - [Linting instances](components/lint/instances.md)
+  - [Portable patterns](components/lint/patterns.md)
 - [Testing](components/testing.md)
 - [Internationalization](components/i18n.md): which messages can be
   translated, and what the rest would take
