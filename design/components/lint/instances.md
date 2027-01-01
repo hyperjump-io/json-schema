@@ -241,8 +241,18 @@ as an option.
   on the config: `fullFormats` adds the Unicode ones.
 - Where formats assert, a failing format is a validation error, so the
   rule has nothing to report.
-- A value is reported at its value, like content, once for each format
-  it isn't in.
+- It's only reported if the instance would be invalid if formats
+  asserted. Where they don't, a value passes every alternative that only
+  has a `format`, so with `anyOf: [{ format: "ipv4" }, { format: "ipv6" }]`,
+  every address isn't in one of them. If there's a value that isn't in a
+  format, the rule evaluates the instance again with the formats in the
+  kernel asserting, and reports the ones that make it fail
+  (`src/lint/failed-formats.js`). It gets the compiled schema from
+  `file.data.jsonSchemaCompiled`. Rejected: changing
+  `data.invalidFormats`, which says what's true of a value, whatever else
+  applies to it.
+- A value is reported at its value, like content, once, with every format
+  it isn't in. A property name (`propertyNames`) is reported at the name.
 
 ### Value is the default
 

@@ -1,8 +1,8 @@
 /**
- * Names, like "'a', 'b', and 'c'"
+ * Names, like "a, b, and c"
  *
- * @type (names: string[]) => string
+ * @type (names: string[], conjunction?: "and" | "or") => string
  */
-export const list = (names) => names.length < 3
-  ? names.join(" and ")
-  : `${names.slice(0, -1).join(", ")}, and ${names.at(-1)}`;
+export const list = (names, conjunction = "and") => names.length < 3
+  ? names.join(` ${conjunction} `)
+  : `${names.slice(0, -1).join(", ")}, ${conjunction} ${names.at(-1)}`;

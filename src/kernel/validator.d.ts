@@ -38,4 +38,7 @@ export class Validator {
   annotateJson<R = boolean>(json: string, options?: AnnotationEvaluationOptions<R>, evaluator?: typeof instrumented): AnnotationResult<R>;
   annotateNode<R = boolean>(node: JsonNode<unknown, JsonErrorNode> | JsonErrorNode, options?: AnnotationEvaluationOptions<R>, evaluator?: typeof instrumented): R;
   serialize(): string;
+
+  /** A validator for a kernel made from this one's, with the same definitions */
+  mapKernel(map: (kernel: Kernel, definitions: KernelDefinitions) => Kernel): Validator;
 }

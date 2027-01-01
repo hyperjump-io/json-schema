@@ -156,6 +156,11 @@ export class Validator {
     return JSON.stringify(withRelativeFileUris(this.#kernel));
   }
 
+  /** @type API.Validator["mapKernel"] */
+  mapKernel(map) {
+    return new Validator(this.#definitions, map(this.#kernel, this.#definitions));
+  }
+
   /**
    * @template R
    * @param {InstanceNode} node
