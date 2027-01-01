@@ -8,13 +8,20 @@ How `lint` (`src/operations/lint.js`) is used is in its `.d.ts`.
   Rejected: rules that check one schema from an entry point, as
   `compile` lowers. A file of shared definitions would get almost nothing
   linted.
-- A schema whose only errors are syntax errors the parser recovered from
-  is linted, after the syntax errors, as a pipeline with
+- A schema with problems is linted, after its problems, as a pipeline with
   `accept: "recovered"` does (see
   [Be tolerant of bad input](../../principles/tolerant-input.md)). It
-  still can't be compiled. The `SchemaError` has the recovered document,
-  in a property that isn't enumerable or in its `.d.ts`. A schema with
-  other problems isn't linted.
+  still can't be compiled. The `SchemaError` has the document, in a
+  property that isn't enumerable or in its `.d.ts`. Only a syntax error
+  the parser can't recover from leaves nothing to lint.
+  - A rule's message can explain a problem: `unknown-field` in
+    `@hyperjump/openapi` says that a Discriminator Object without
+    `propertyName` has a `propertyname`.
+  - So rules have to expect keywords with invalid values. A rule can read
+    an invalid keyword as if it isn't there, like `keyword-without-type`
+    with `"type": null`, which is wrong until the problem is fixed.
+  - Rejected: not running rules on a schema with problems, in `lint` or in
+    a pipeline. It loses the messages that explain a problem.
 - `compile` doesn't lint. A compiled schema is an entry point and what it
   reaches, which isn't lint's unit, so it would report on schemas it
   doesn't use.

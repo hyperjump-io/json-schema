@@ -13,9 +13,10 @@ import type { DocumentSource } from "./document-source.d.ts";
  * pipeline. The documents it references aren't linted, but rules can look
  * at them, through the session. It can be any JSON, not only the config's
  * schema type, because finding what's wrong with it is what linting is for.
- * A schema with problems can't be linted, so its problems are returned
- * instead of thrown. If they're only syntax errors the parser recovered
- * from, like a trailing comma, it's linted too, and they come first.
+ * A schema's problems are returned instead of thrown. They come first, and
+ * the rules still run, as they do in a pipeline, so they have to expect
+ * keywords with invalid values. A syntax error the parser can't recover
+ * from leaves nothing to lint, so it's all that's returned.
  *
  * An instance is validated against its schema and annotated with what's
  * evaluated, and then its rules run, as in a pipeline with
@@ -36,7 +37,7 @@ import type { DocumentSource } from "./document-source.d.ts";
  *
  * It returns each message as plain data, with its `severity`: `"error"`
  * if the rule is configured as an error, or for a problem that keeps the
- * document from being linted, and `"warn"` otherwise. A document given as
+ * document from being used, and `"warn"` otherwise. A document given as
  * a value has no positions, so its messages don't have a `place`, but they
  * have a `valueLocation`.
  *

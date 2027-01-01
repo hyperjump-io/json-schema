@@ -75,7 +75,7 @@ unified()
   .use(missingSibling, ["error"]);
 ```
 
-Rules run after `jsonSchemaResolve`. A schema with problems isn't linted,
-so you only see those problems until you fix them.
+Rules run after `jsonSchemaResolve`. They run even if it finds problems, so
+you see the problems and what the rules find together.
 
 For linting without a pipeline, see [Linting from code](../linting/from-code.md).

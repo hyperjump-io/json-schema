@@ -106,13 +106,14 @@ When the text of a schema or an instance has the same property name more
 than once, the parser warns about each one (`duplicate-property-name`).
 Those warnings come before the rules' results, as they do in a pipeline.
 
-A schema with problems can't be linted, so `lint` returns its problems
-instead, as results with a `severity` of `"error"`. It doesn't throw for
-them, which means you need to check for errors before you use the schema.
+When a schema has problems that make it invalid, `lint` returns them first,
+as results with a `severity` of `"error"`, followed by what the rules find.
+It doesn't throw for them, which means you need to check for errors before
+you use the schema.
 
-The exception is a syntax error the parser can recover from, like a trailing
-comma. If those are the only errors, the schema is still linted, and you get the
-syntax errors first, followed by what the rules find.
+The rules can't run if there's a syntax error the parser can't recover
+from, like a missing value, so you get only the syntax errors. It can
+recover from others, like a trailing comma.
 
 ```typescript
 const hasErrors = results.some((result) => result.severity === "error");

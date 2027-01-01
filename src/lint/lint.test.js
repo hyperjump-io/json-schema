@@ -77,7 +77,7 @@ describe("lint", () => {
   });
 
   test("a schema problem says where by location", async () => {
-    const results = await lint(jsonSchemaWith(a), { $schema: v1DialectUri, properties: { a: { type: "nope" } } });
+    const results = await lint(jsonSchemaWith(a), { $schema: v1DialectUri, properties: { a: { type: "nope" } } }, { plugins: [missingSibling] });
 
     expect(results.map(({ valueLocation }) => valueLocation)).to.eql([`${results[0].documentUri}#/properties/a/type`]);
     expect(Object.hasOwn(results[0], "place")).to.equal(false);
@@ -290,10 +290,40 @@ describe("lint", () => {
       expect(results.map(({ ruleId }) => ruleId)).to.eql(["value-expected"]);
     });
 
-    test("a schema problem still keeps it from being linted", async () => {
+    test("a schema problem doesn't keep it from being linted", async () => {
       const results = await lint(jsonSchemaWith(`{ "$schema": "${v1DialectUri}", "$id": "https://example.com/both", "then": true, "minLength": -1, }`), "https://example.com/both", { plugins: [missingSibling] });
 
-      expect(results.map(({ ruleId }) => ruleId)).to.eql(["trailing-comma", "https://json-schema.org/keyword/minLength"]);
+      expect(results.map(({ ruleId }) => ruleId)).to.eql(["trailing-comma", "https://json-schema.org/keyword/minLength", "missing-sibling"]);
+    });
+  });
+
+  describe("a schema with problems is still linted", () => {
+    const invalid = `{ "$schema": "${v1DialectUri}", "$id": "https://example.com/invalid", "then": true, "minLength": -1 }`;
+
+    test("its problems come first", async () => {
+      const results = await lint(jsonSchemaWith(invalid), "https://example.com/invalid", { plugins: [missingSibling] });
+
+      expect(results.map(({ ruleId, severity }) => [ruleId, severity])).to.eql([
+        ["https://json-schema.org/keyword/minLength", "error"],
+        ["missing-sibling", "warn"]
+      ]);
+    });
+
+    test("a schema value", async () => {
+      const results = await lint(jsonSchemaWith(), { $schema: v1DialectUri, then: true, minLength: -1 }, { plugins: [missingSibling] });
+
+      expect(results.map(({ ruleId }) => ruleId)).to.eql(["https://json-schema.org/keyword/minLength", "missing-sibling"]);
+    });
+
+    test("with the schema option, it's linted as an instance too", async () => {
+      const meta = `{ "$schema": "${v1DialectUri}", "$id": "https://example.com/meta", "required": ["title"] }`;
+      const results = await lint(jsonSchemaWith(invalid, meta), "https://example.com/invalid", { schema: "https://example.com/meta", plugins: [missingSibling] });
+
+      expect(results.map(({ ruleId }) => ruleId)).to.eql([
+        "https://json-schema.org/keyword/minLength",
+        "missing-sibling",
+        "https://json-schema.org/keyword/required"
+      ]);
     });
   });
 
@@ -383,10 +413,13 @@ describe("lint", () => {
       ]);
     });
 
-    test("an invalid schema isn't linted as an instance", async () => {
+    test("an invalid schema is still linted as an instance", async () => {
       const results = await lint(jsonSchemaWith(person), { $schema: v1DialectUri, minLength: -1 }, { schema: "https://example.com/person", plugins: [unknownValue] });
 
-      expect(results.map(({ source, ruleId }) => [source, ruleId])).to.eql([["json-schema", "https://json-schema.org/keyword/minLength"]]);
+      expect(results.map(({ source, ruleId }) => [source, ruleId])).to.eql([
+        ["json-schema", "https://json-schema.org/keyword/minLength"],
+        ["json-schema-lint", "unknown-value"]
+      ]);
     });
 
     test("a value without $schema with the schema option is only an instance", async () => {

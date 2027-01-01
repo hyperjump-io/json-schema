@@ -65,6 +65,13 @@ const results = await lint(config, uri, {
 });
 ```
 
+## Invalid schemas
+
+Rules also run on schemas with problems, so a keyword's value might not be
+what the keyword allows. For example, a `minimum` could be a string. Check
+a value's type before you use it. If a rule throws, its error is reported
+as a result with the rule's name, next to the schema's problems.
+
 ## Finding keywords
 
 A rule runs after every schema and keyword in the document has been
