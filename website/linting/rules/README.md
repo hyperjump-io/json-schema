@@ -110,7 +110,7 @@ These rules lint an instance against its schema (see
 | Rule | Reports |
 | --- | --- |
 | [`deprecated-value`](deprecated-value.md) | A value that a schema the instance passes says is `deprecated` |
-| [`invalid-content`](invalid-content.md) | A string that isn't in its `contentEncoding`, like base64, or isn't JSON when its `contentMediaType` says it is |
+| [`invalid-content`](invalid-content.md) | A string that isn't in its `contentEncoding`, like base64, or isn't JSON or a JSON Web Token when its `contentMediaType` says it is |
 | [`invalid-format`](invalid-format.md) | A value that isn't in its `format`, where `format` only annotates, like in 2020-12 |
 | [`unknown-value`](unknown-value.md) | A property or item that no schema the instance passes describes, like a misspelled property name |
 

@@ -206,14 +206,24 @@ from the annotations alone, and a format can't.
 annotations and checks the string itself, so it needs nothing from the
 config.
 
-- It decodes `base64`, `base32`, and `base16` (RFC 4648, padded; `base16`
-  in either case), and checks that `7bit` is ASCII. `8bit` and `binary`
-  are any string. `quoted-printable` and unknown encodings aren't
-  checked.
-- Only JSON media types are checked (`application/json` and `+json`),
-  after decoding and reading the bytes as UTF-8, and only when there's one
-  encoding or none and it's one it decodes. Otherwise the content isn't
-  known.
+- It checks RFC 4648's encodings: `base64`, `base64url`, `base32`,
+  `base32hex`, and `base16`. They need their padding, except `base64url`,
+  which is usually written without it. `base16` can be in either case.
+  `7bit` has to be ASCII, and `8bit` and `binary` are any string.
+  `quoted-printable` and unknown encodings aren't checked.
+- `base64` can have line breaks. Draft-07 refers to MIME's (RFC 2045),
+  which wraps lines, and later drafts to RFC 4648's, which doesn't, but
+  an annotation doesn't say which dialect it's from.
+- Messages say what's wrong with the value, not which keyword says so,
+  because whoever edits the instance might not know the schema.
+- JSON (`application/json` and `+json`) and JSON Web Tokens
+  (`application/jwt` and `+jwt`) are checked, after decoding and reading
+  the bytes as UTF-8, and only when there's one encoding or none and it's
+  one it decodes. Otherwise the content isn't known. A token needs the
+  parts of a signed or encrypted one and a header that's a JSON object.
+  Its signature isn't checked, because that needs a key. Rejected:
+  `text/html`, because any string is HTML; XML and YAML, which need a
+  parser; and `text/csv`, which has no strict definition.
 - `contentSchema` isn't checked. It means validating the decoded content
   against a schema, which needs the compiler and so the config.
 - A string is reported at its value, not its property's name: it's the
