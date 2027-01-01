@@ -956,15 +956,14 @@ describe("jsonSchemaResolve", () => {
         });
       });
 
-      test("a required vocabulary that isn't supported is a problem with the meta-schema", async () => {
+      test("a required vocabulary that isn't supported isn't a problem with the meta-schema", async () => {
         const { document, file } = await resolve(jsonSchema, `{
           "$schema": "${dialectUri}",
           "$vocabulary": { "https://example.com/vocab/required": true }
         }`);
 
-        expect(ruleIds(file)).to.eql([vocabularyKeyword.uri]);
-        expect(file.messages[0].reason).to.contain("https://example.com/vocab/required");
-        expect(document.definedDialect).to.equal(undefined);
+        expect(file.messages).to.eql([]);
+        expect(document.definedDialect?.unsupportedVocabularies).to.eql(["https://example.com/vocab/required"]);
       });
 
       test("a defined dialect can't have x- keywords", async () => {

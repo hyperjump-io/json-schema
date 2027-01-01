@@ -133,7 +133,14 @@ export type Dialect = {
  * `ResolveContext.defineDialect`). The dialect is identified by any URI the
  * meta-schema is found by.
  */
-export type DialectDefinition = Omit<Dialect, "uri">;
+export type DialectDefinition = Omit<Dialect, "uri"> & {
+  /**
+   * The vocabularies it requires that aren't in the config, as the
+   * meta-schema writes them. If there are any, a schema can't use the
+   * dialect, but the meta-schema can still be used as a schema.
+   */
+  unsupportedVocabularies?: string[];
+};
 
 /** Keywords and formats to add to a dialect with `extendDialect` */
 export type DialectExtension<E extends DialectKeywords = DialectKeywords> = {

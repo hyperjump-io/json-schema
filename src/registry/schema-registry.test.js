@@ -532,11 +532,14 @@ describe("SchemaRegistry", () => {
         expect(validatorFor(await compile(registry, "https://example.com/b"))(42)).to.equal(false);
       });
 
-      test("a meta-schema that requires a vocabulary that isn't supported can't be found", async () => {
+      test("a meta-schema that requires a vocabulary that isn't supported is a schema, but not a dialect", async () => {
         const registry = new SchemaRegistry().with(metaSchema({ "https://example.com/vocab/unknown": true }), { retrievalUri: dialectUri });
 
-        await expect(compile(registry, dialectUri)).rejects.toMatchObject({
-          messages: [{ message: expect.stringContaining("https://example.com/vocab/unknown") }]
+        await expect(compile(registry, dialectUri)).resolves.toBeDefined();
+
+        const withSchema = registry.with({ $schema: dialectUri, $id: "https://example.com/uses-it" });
+        await expect(compile(withSchema, "https://example.com/uses-it")).rejects.toMatchObject({
+          messages: [{ ruleId: "unknown-dialect", message: expect.stringContaining("https://example.com/vocab/unknown") }]
         });
       });
     });

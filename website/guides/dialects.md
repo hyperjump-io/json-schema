@@ -127,7 +127,8 @@ defines come from.
 
 To use your own vocabulary in a meta-schema, add it to the `vocabularies`
 option by its URI. Its keywords are definitions, just like a dialect's. See
-[Custom keywords](../extending/keywords.md).
+[Custom keywords](../extending/keywords.md). If a meta-schema requires a
+vocabulary that isn't there, using its dialect is an error.
 
 ```typescript
 const config = jsonSchemaConfig({

@@ -133,8 +133,13 @@ const loadDialect = async (session, uri) => {
     throw Error(`The meta-schema for the '${relativeFileUrl(uri)}' dialect doesn't define a dialect (with '$vocabulary', for example). Add it to the 'dialects' option of jsonSchemaConfig.`);
   }
 
+  const { unsupportedVocabularies, ...definition } = definedDialect;
+  if (unsupportedVocabularies) {
+    throw Error(`The meta-schema for the '${relativeFileUrl(uri)}' dialect requires vocabularies that aren't supported: ${unsupportedVocabularies.map((name) => `'${name}'`).join(", ")}. Add them to the 'vocabularies' option of jsonSchemaConfig.`);
+  }
+
   // The dialect is identified by whichever URI found the meta-schema
-  const dialect = withValidateFormats({ ...definedDialect, uri }, definitionsOf(session.config));
+  const dialect = withValidateFormats({ ...definition, uri }, definitionsOf(session.config));
   dialects[uri] = dialect;
   return dialect;
 };

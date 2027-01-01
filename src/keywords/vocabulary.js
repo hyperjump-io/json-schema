@@ -9,9 +9,10 @@ import { boolean } from "./checks.js";
 /**
  * `$vocabulary` (2019-09, 2020-12). It makes a meta-schema define the dialect
  * it identifies, with the keywords of the vocabularies it lists. A required
- * vocabulary (`true`) that the JSON Schema media types don't know is a problem
- * with the meta-schema. An optional one (`false`) is skipped. Entries that
- * aren't booleans are ignored.
+ * vocabulary (`true`) that the JSON Schema media types don't know means the
+ * dialect can't be used, but the meta-schema can still be used as a schema.
+ * An optional one (`false`) is skipped. Entries that aren't booleans are
+ * ignored.
  *
  * Vocabularies are in the media types' definitions, from their dialects and
  * their `vocabularies`, so every dialect that has `$vocabulary` sees all of
@@ -49,7 +50,9 @@ export default {
     /** @type Record<string, string> */
     const formats = {};
     let assertFormats = false;
-    let isSupported = true;
+
+    /** @type string[] */
+    const unsupportedVocabularies = [];
     for (const property of valueNode.children) {
       const [nameNode, requiredNode] = property.children;
       // `check` reports a name that isn't a URI
@@ -63,13 +66,16 @@ export default {
         Object.assign(formats, vocabulary.formats);
         assertFormats ||= vocabulary.assertFormats ?? false;
       } else if (requiredNode.value) {
-        context.message(`The '${nameNode.value}' vocabulary isn't supported. Add it to the 'vocabularies' config.`, nameNode);
-        isSupported = false;
+        unsupportedVocabularies.push(nameNode.value);
       }
     }
 
-    if (isSupported) {
-      context.defineDialect({ keywords, unknownKeywords: "annotation", formats, assertFormats });
-    }
+    context.defineDialect({
+      keywords,
+      unknownKeywords: "annotation",
+      formats,
+      assertFormats,
+      ...unsupportedVocabularies.length > 0 && { unsupportedVocabularies }
+    });
   }
 };
