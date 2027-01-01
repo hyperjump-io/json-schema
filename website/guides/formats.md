@@ -26,8 +26,8 @@ const config = jsonSchemaConfig({
 ```
 
 To turn it on for only some 2020-12 schemas, leave `validateFormats` out and
-give those schemas a [custom meta-schema](dialects.md#custom-meta-schemas)
-that uses the `format-assertion` vocabulary:
+write those schemas in a [custom dialect](dialects.md#custom-dialects) that
+uses the `format-assertion` vocabulary. This is its meta-schema:
 
 ```json {10}
 {

@@ -70,11 +70,11 @@ export type JsonSchemaConfig<S = any> = HyperjumpConfig & {
   readonly mediaTypes: readonly (SchemaMediaType<S> | MediaTypePlugin<any>)[];
 
   /**
-   * Schemas every session sees, like custom meta-schemas. An operation sees
-   * them with its own `registry`, as one registry, so a schema in either
-   * can use a dialect a schema in the other defines. Give it the schema
-   * type of the dialects, like `new SchemaRegistry<V1Schema>()`, so its
-   * schemas are checked.
+   * Schemas every session sees, like the meta-schemas of custom dialects. An
+   * operation sees them with its own `registry`, as one registry, so a
+   * schema in either can use a dialect a schema in the other defines. Give
+   * it the schema type of the dialects, like
+   * `new SchemaRegistry<V1Schema>()`, so its schemas are checked.
    */
   readonly registry?: SchemaRegistry<any>;
 
@@ -146,7 +146,7 @@ export type SchemaTypeOf<C> = C extends { readonly mediaTypes: readonly (infer P
  */
 export type JsonSchemaConfigOptions<D extends DialectConfig<any, any, any> = DialectConfig<any, any, any>, M extends MediaTypePlugin<any> = MediaTypePlugin<any>>
   = JsonSchemaOptions<D> & Omit<HyperjumpConfig, "mediaTypes"> & {
-    /** Schemas every call and session sees, like custom meta-schemas */
+    /** Schemas every call and session sees, like the meta-schemas of custom dialects */
     registry?: SchemaRegistry<any>;
 
     /**

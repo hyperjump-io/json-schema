@@ -46,7 +46,7 @@ Because these problems aren't thrown, you see every problem in the file.
 | `session` | A session from your config. It has the dialects and keywords. Rules use it to find the schemas the document references, so it decides what they can see. See [Controlling retrieval](../guides/retrieval.md). |
 | `dialectUri` | The dialect to use if the schema doesn't have `$schema`. Without it, a schema without `$schema` is an error. |
 
-It's asynchronous because a dialect from a custom meta-schema has to be
+It's asynchronous because a custom dialect's meta-schema might have to be
 retrieved first.
 
 The schema's base URI is its document's URL, which the parser gives it: the

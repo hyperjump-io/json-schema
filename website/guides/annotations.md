@@ -200,13 +200,13 @@ annotation(config, node, `${unknown}#id`); // ["person"]
 Adding a dialect to the config can make a call that worked before throw. If
 the config might change, pass the dialect's URI from the start.
 
-## Keywords from custom meta-schemas
+## Keywords from custom dialects
 
-If a [custom meta-schema](dialects.md#custom-meta-schemas) defines your
-dialect, `annotation` can't look up names in it. That kind of dialect isn't
-in the config. It's built from the meta-schema while a schema is being used,
-so `annotation`, which only has the config, doesn't know about it. That's
-also why you can't pass its URI.
+`annotation` can't look up names in a
+[custom dialect](dialects.md#custom-dialects) that's defined by its
+meta-schema. That kind of dialect isn't in the config. It's built from the
+meta-schema while a schema is being used, so `annotation`, which only has the
+config, doesn't know about it. That's also why you can't pass its URI.
 
 Names still work for the keywords your dialect shares with the ones in the
 config, like 2020-12's `title`. For a keyword from your own vocabulary, use

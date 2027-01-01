@@ -48,7 +48,7 @@ as values. See [Schema types](schema-types.md).
 | `dialects` | None | The dialects schemas can use, with their keywords and formats. No dialect is built in, so you almost always need at least one. See [Dialects](dialects.md). |
 | `formats` | None | Definitions for formats the dialects have but don't come with, like `fullFormats` for `idn-hostname`, `idn-email`, and draft-07 through 2020-12's `hostname`. See [Formats](formats.md). To add a new format, see [Custom formats](../extending/formats.md). |
 | `keywords` | None | Keywords that replace a dialect's keywords or that a dialect names by URI. See [Custom keywords](../extending/keywords.md). |
-| `vocabularies` | None | Vocabularies meta-schemas can use with `$vocabulary`. See [Dialects](dialects.md#custom-meta-schemas). |
+| `vocabularies` | None | Vocabularies a custom dialect's meta-schema can use with `$vocabulary`. See [Custom dialects](dialects.md#custom-dialects). |
 | `defaultDialects` | None | The dialects of documents without `$schema`, by URL. A JSON file at one of these URLs is read as a schema. See [Dialects](dialects.md#schemas-without-schema). |
 | `validateFormats` | The dialect's | Whether `format` validates in every dialect. See [Formats](formats.md). |
 
@@ -56,7 +56,7 @@ as values. See [Schema types](schema-types.md).
 
 | Option | Default | What it does |
 | --- | --- | --- |
-| `registry` | None | Schemas for every call and session, like custom meta-schemas. See [Loading schemas](loading-schemas.md#schemas-for-every-call). |
+| `registry` | None | Schemas for every call and session, like the meta-schemas of custom dialects. See [Loading schemas](loading-schemas.md#schemas-for-every-call). |
 | `allowRetrieval` | `["./"]` | The URLs schemas can be retrieved from. Your list replaces the default, so include `"./"` if you still want it. See [Controlling retrieval](retrieval.md). |
 | `headers` | None | Headers to send with requests, such as credentials, by URL. See [Controlling retrieval](retrieval.md#sending-credentials). |
 | `httpCache` | None | Where to keep HTTP responses, so a schema from a server isn't retrieved again on every call. For Node.js. See [Retrieving less](retrieval.md#retrieving-less). |

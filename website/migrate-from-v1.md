@@ -67,7 +67,7 @@ For more information, see [Dialects](guides/dialects.md).
 | `registerSchema(schema, retrievalUri, dialectId)` | `registry.with(schema, { retrievalUri, dialectUri })` |
 | `unregisterSchema(uri)` | `registry.without(uri)` |
 | `hasSchema(uri)`, `getAllRegisteredSchemaUris()` | None. A registry holds what you give it. |
-| A schema every call needs, like a custom meta-schema | The config's `registry` option |
+| A schema every call needs, like a custom dialect's meta-schema | The config's `registry` option |
 
 For more information, see [Loading schemas](guides/loading-schemas.md).
 
@@ -314,7 +314,7 @@ can't express can still have an `evaluate` function.
 | In v1 | In v2 |
 | --- | --- |
 | `addKeyword({ id, compile, interpret })` | A `Keyword`: `{ uri, shape, check, lower, evaluate }`. See [Custom keywords](extending/keywords.md). |
-| `defineVocabulary(id, keywords)` | The config's `vocabularies` option. See [Dialects](guides/dialects.md#custom-meta-schemas). |
+| `defineVocabulary(id, keywords)` | The config's `vocabularies` option. See [Custom dialects](guides/dialects.md#custom-dialects). |
 | `loadDialect(id, vocabularies)` | A `DialectConfig`, or `extendDialect` to add to one. See [Custom dialects](extending/dialects.md). |
 | `getKeyword`, `getKeywordId`, `getKeywordName`, `getKeywordByName` | A dialect's `keywords`, like `v1Dialect.keywords.type` |
 | `EvaluationPlugin` with `beforeSchema`, `beforeKeyword`, `afterKeyword`, and `afterSchema` | The same hooks, with different arguments. See [Evaluation plugins](extending/plugins.md). |

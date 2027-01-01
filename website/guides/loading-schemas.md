@@ -120,10 +120,9 @@ schema added without one can't be removed.
 
 ### Schemas for every call
 
-Some schemas belong everywhere, like a
-[custom meta-schema](dialects.md#custom-meta-schemas) that defines a
-dialect your schemas use. Put those in the config's `registry`, and every
-call and session can find them.
+Some schemas belong everywhere, like the meta-schema of a
+[custom dialect](dialects.md#custom-dialects) your schemas use. Put those in
+the config's `registry`, and every call and session can find them.
 
 ```typescript
 const metaSchemas = new SchemaRegistry().with(myMetaSchema);
@@ -180,8 +179,8 @@ References in the schema are resolved relative to its file, so a `$ref` of
 `./address.schema.json` finds the file next to it.
 
 A reference, an `$id`, or a `$schema` can't be a `file:` URL, because it
-would only work on your machine. That means a custom meta-schema in a file
-needs an `$id`, and it's found by that `$id` from a
+would only work on your machine. That means a custom dialect's meta-schema
+needs an `$id` if it's in a file, and it's found by that `$id` from a
 [registry](#registries). A schema that's embedded in a file can have a relative
 `$id`, which is resolved against the file, but the root of a file can't.
 

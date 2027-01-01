@@ -8,8 +8,8 @@ The bundle has the whole document your schema is in and every document it
 references with `$ref`, or `$dynamicRef` in 2020-12, even from definitions that
 nothing uses. The schemas can be in different dialects. The meta-schemas in
 their `$schema`s aren't bundled, so if your schemas use a
-[custom meta-schema](dialects.md#custom-meta-schemas), whoever uses the bundle
-needs that meta-schema too.
+[custom dialect](dialects.md#custom-dialects), whoever uses the bundle needs its
+meta-schema too.
 
 ```typescript
 import { writeFile } from "node:fs/promises";

@@ -6,7 +6,7 @@ mean. Most custom dialects don't need code:
 - **To add keywords or formats to a dialect**, use `extendDialect`. See
   [Custom keywords](keywords.md).
 - **In 2019-09 and 2020-12**, a meta-schema with `$vocabulary` defines its
-  own dialect. See [Dialects](../guides/dialects.md#custom-meta-schemas).
+  own dialect. See [Dialects](../guides/dialects.md#custom-dialects).
 
 You write your own dialect when its meta-schema doesn't define it, as with
 a dialect based on draft-07 or one whose meta-schema describes itself. Put

@@ -112,12 +112,12 @@ Multilingual Plane, like an emoji.
 In every dialect, the `regex` format needs a pattern that's valid with the
 `u` flag.
 
-## Custom meta-schemas
+## Custom dialects
 
-In 2019-09 and 2020-12, a meta-schema can define its own dialect with
-`$vocabulary`, which chooses the vocabularies of keywords the dialect uses.
-Any schema whose `$schema` is that meta-schema's URI then uses that
-dialect.
+In 2019-09 and 2020-12, you can define a dialect of your own by writing a
+meta-schema for it. The meta-schema's `$vocabulary` chooses the vocabularies
+of keywords the dialect uses. Any schema whose `$schema` is the meta-schema's
+URI then uses that dialect.
 
 This kind of dialect doesn't go in `dialects`. It's built the first time a
 schema uses it, so the meta-schema only needs to be somewhere it can be
@@ -138,4 +138,5 @@ const config = jsonSchemaConfig({
 });
 ```
 
-To make a dialect any other way, see [Custom dialects](../extending/dialects.md).
+You can also [define a dialect in code](../extending/dialects.md), which works for
+any version of JSON Schema.
