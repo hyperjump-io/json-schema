@@ -18,14 +18,14 @@ for (const result of results) {
 warn: 'then' has no effect without 'if' (https://hyperjump.io/json-schema/linting/rules/missing-sibling/)
 ```
 
-It finds the schema the same way `compile` does, so the URI can be in a
-registry, a file, or anywhere [`allowRetrieval`](../guides/retrieval.md)
+It finds the schema the same way
+[`validator`](../guides/validating.md#the-schema) does, so the URI can be in
+a registry, a file, or anywhere [`allowRetrieval`](../guides/retrieval.md)
 allows.
 
-You can also give it the schema as a value, as you can to
-[`validate`](../guides/validating.md). Because a value has no positions,
-its results have a `valueLocation` but no `place`. If the value doesn't have an
-`$id`, its results' `documentUri` is a new `urn:uuid:` URI.
+As with `validator`, you can also give it the schema as a value. Because a
+value has no positions, its results have a `valueLocation` but no `place`.
+If the value doesn't have an `$id`, its results' `documentUri` is a new `urn:uuid:` URI.
 
 ```typescript
 const results = await lint(config, {

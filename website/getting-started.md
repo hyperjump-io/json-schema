@@ -181,8 +181,8 @@ for (const { place, ruleId } of result.errors) {
 1:29 trailing-comma
 ```
 
-To report errors the way unified tools do, with their positions, see
-[Reporting errors](unified/reporting-errors.md).
+To report errors with their line and column, such as in an editor or on the
+command line, see [Reporting errors](unified/reporting-errors.md).
 
 ## Load schemas from files
 
@@ -217,7 +217,7 @@ can be retrieved.
 
 A schema can be valid and still not do what its author meant. Lint rules
 find those mistakes. `lint` runs the recommended rules on a schema
-document and returns what they find as `SchemaMessage`s.
+document and returns a list of what they find.
 
 ```typescript
 import { lint } from "@hyperjump/json-schema";

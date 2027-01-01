@@ -108,8 +108,7 @@ const registry = new SchemaRegistry().with(text, { origin: "schemas/person.schem
 ### Changing a registry
 
 A registry never changes: `with` and `without` return a new registry, so
-a session that's already using one keeps seeing what it saw when it
-started.
+a call that's already using one isn't affected.
 
 ```typescript
 const withoutName = registry.without("https://example.com/name");
@@ -122,7 +121,7 @@ schema added without one can't be removed.
 
 Some schemas belong everywhere, like the meta-schema of a
 [custom dialect](dialects.md#custom-dialects) your schemas use. Put those in
-the config's `registry`, and every call and session can find them.
+the config's `registry`, and every call can find them.
 
 ```typescript
 const metaSchemas = new SchemaRegistry().with(myMetaSchema);
@@ -203,9 +202,9 @@ A schema at an `http:` or `https:` URL is retrieved if `allowRetrieval`
 allows it, and by default nothing on the network is allowed.
 
 If you expect to retrieve schemas over HTTP, give the config an HTTP cache
-too, with `httpCache`. Each call has a session of its own, so without one,
-every call retrieves its schemas again, even the same ones. With one, a
-schema is retrieved again only when its caching headers say it's stale.
+too, with `httpCache`. Without one, every call retrieves its schemas again,
+even the same ones. With one, a schema is retrieved again only when its
+caching headers say it's stale.
 Make the config once, so every call shares its cache. Within a call, a
 schema is only retrieved once, however many references lead to it.
 

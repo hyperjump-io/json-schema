@@ -136,8 +136,8 @@ const config = jsonSchemaConfig({
 });
 ```
 
-Make the config once, because its cache is shared by every call and session
-that uses it. A schema is retrieved again only when its caching headers say
+Make the config once, because its cache is shared by every call that uses
+it. A schema is retrieved again only when its caching headers say
 it's stale, so if it changes on the server, you get the old one until then.
 
 You don't need a cache for files, which are read each time anyway, or for
