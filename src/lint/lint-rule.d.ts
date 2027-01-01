@@ -52,12 +52,34 @@ import type { JsonSchemaDocumentNode } from "../schema/schema-ast.d.ts";
 export const lintRule: <Option = unknown>(meta: Meta | string, rule: Rule<JsonSchemaDocumentNode, Option>) => Plugin<JsonSchemaDocumentNode, Option>;
 
 /**
+ * What an instance rule reads from the tree, which `jsonSchemaValidate`
+ * annotates it with:
+ *
+ * - `annotations`: `data.annotations`
+ * - `evaluated`: `data.evaluated`
+ * - `formats`: `data.invalidFormats`
+ */
+export type RuleNeed = "annotations" | "evaluated" | "formats";
+
+export type InstanceRuleMeta = Meta & {
+  /**
+   * What the rule reads from the tree. `jsonSchemaValidate` annotates the
+   * tree with what the rules after it need. By default, a rule needs
+   * everything, which is slower. One that reads only values needs `[]`.
+   */
+  needs?: readonly RuleNeed[];
+};
+
+/**
  * Makes a lint rule for instances, which `lint` runs on an instance's JSON
  * AST after it's validated and annotated with what's evaluated
  * (`data.evaluated`). Rules read `data.annotations` and `data.evaluated`
  * by keyword URI. An instance that isn't valid isn't annotated, so a rule
  * that reads them finds nothing in it. Rules still run on it, as they do
  * after `jsonSchemaValidate` in a pipeline.
+ *
+ * If `jsonSchemaValidate` was told not to annotate what the rule needs, the
+ * rule fails the file with an error, because it would find nothing.
  *
  * It's `unified-lint-rule`'s `lintRule`, like {@link lintRule}, and it does
  * nothing on a schema's tree. It doesn't apply configuration comments,
@@ -66,4 +88,4 @@ export const lintRule: <Option = unknown>(meta: Meta | string, rule: Rule<JsonSc
  * `file.message(reason, { ancestors: [node] })`, so the message has its
  * position and, in `lint`'s results, its `valueLocation`.
  */
-export const instanceLintRule: <Option = unknown>(meta: Meta | string, rule: Rule<JsonDocumentNode, Option>) => Plugin<JsonDocumentNode, Option>;
+export const instanceLintRule: <Option = unknown>(meta: InstanceRuleMeta | string, rule: Rule<JsonDocumentNode, Option>) => Plugin<JsonDocumentNode, Option>;

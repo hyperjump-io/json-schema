@@ -235,7 +235,8 @@ const deprecated = "https://json-schema.org/keyword/deprecated";
 
 export default instanceLintRule({
   origin: "my-rules:deprecated-value",
-  url: "https://example.com/rules/deprecated-value"
+  url: "https://example.com/rules/deprecated-value",
+  needs: ["annotations"]
 }, (tree, file) => {
   visit(tree, "json", (node) => {
     if (node.data?.annotations?.get(deprecated)?.includes(true)) {
@@ -244,6 +245,19 @@ export default instanceLintRule({
   });
 });
 ```
+
+`needs` says what the rule reads from `node.data`. In a
+[unified pipeline](../unified/validating-json-files.md#linting-instances),
+only what the rules need is added to the tree:
+
+| Need | What the rule can read |
+| --- | --- |
+| `"annotations"` | `annotations` |
+| `"evaluated"` | `evaluated` |
+| `"formats"` | `invalidFormats` |
+
+Without `needs`, a rule gets all of them, which is slower. Use `[]` for a
+rule that only reads the instance's values.
 
 It skips schemas, and it doesn't apply configuration comments, because an
 instance's `$comment` is data.

@@ -15,7 +15,7 @@ import { instanceLintRule } from "../lint-rule.js";
  *
  * @type import("unified-lint-rule").Plugin<JsonDocumentNode, void>
  */
-const unknownValue = instanceLintRule({ origin: "json-schema-lint:unknown-value", url: "https://hyperjump.io/json-schema/linting/rules/unknown-value/" }, async (tree, file) => {
+const unknownValue = instanceLintRule({ origin: "json-schema-lint:unknown-value", url: "https://hyperjump.io/json-schema/linting/rules/unknown-value/", needs: ["evaluated"] }, async (tree, file) => {
   // A value that couldn't be parsed isn't `json`, and nothing evaluated it
   const root = /** @type JsonNode */ (tree.children[0]);
   if (root?.type !== "json") {

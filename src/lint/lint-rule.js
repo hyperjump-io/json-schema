@@ -4,6 +4,7 @@ import unknownKeyword from "../keywords/unknown.js";
 import { isReferenceSchema } from "../schema/schema-nodes.js";
 import { spanOf } from "./document-order.js";
 import { visitKeywords } from "./utilities.js";
+import { everyNeed, ruleNeedsKey } from "./rule-needs.js";
 
 /**
  * @import { Node } from "unist"
@@ -11,6 +12,7 @@ import { visitKeywords } from "./utilities.js";
  * @import { VFile } from "vfile"
  * @import { VFileMessage } from "vfile-message"
  * @import { Meta, Plugin, Rule } from "unified-lint-rule"
+ * @import { InstanceRuleMeta, RuleNeed } from "./lint-rule.d.ts"
  * @import { JsonDocumentNode } from "@hyperjump/browser"
  * @import { JsonSchemaDocumentNode, JsonSchemaNode } from "../schema/schema-ast.d.ts"
  */
@@ -142,13 +144,14 @@ export const lintRule = (meta, rule) => {
 
 /**
  * @template [Option=unknown]
- * @param {Meta | string} meta
+ * @param {InstanceRuleMeta | string} meta
  * @param {Rule<JsonDocumentNode, Option>} rule
  * @returns {Plugin<JsonDocumentNode, Option>}
  */
 export const instanceLintRule = (meta, rule) => {
   const origin = typeof meta === "string" ? meta : meta.origin;
   const ruleId = origin.split(":")[1] ?? origin;
+  const needs = (typeof meta === "string" ? undefined : meta.needs) ?? everyNeed;
   const plugin = unifiedLintRule(meta, rule);
 
   /**
@@ -168,6 +171,15 @@ export const instanceLintRule = (meta, rule) => {
         return;
       }
 
+      // Without this, it would find nothing, as if nothing were wrong. An
+      // instance that wasn't validated has no schema to be wrong about.
+      const annotated = file.data.jsonSchemaAnnotated;
+      const missing = annotated && needs.find((need) => !annotated.has(need));
+      if (missing !== undefined) {
+        next(new Error(`The '${ruleId}' rule needs the ${optionsFor[missing]} option of 'jsonSchemaValidate'`));
+        return;
+      }
+
       const from = file.messages.length;
       transform(tree, file, (error, ...rest) => {
         if (error === undefined) {
@@ -184,7 +196,19 @@ export const instanceLintRule = (meta, rule) => {
   // A schema's directives can name it, because it's in the same list of
   // rules, though they don't apply to instances
   Object.defineProperty(attacher, ruleIdKey, { value: ruleId });
+  Object.defineProperty(attacher, ruleNeedsKey, { value: needs });
   return attacher;
+};
+
+/**
+ * What gives a rule what it needs, for when it's off
+ *
+ * @type Record<RuleNeed, string>
+ */
+const optionsFor = {
+  annotations: "'evaluated' or 'formats'",
+  evaluated: "'evaluated'",
+  formats: "'formats'"
 };
 
 /** @type (tree: JsonSchemaDocumentNode) => Directive[] */

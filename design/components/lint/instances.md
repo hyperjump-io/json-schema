@@ -107,9 +107,22 @@ and `lint` does the same.
   because an instance's `$comment` is data. A rule made with
   `unified-lint-rule` directly runs on both kinds of trees; the
   custom-rules page says so.
-- `jsonSchemaValidate` has an `evaluated` option that annotates the tree
-  it validates, so instance rules after it in a pipeline run. The CLI turning it on for instances is in
-  `../cli`.
+- `jsonSchemaValidate` annotates the tree it validates with what the
+  instance rules in its pipeline need (`needs`, in `rule-needs.js`), so a
+  rule can't find nothing because an option was forgotten, and nothing is
+  annotated without one. It reads them from the processor's `attachers`,
+  as `lintRule` does for directives, because the rules come after it.
+  - A rule that doesn't say what it needs gets everything, so leaving
+    `needs` out costs time and not messages.
+  - The `evaluated` and `formats` options are for other plugins that read
+    the tree. If one is `false`, or there's no processor to read, a rule
+    that needs it fails the file when it runs, not before: the CLI turns
+    them off for an OpenAPI document, which instance rules don't run on.
+  - Rejected: requiring the options, with an error without them.
+    `recommended` has rules that need each one, so everyone who uses it
+    would have to set both.
+  - Rejected: throwing in the rule. `unified-lint-rule` makes that a
+    message with the rule's severity, on every file.
 - Rules read `data.annotations` and `data.evaluated` by keyword URI
   (see [Rules](rules.md)), so they need neither the config nor the
   session.

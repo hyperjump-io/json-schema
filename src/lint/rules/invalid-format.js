@@ -14,7 +14,7 @@ import { instanceLintRule } from "../lint-rule.js";
  *
  * @type import("unified-lint-rule").Plugin<JsonDocumentNode, void>
  */
-const invalidFormat = instanceLintRule({ origin: "json-schema-lint:invalid-format", url: "https://hyperjump.io/json-schema/linting/rules/invalid-format/" }, async (tree, file) => {
+const invalidFormat = instanceLintRule({ origin: "json-schema-lint:invalid-format", url: "https://hyperjump.io/json-schema/linting/rules/invalid-format/", needs: ["formats"] }, async (tree, file) => {
   // A value that couldn't be parsed isn't `json`, and nothing annotated it
   const root = /** @type JsonNode */ (tree.children[0]);
   if (root?.type !== "json") {

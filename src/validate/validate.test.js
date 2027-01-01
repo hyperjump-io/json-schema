@@ -11,10 +11,17 @@ import { SchemaRegistry } from "../registry/schema-registry.js";
 import { v1Dialect } from "../dialects/v1/index.js";
 import { jsonSchemaValidate } from "./validate.js";
 import { compile } from "../operations/compile.js";
+import { instanceLintRule } from "../lint/lint-rule.js";
+import recommended from "../lint/recommended.js";
+import deprecatedValue from "../lint/rules/deprecated-value.js";
+import invalidFormat from "../lint/rules/invalid-format.js";
+import missingSibling from "../lint/rules/missing-sibling.js";
 import unknownValue from "../lint/rules/unknown-value.js";
 
 /**
+ * @import { PluggableList } from "unified"
  * @import { JsonParseStatus } from "@hyperjump/browser"
+ * @import { JsonSchemaValidateOptions } from "./validate.d.ts"
  * @import { CompiledSchema } from "../operations/compile.d.ts"
  */
 
@@ -98,16 +105,92 @@ describe("jsonSchemaValidate", () => {
     ]);
   });
 
-  test("without evaluated, the tree isn't annotated", async () => {
-    const file = new VFile({ path: "/data/person.json", value: `{ "name": "a", "age": 1, "aeg": 2 }` });
-    await unified()
-      .use(rejsonParse)
-      .use(jsonSchemaValidate, { compiled })
-      .use(unknownValue)
-      .use(rejsonStringify)
-      .process(file);
+  describe("what it annotates", () => {
+    /** @type (options: Partial<JsonSchemaValidateOptions>, rules: PluggableList, json?: string) => Promise<{ file: VFile; data: any }> */
+    const annotate = async (options, rules, json = `{ "name": "a", "aeg": 2 }`) => {
+      const file = new VFile({ path: "/data/person.json", value: json });
+      /** @type any */
+      let data;
+      await unified()
+        .use(rejsonParse)
+        .use(jsonSchemaValidate, { compiled, ...options })
+        .use(rules)
+        .use(() => (/** @type any */ tree) => {
+          data = tree.children[0].data;
+        })
+        .use(rejsonStringify)
+        .process(file);
+      return { file, data };
+    };
+    /** @type (file: VFile) => unknown[] */
+    const ruleIds = (file) => file.messages.map((message) => message.ruleId);
 
-    expect(file.messages).to.eql([]);
+    test("nothing without an instance rule", async () => {
+      const { data } = await annotate({}, [missingSibling]);
+      expect(data).to.equal(undefined);
+    });
+
+    test("only what a rule needs", async () => {
+      const { file, data } = await annotate({}, [unknownValue]);
+      expect(ruleIds(file)).to.eql(["unknown-value", "unknown-value"]);
+      expect([...file.data.jsonSchemaAnnotated ?? []].toSorted()).to.eql(["annotations", "evaluated"]);
+      expect(data.evaluated).not.to.equal(undefined);
+    });
+
+    test("what a preset's rules need", async () => {
+      const { file } = await annotate({}, [recommended]);
+      expect(ruleIds(file)).to.eql(["unknown-value", "unknown-value"]);
+      expect([...file.data.jsonSchemaAnnotated ?? []].toSorted()).to.eql(["annotations", "evaluated", "formats"]);
+    });
+
+    test.each([["off"], [0], [false]])("not what a rule that's %s needs", async (severity) => {
+      const { data } = await annotate({}, [[unknownValue, [severity]]]);
+      expect(data).to.equal(undefined);
+    });
+
+    test("everything for a rule that doesn't say what it needs", async () => {
+      const { file } = await annotate({}, [instanceLintRule("test:rule", () => {})]);
+      expect([...file.data.jsonSchemaAnnotated ?? []].toSorted()).to.eql(["annotations", "evaluated", "formats"]);
+    });
+
+    test("nothing for a rule that needs nothing", async () => {
+      const { data } = await annotate({}, [instanceLintRule({ origin: "test:rule", needs: [] }, () => {})]);
+      expect(data).to.equal(undefined);
+    });
+
+    test("a rule that needs an option that's false fails the file", async () => {
+      await expect(annotate({ evaluated: false }, [unknownValue])).rejects.toThrow("The 'unknown-value' rule needs the 'evaluated' option of 'jsonSchemaValidate'");
+      await expect(annotate({ formats: false }, [invalidFormat])).rejects.toThrow("The 'invalid-format' rule needs the 'formats' option of 'jsonSchemaValidate'");
+      await expect(annotate({ evaluated: false, formats: false }, [deprecatedValue])).rejects.toThrow("The 'deprecated-value' rule needs the 'evaluated' or 'formats' option of 'jsonSchemaValidate'");
+    });
+
+    test("a rule that only needs annotations doesn't need both options", async () => {
+      const { file } = await annotate({ evaluated: false }, [deprecatedValue]);
+      expect(file.messages).to.eql([]);
+    });
+
+    test("an invalid instance only has its errors", async () => {
+      const { file } = await annotate({}, [recommended], `{ "aeg": 2 }`);
+      expect(ruleIds(file)).to.eql(["https://json-schema.org/keyword/required"]);
+    });
+
+    test("a rule is quiet on an instance that isn't validated", async () => {
+      const file = new VFile({ path: "/data/person.json", value: `{ "aeg": 2 }` });
+      await unified().use(rejsonParse)
+        .use(recommended)
+        .use(rejsonStringify)
+        .process(file);
+      expect(file.messages).to.eql([]);
+    });
+
+    test("called in another plugin without its processor, a rule says what it needs", async () => {
+      const wrapper = () => /** @type any */ (jsonSchemaValidate).call(undefined, { compiled });
+      const processor = unified().use(rejsonParse)
+        .use(wrapper)
+        .use(unknownValue)
+        .use(rejsonStringify);
+      await expect(processor.process(new VFile({ path: "/data/person.json", value: `{ "name": "a" }` }))).rejects.toThrow("needs the 'evaluated' option");
+    });
   });
 
   test("every error is reported", async () => {

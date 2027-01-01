@@ -9,7 +9,7 @@ const contentEncoding = "https://json-schema.org/keyword/contentEncoding";
 const contentMediaType = "https://json-schema.org/keyword/contentMediaType";
 
 /** @type import("unified-lint-rule").Plugin<JsonDocumentNode, void> */
-const invalidContent = instanceLintRule({ origin: "json-schema-lint:invalid-content", url: "https://hyperjump.io/json-schema/linting/rules/invalid-content/" }, (tree, file) => {
+const invalidContent = instanceLintRule({ origin: "json-schema-lint:invalid-content", url: "https://hyperjump.io/json-schema/linting/rules/invalid-content/", needs: ["annotations"] }, (tree, file) => {
   // A value that couldn't be parsed isn't `json`, and nothing annotated it
   const root = tree.children[0];
   if (root?.type === "json") {

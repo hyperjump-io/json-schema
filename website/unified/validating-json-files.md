@@ -55,25 +55,27 @@ Without `accept`, any syntax error does that.
 
 ## Linting instances
 
-[Instance lint rules](../linting/README.md#linting-instances) read what
-validation learned about each value, so `jsonSchemaValidate` has to add it
-to the tree. Two options turn that on:
-
-| Option | Description |
-| --- | --- |
-| `evaluated` | Adds each value's annotations and which schemas evaluated it |
-| `formats` | Adds each `format` that a value doesn't match but that validation ignores |
-
-To run all the rules, use both. They're off by default because they make
-validation slower. An invalid file gets its validation errors and nothing
-is added to its tree.
+To run [instance lint rules](../linting/README.md#linting-instances), add
+them after `jsonSchemaValidate`:
 
 ```typescript
 import recommended from "@hyperjump/json-schema/lint/recommended";
 
 unified()
   .use(rejsonParse, { accept: "recovered" })
-  .use(jsonSchemaValidate, { compiled, evaluated: true, formats: true })
+  .use(jsonSchemaValidate, { compiled })
   .use(recommended)
   .use(rejsonStringify);
 ```
+
+The rules read what validation learned about each value, so
+`jsonSchemaValidate` adds what they need to the tree. That makes validation
+slower, so it only happens when there are rules that need it. An invalid
+file gets its validation errors, and nothing is added to its tree.
+
+If a plugin of your own reads the tree, turn on what it needs:
+
+| Option | Description |
+| --- | --- |
+| `evaluated` | Adds each value's annotations and which of its properties or items a schema evaluated |
+| `formats` | Adds each value's annotations and each `format` that it doesn't match but that validation ignores |
