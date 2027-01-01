@@ -1,10 +1,10 @@
 # Using unified
 
 [unified](https://unifiedjs.com/) is a plugin-based framework for
-processing text as syntax trees. It's behind tools like remark, which
-processes markdown. This library has unified plugins for JSON and JSON
-Schema, so you can build your own tools that validate and lint JSON files
-and report every problem at its line and column.
+processing text as syntax trees. Tools like remark, which processes
+markdown, are built on it. This library has unified plugins for JSON and
+JSON Schema, so you can build your own tools that validate and lint JSON
+files and report every problem at its line and column.
 
 A pipeline starts with `rejsonParse` from `@hyperjump/browser`, which
 parses JSON text into a JSON AST. The parser is error-tolerant: with
