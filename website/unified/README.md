@@ -6,13 +6,23 @@ markdown, are built on it. This library has unified plugins for JSON and
 JSON Schema, so you can build your own tools that validate and lint JSON
 files and report every problem at its line and column.
 
+The examples in this section use `unified`, `vfile`, and `vfile-reporter`,
+which you install along with this library:
+
+```bash
+npm install unified vfile vfile-reporter
+```
+
+They also use the `config` and the `registry` with the person schema from
+[Getting started](../getting-started.md#create-a-config).
+
 A pipeline starts with `rejsonParse` from `@hyperjump/browser`, which
 parses JSON text into a JSON AST. The parser is error-tolerant: with
 `accept: "recovered"`, a file is still processed as long as the parser
 could recover from its syntax errors, such as a trailing comma. You then
 see those syntax errors as warnings.
 
-| Plugin | From | What it does |
+| Plugin | From | Description |
 | --- | --- | --- |
 | `rejsonParse` | `@hyperjump/browser` | Parses JSON text into a JSON AST |
 | `jsonSchemaValidate` | `@hyperjump/json-schema` | Validates the JSON against a compiled schema |

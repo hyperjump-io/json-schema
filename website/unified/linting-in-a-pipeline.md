@@ -3,11 +3,34 @@
 To lint a schema in a unified pipeline, parse it and turn it into a schema
 AST with `jsonSchemaResolve`. Then add the lint rules as plugins.
 
+This example uses the `config` from
+[Getting started](../getting-started.md#create-a-config). For this
+`person.schema.json`, which has a `then` but no `if`:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/person",
+  "type": "object",
+  "properties": {
+    "name": { "type": "string" },
+    "age": { "type": "integer" }
+  },
+  "required": ["name"],
+  "then": { "required": ["age"] }
+}
+```
+
 ```typescript
+import { readFile } from "node:fs/promises";
 import { unified } from "unified";
 import { VFile } from "vfile";
 import { reporter } from "vfile-reporter";
-import { Hyperjump, rejsonParse, rejsonStringify } from "@hyperjump/browser";
+import {
+  Hyperjump,
+  rejsonParse,
+  rejsonStringify
+} from "@hyperjump/browser";
 import { jsonSchemaResolve } from "@hyperjump/json-schema";
 import recommended from "@hyperjump/json-schema/lint/recommended";
 
@@ -16,7 +39,10 @@ const file = await unified()
   .use(jsonSchemaResolve, { session: new Hyperjump(config) })
   .use(recommended)
   .use(rejsonStringify)
-  .process(new VFile({ path: "person.schema.json", value: schemaText }));
+  .process(new VFile({
+    path: "person.schema.json",
+    value: await readFile("person.schema.json", "utf8")
+  }));
 
 console.log(reporter(file));
 ```
@@ -27,8 +53,6 @@ person.schema.json
 
 ⚠ 1 warning
 ```
-
-Here, `schemaText` is a schema with a `then` but no `if`.
 
 ## `jsonSchemaResolve`
 
@@ -41,7 +65,7 @@ When a problem makes the schema invalid, like a missing dialect or a
 keyword with the wrong type of value, it's added to the file as an error.
 Because these problems aren't thrown, you see every problem in the file.
 
-| Option | What it is |
+| Option | Description |
 | --- | --- |
 | `session` | A session from your config. It has the dialects and keywords. Rules use it to find the schemas the document references, so it decides what they can see. See [Controlling retrieval](../guides/retrieval.md). |
 | `dialectUri` | The dialect to use if the schema doesn't have `$schema`. Without it, a schema without `$schema` is an error. |

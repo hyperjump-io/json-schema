@@ -1,12 +1,20 @@
 # Reporting errors
 
-Errors are plain data, but when you validate JSON text, each one has a
-`place`, which is enough to report it the way unified tools do. Add each
-error to a [`VFile`](https://github.com/vfile/vfile) with `file.message`,
-giving it your text and the error's `place`, `ruleId`, and `source`. Then
-[`vfile-reporter`](https://github.com/vfile/vfile-reporter), or any other
-unified reporter, prints it with its position. Install them with
-`npm install vfile vfile-reporter`.
+In a pipeline, [`jsonSchemaValidate`](validating-json-files.md) adds
+errors to the file for you. When you call `validate` or `validator`
+yourself, you get errors as plain data, and you can still print them with a
+unified reporter.
+
+Validate JSON text, so that each error has a `place`, its position in the
+text. Then add each error to a [`VFile`](https://github.com/vfile/vfile)
+with `file.message`, giving it your message and the error's `place`,
+`ruleId`, and `source`. Any unified reporter, such as
+[`vfile-reporter`](https://github.com/vfile/vfile-reporter), can print the
+file.
+
+In this example, `json` is the text `{ "name": "Alice", "age": -1, }`. The
+`config` and the `registry` are from
+[Getting started](../getting-started.md#create-a-config).
 
 ```typescript
 import { jsonSyntaxErrorMessage } from "@hyperjump/browser";
@@ -20,7 +28,12 @@ const messageFor = (error: OutputError) => error.source === "json"
   : `Fails the constraint at '${error.absoluteKeywordLocation}'`;
 
 const file = new VFile({ path: "person.json", value: json });
-const result = await validate(config, uri, String(file), { input: "json", output: BASIC });
+const personUri = "https://example.com/person";
+const result = await validate(config, personUri, String(file), {
+  registry,
+  input: "json",
+  output: BASIC
+});
 
 for (const error of result.errors) {
   const message = file.message(messageFor(error), {
@@ -46,8 +59,8 @@ A validation error doesn't come with text, so what it says is up to you.
 See [Messages](../guides/output.md#messages) for what to build one from. A
 syntax error doesn't have text either, but `jsonSyntaxErrorMessage` from
 `@hyperjump/browser` describes one, like
-`"Trailing commas are not allowed"`. A failed constraint is an error, so the example sets `fatal`,
-and a syntax error the parser recovered from stays a warning.
+`"Trailing commas are not allowed"`. A failed constraint is an error, so
+the example sets `fatal`. Syntax errors stay warnings.
 
 A `SchemaMessage`, from a `SchemaError`'s `messages` or from
 [`lint`](../linting/from-code.md), has its own `message`, so you can pass
