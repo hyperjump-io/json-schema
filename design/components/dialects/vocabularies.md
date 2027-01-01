@@ -10,7 +10,8 @@
   schema uses the dialect (`getDialect`). The specs say `$vocabulary` must
   be ignored in a schema that isn't being used as a meta-schema, so the
   meta-schema can be validated against and referenced.
-  Rejected: a problem with the meta-schema, which made it unusable as a schema.
+  `unsupported-vocabulary` warns about it where it's written. Rejected: a
+  problem with the meta-schema, which made it unusable as a schema.
 - Vocabularies are definitions, so they're in the config. Every dialect
   with `$vocabulary` sees every vocabulary, because `$vocabulary` means
   the same in both and their URIs don't overlap.

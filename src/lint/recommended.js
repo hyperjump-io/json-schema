@@ -48,6 +48,7 @@ import keywordAllowsNothing from "./rules/keyword-allows-nothing.js";
 import misplacedDialect from "./rules/misplaced-dialect.js";
 import embeddedDialectChange from "./rules/embedded-dialect-change.js";
 import misplacedVocabulary from "./rules/misplaced-vocabulary.js";
+import unsupportedVocabulary from "./rules/unsupported-vocabulary.js";
 import duplicateArrayItems from "./rules/duplicate-array-items.js";
 import emptyArray from "./rules/empty-array.js";
 import exclusiveLimitWithoutLimit from "./rules/exclusive-limit-without-limit.js";
@@ -101,6 +102,7 @@ const recommended = {
     [impossibleValue, ["warn"]],
     [invalidDefaultOrExample, ["warn"]],
     [embeddedDialectChange, ["warn"]],
+    [unsupportedVocabulary, ["warn"]],
     // For instances
     [unknownValue, ["warn"]],
     [deprecatedValue, ["warn"]],

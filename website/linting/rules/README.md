@@ -100,6 +100,7 @@ its options, and has examples of what it reports and what it doesn't.
 | [`inexact-dialect`](inexact-dialect.md) | A `$schema` that other implementations might not recognize, because it isn't exactly its dialect's URI, like draft-07's without the `#` |
 | [`misplaced-dialect`](misplaced-dialect.md) | `$schema` where it's ignored, or might be: in a schema without `$id`, or anywhere but the document's root in draft-04 through draft-07. It's an error. |
 | [`misplaced-vocabulary`](misplaced-vocabulary.md) | `$vocabulary` in a subschema, where it's ignored (2019-09 and 2020-12). It's an error. |
+| [`unsupported-vocabulary`](unsupported-vocabulary.md) | A vocabulary that a custom dialect requires, but that isn't in your configuration, so schemas can't use the dialect (2019-09 and 2020-12) |
 
 ## Rules for instances
 

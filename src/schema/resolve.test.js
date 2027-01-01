@@ -962,6 +962,7 @@ describe("jsonSchemaResolve", () => {
           "$vocabulary": { "https://example.com/vocab/required": true }
         }`);
 
+        // `unsupported-vocabulary` reports it
         expect(file.messages).to.eql([]);
         expect(document.definedDialect?.unsupportedVocabularies).to.eql(["https://example.com/vocab/required"]);
       });
