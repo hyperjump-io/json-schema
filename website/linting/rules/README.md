@@ -1,9 +1,10 @@
 # Rules
 
-Every rule is in the `recommended` preset (see
-[Choosing rules](../choosing-rules.md)), as a warning unless the table says
-it's an error. Each rule's page explains why what it reports matters, lists
-its options, and has examples of what it reports and what it doesn't.
+Every rule is in the `recommended` preset, as a warning unless the table
+says it's an error. Each rule's page explains why what it reports matters,
+lists its options, and has examples of what it reports and what it doesn't.
+To change a rule's severity or set its options, see
+[Choosing rules](../choosing-rules.md#changing-a-rule).
 
 ## Rules for schemas
 
@@ -119,13 +120,3 @@ These rules lint an instance against its schema (see
 | [`invalid-content`](invalid-content.md) | A string that isn't in its `contentEncoding`, like base64, or isn't JSON or a JSON Web Token when its `contentMediaType` says it is |
 | [`invalid-format`](invalid-format.md) | A value that isn't in its `format`, where `format` doesn't validate, like in 2020-12 |
 | [`unknown-value`](unknown-value.md) | A property or item that no schema the instance passes describes, like a misspelled property name |
-
-## Options
-
-A rule with options takes them after the severity:
-
-```typescript
-import unknownKeyword from "@hyperjump/json-schema/lint/rules/unknown-keyword";
-
-const plugins = [[unknownKeyword, ["warn", { ignore: ["markdownDescription"] }]]];
-```

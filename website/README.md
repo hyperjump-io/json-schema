@@ -79,12 +79,12 @@ Upgrading from version 1.x? See [Migrate from v1](migrate-from-v1.md). The
     your application starts
   - [Configuration](guides/configuration.md): every option in one place
 - [Linting schemas](linting/README.md)
-  - [Rules](linting/rules/README.md): every rule with examples
+  - [Linting from code](linting/from-code.md)
   - [Choosing rules](linting/choosing-rules.md): presets, severities, and
     options
   - [Configuration comments](linting/configuration-comments.md): turning
     rules off in a schema
-  - [Linting from code](linting/from-code.md)
+  - [Rules](linting/rules/README.md): every rule with examples
 - [Using unified](unified/README.md)
   - [Validating JSON files](unified/validating-json-files.md)
   - [Linting in a pipeline](unified/linting-in-a-pipeline.md)

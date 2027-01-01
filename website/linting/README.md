@@ -74,10 +74,10 @@ run.
 
 ## In this section
 
-- [Rules](rules/README.md): every rule with examples
+- [Linting from code](from-code.md)
 - [Choosing rules](choosing-rules.md): the recommended preset, severities,
   and options
 - [Configuration comments](configuration-comments.md): turning rules off in
   a schema
-- [Linting from code](from-code.md)
+- [Rules](rules/README.md): every rule with examples
 - [Writing lint rules](../extending/lint-rules.md)
