@@ -175,6 +175,17 @@ annotation for this purpose that nothing else acts on.
   `ancestors` for the location, so an editor can strike the name through.
   An item or the root is reported at its value, as "This value is
   deprecated".
+- If only the property's value is deprecated, like a `const` in an
+  `anyOf`, the value is reported instead of the name. The property is
+  deprecated if the schema that says so applies whatever the value is:
+  everything between it and the property lowers to `apply` or `all`, like
+  `$ref` and `allOf`. Annotations don't say how a schema was applied, so if
+  a property has a deprecated value, the rule evaluates the instance again
+  with an evaluation plugin. It gets the compiled schema from
+  `file.data.jsonSchemaCompiled`, which `jsonSchemaValidate` sets. Rejected:
+  recording it with every annotation, which every annotated instance would
+  pay for, and "'status' is deprecated" for both, which is wrong for a
+  value.
 - Only values whose own schema says so are reported, not everything
   inside a deprecated value.
 - It's named for values, not properties, because items and the root can

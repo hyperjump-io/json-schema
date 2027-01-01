@@ -35,5 +35,16 @@ export type JsonSchemaValidateOptions = {
  * Syntax errors are the parser's to report. A document the parser recovered
  * from is validated as far as it could be parsed, and values that couldn't be
  * parsed aren't evaluated, so they don't add errors of their own.
+ *
+ * The compiled schema is put on the file as `file.data.jsonSchemaCompiled`,
+ * so instance lint rules that run after it can evaluate the instance again,
+ * with an evaluation plugin, for what its annotations don't say.
  */
 export const jsonSchemaValidate: Plugin<[JsonSchemaValidateOptions], JsonDocumentNode, JsonDocumentNode>;
+
+declare module "vfile" {
+  interface DataMap {
+    /** The compiled schema the instance was validated against. See {@link jsonSchemaValidate}. */
+    jsonSchemaCompiled: CompiledSchema;
+  }
+}

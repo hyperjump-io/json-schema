@@ -11,6 +11,8 @@ import { annotatorFor, validatorFor } from "../operations/validate-compiled.js";
 /** @type typeof API.jsonSchemaValidate */
 export function jsonSchemaValidate(options) {
   return (tree, file) => {
+    file.data.jsonSchemaCompiled = options.compiled;
+
     // A document without a value has a syntax error from the parser
     const node = tree.children[0];
     if (node === undefined) {
