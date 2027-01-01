@@ -16,6 +16,12 @@ const unknown = async (schema, instance) => {
   return messages.map(({ valueLocation }) => /** @type string */ (valueLocation).replace(/^.*#/, ""));
 };
 
+/** @type (schema: Record<string, Json>, instance: Json) => Promise<string[]> */
+const reasons = async (schema, instance) => {
+  const messages = await lint(jsonSchema, instance, { schema: { $schema: v1DialectUri, ...schema }, plugins: [unknownValue] });
+  return messages.map(({ message }) => message);
+};
+
 describe("unknown-value", () => {
   test("a property the schema doesn't describe", async () => {
     expect(await unknown({ properties: { name: true } }, { name: "a", nmae: "a" })).to.eql(["/nmae"]);
@@ -28,7 +34,7 @@ describe("unknown-value", () => {
       source: "json-schema-lint",
       ruleId: "unknown-value",
       severity: "warn",
-      message: "The schema doesn't describe 'nmae'",
+      message: "The schema doesn't describe 'nmae'. Did you mean 'name'?",
       helpUrl: "https://hyperjump.io/json-schema/linting/rules/unknown-value/"
     });
   });
@@ -59,7 +65,7 @@ describe("unknown-value", () => {
   });
 
   test("an object nothing describes the properties of", async () => {
-    expect(await unknown({ properties: { metadata: { type: "object" } } }, { metadata: { a: 1 } })).to.eql(["/metadata/a"]);
+    expect(await unknown({ properties: { metadata: { type: "object" } } }, { metadata: { a: 1 } })).to.eql(["/metadata"]);
   });
 
   test("in arrays", async () => {
@@ -83,7 +89,7 @@ describe("unknown-value", () => {
   });
 
   test("an array nothing describes the items of", async () => {
-    expect(await unknown({ properties: { tags: { type: "array" } } }, { tags: ["a", "b"] })).to.eql(["/tags/0", "/tags/1"]);
+    expect(await unknown({ properties: { tags: { type: "array" } } }, { tags: ["a", "b"] })).to.eql(["/tags"]);
   });
 
   test("only the value nothing describes, not what's in it", async () => {
@@ -93,7 +99,48 @@ describe("unknown-value", () => {
 
   test("not the root's $schema", async () => {
     expect(await unknown({ properties: { a: true } }, { $schema: "https://example.com/person", a: 1 })).to.eql([]);
-    expect(await unknown({ properties: { a: { type: "object" } } }, { a: { $schema: "x" } })).to.eql(["/a/$schema"]);
+    expect(await unknown({ properties: { a: { properties: { b: true } } } }, { a: { $schema: "x" } })).to.eql(["/a/$schema"]);
+  });
+
+  test("an object or array nothing describes is reported once", async () => {
+    expect(await reasons({ properties: { metadata: { type: "object" }, tags: { type: "array" } } }, { metadata: { a: 1, b: 2 }, tags: [1, 2] })).to.eql([
+      "The schema doesn't describe this object's properties",
+      "The schema doesn't describe this array's items"
+    ]);
+    expect(await reasons({ type: "object" }, { $schema: "https://example.com/person" })).to.eql([]);
+  });
+
+  test.each([
+    ["true", true],
+    ["annotations", { description: "Anything" }],
+    ["a $ref to annotations", { $ref: "#/$defs/anything" }],
+    ["allOf annotations", { allOf: [{ title: "Anything" }, true] }]
+  ])("not what's in a value that can be anything: %s", async (_name, anything) => {
+    const schema = { properties: { a: anything }, items: anything, $defs: { anything: { description: "Anything" } } };
+    expect(await unknown(schema, { a: { b: { c: [1] } } })).to.eql([]);
+    expect(await unknown(schema, [{ b: 1 }, [1]])).to.eql([]);
+  });
+
+  test("not what's in a value the schema spells out", async () => {
+    expect(await unknown({ properties: { a: { const: { b: { c: 1 } } } } }, { a: { b: { c: 1 } } })).to.eql([]);
+    expect(await unknown({ properties: { a: { enum: [{ b: 1 }, [1, 2]] } } }, { a: [1, 2] })).to.eql([]);
+  });
+
+  describe("did you mean", () => {
+    /** @type [string, Record<string, Json>, Json, string[]][] */
+    const cases = [
+      ["a name from any passing schema", { allOf: [{ properties: { first: true } }, { $ref: "#/$defs/a" }], $defs: { a: { properties: { last: true } } } }, { first: 1, lsat: 2 }, ["The schema doesn't describe 'lsat'. Did you mean 'last'?"]],
+      ["not a name from a failing schema", { anyOf: [{ properties: { name: true }, required: ["id"] }, { properties: { email: true } }] }, { nmae: 1 }, ["The schema doesn't describe 'nmae'"]],
+      ["not a name the object has", { properties: { name: true } }, { name: 1, nmae: 2 }, ["The schema doesn't describe 'nmae'"]],
+      ["not for a short name", { properties: { x: true, id: true } }, { y: 1, is: 2 }, ["The schema doesn't describe 'y'", "The schema doesn't describe 'is'"]],
+      ["not for a name that isn't close", { properties: { name: true } }, { email: 1 }, ["The schema doesn't describe 'email'"]]
+    ];
+
+    for (const [name, schema, instance, expected] of cases) {
+      test(name, async () => {
+        expect(await reasons(schema, instance)).to.eql(expected);
+      });
+    }
   });
 
   test("not an invalid instance, which gets its errors", async () => {

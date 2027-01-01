@@ -84,6 +84,10 @@ export class Validator {
     return this.#kernel.uri;
   }
 
+  get kernel() {
+    return this.#kernel;
+  }
+
   /** @type API.Validator["flagEvaluator"] */
   flagEvaluator() {
     this.#jsFlag ??= fast(this.#definitions, optimize(this.#kernel, { fast: true, plugins: false, annotations: false, marks: false }));

@@ -17,6 +17,9 @@ export class Validator {
 
   readonly uri: string;
 
+  /** The kernel as it was lowered, before it's optimized */
+  readonly kernel: Kernel;
+
   /**
    * The evaluator for a value with FLAG output and no plugins, built the
    * first time it's asked for

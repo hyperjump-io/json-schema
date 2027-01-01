@@ -139,14 +139,24 @@ open schemas.
 - The instance's top-level `$schema` isn't reported, because it names the
   instance's schema, as editors use it. Elsewhere, `$schema` is a
   property like any other.
-- No "did you mean": `data.evaluated` only has names the instance uses,
-  and finding the schema's names would mean recording which schemas
-  applied to each node.
+- Marks say which values are unknown, but not enough about the schema to say
+  why, so if there are any, the rule evaluates the instance again with an
+  evaluation plugin that keeps the keywords of the passing schemas each
+  object and array has (`src/lint/descriptions.js`). It gets the compiled
+  schema from `file.data.jsonSchemaCompiled`. With them:
+  - A value whose schemas only annotate it can be anything, so nothing in it
+    is reported. Otherwise, a schema couldn't say that a value is any JSON.
+  - Nothing is reported in a value that `const` or `enum` spells out.
+  - If no keyword is about an object's properties or an array's items, that's
+    reported once, on the object or array, because it's the schema that's
+    missing something.
+  - A property the schemas have a close name for gets "Did you mean", if the
+    object doesn't have that one and the name isn't so short that most names
+    are close.
+- `contains` in 2019-09 doesn't describe items, because it doesn't mark them.
 - Items are reported like properties, by index, at the item: what
-  `prefixItems`, `items`, and `contains` (in any dialect) don't
-  evaluate. An array with no schema for its items, like
-  `{ "type": "array" }`, has every item reported, as an object with no
-  schema for its properties does. Only the value nothing evaluated is
+  `prefixItems`, `items`, and `contains` don't
+  evaluate. Only the value nothing evaluated is
   reported, not what's in it, since no schema applies to anything
   inside it.
 - One rule for properties and items, `unknown-value`. It was
@@ -211,9 +221,9 @@ config.
   which is usually written without it. `base16` can be in either case.
   `7bit` has to be ASCII, and `8bit` and `binary` are any string.
   `quoted-printable` and unknown encodings aren't checked.
-- `base64` can have line breaks. Draft-07 refers to MIME's (RFC 2045),
-  which wraps lines, and later drafts to RFC 4648's, which doesn't, but
-  an annotation doesn't say which dialect it's from.
+- `base64` can have line breaks. Draft-07 refers to the one in MIME
+  (RFC 2045), which wraps lines, and later drafts to the one in RFC 4648,
+  which doesn't, but an annotation doesn't say which dialect it's from.
 - Messages say what's wrong with the value, not which keyword says so,
   because whoever edits the instance might not know the schema.
 - JSON (`application/json` and `+json`) and JSON Web Tokens

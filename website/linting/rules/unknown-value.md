@@ -2,47 +2,35 @@
 
 In `recommended`, as a warning.
 
-A rule for instances. A property or item of an instance that no schema it
-passes describes. A property is usually a misspelling, like `nmae` for
-`name`. Where the schema allows other properties, a misspelled one is
-valid, so validating doesn't catch it.
+A property or item in an instance that its schema doesn't describe. It's usually a
+misspelled property name, like `nmae` for `name`. Validation doesn't catch it if the
+schema allows other properties, because then the instance is valid.
 
-A property is described if a schema the instance passes evaluates it:
-`properties`, `patternProperties`, or `additionalProperties`, including
-`additionalProperties: true`, and any keyword that evaluates properties
-the same way. It's what `unevaluatedProperties` would see. Where the
-schema says `unevaluatedProperties: false` or `additionalProperties:
-false`, it's already an error, so there's nothing for this rule to find.
+To fix it:
 
-An item is described the same way, if a schema the instance passes
-evaluates it: `prefixItems`, `items`, `contains`, and any keyword that
-evaluates items the same way, including `items: true`. It's what
-`unevaluatedItems` would see.
+- **If the name is wrong,** correct it. The message suggests a name if the schema has one
+  that's close.
+- **If the value is right,** describe it in the schema. Add a property to `properties`, or
+  use `additionalProperties` if it can have any name. For an array, use `items`.
 
-The properties of an object that nothing describes, like one whose schema
-is only `{ "type": "object" }`, are all reported, and so are the items of an
-array whose schema is only `{ "type": "array" }`.
+If the schema doesn't describe any of an object's properties, or any of an array's items,
+there's one warning for the whole object or array.
 
-If the value is a mistake, fix the instance. If it's expected, describe it in
-the schema:
+These aren't reported:
 
-- For a property you know the name of, add it to `properties` with its type.
-- For properties with any name, say what their values are with
-  `additionalProperties`, like
-  `"additionalProperties": { "type": "string" }`.
-- For items, say what they are with `items`, like
-  `"items": { "type": "string" }`.
+- **What's in a value that can be anything:** if the value's schema only has annotations,
+  like a `description`, it can be any JSON.
+- **What's in a value that the schema spells out:** `const` and `enum` already have the
+  whole value.
+- **What's in an unknown value:** only the value itself is reported.
+- **The `$schema` at the root of the instance:** it's how the instance says which schema it
+  uses.
+- **Anything in an invalid instance:** fix its validation errors first. That includes
+  schemas with `additionalProperties: false` or `unevaluatedProperties: false`, where an
+  unknown property is an error.
 
-If the values can be anything, use a schema with a `description` that says what
-they're for. A schema that's only `true` works for this rule, but
-[`no-effect`](no-effect.md) usually reports it.
-
-Only the value nothing describes is reported, not the properties or items
-in it.
-
-The instance's top-level `$schema` isn't reported, because it names the
-instance's schema. An invalid instance isn't annotated, so this rule
-reports nothing until its errors are fixed. It has no options.
+The rule applies to every dialect. In 2019-09, `contains` doesn't describe items, the same
+as for `unevaluatedItems`. It has no options.
 
 ## Examples
 
@@ -62,58 +50,53 @@ reports nothing until its errors are fixed. It has no options.
 { "nmae": "Jason" }
 ```
 
-> The schema doesn't describe 'nmae'
+> The schema doesn't describe 'nmae'. Did you mean 'name'?
 
-#### A property of an object nothing describes
-
-```json schema
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "properties": { "metadata": { "type": "object" } }
-}
-```
-
-```json instance
-{ "metadata": { "owner": "Jason" } }
-```
-
-> The schema doesn't describe 'owner'
-
-#### An item past the ones the schema describes
+#### An object whose properties aren't described
 
 ```json schema
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "prefixItems": [{ "type": "number" }, { "type": "number" }]
+  "type": "object",
+  "properties": {
+    "metadata": { "type": "object" }
+  }
 }
 ```
 
 ```json instance
-[1, 2, 3]
+{ "metadata": { "owner": "Jason", "team": "Docs" } }
+```
+
+> The schema doesn't describe this object's properties
+
+#### An extra item
+
+```json schema
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "prefixItems": [
+    { "description": "Latitude", "type": "number" },
+    { "description": "Longitude", "type": "number" }
+  ]
+}
+```
+
+```json instance
+[40.7, -74, 10]
 ```
 
 > The schema doesn't describe item 2
 
 ### Not reported
 
-#### A property the schema describes
-
-```json schema
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "properties": { "name": { "type": "string" } }
-}
-```
-
-```json instance
-{ "name": "Jason" }
-```
-
 #### Properties with any name
 
 ```json schema
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
   "properties": {
     "metadata": {
       "type": "object",
@@ -124,23 +107,21 @@ reports nothing until its errors are fixed. It has no options.
 ```
 
 ```json instance
-{ "metadata": { "owner": "Jason" } }
+{ "metadata": { "owner": "Jason", "team": "Docs" } }
 ```
 
-#### Items that can be anything
+#### A value that can be anything
 
 ```json schema
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
   "properties": {
-    "arguments": {
-      "type": "array",
-      "items": { "description": "An argument to pass to the command" }
-    }
+    "payload": { "description": "The event's data, which can be any JSON" }
   }
 }
 ```
 
 ```json instance
-{ "arguments": ["--port", 8080] }
+{ "payload": { "id": 42, "tags": ["new"] } }
 ```

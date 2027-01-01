@@ -39,7 +39,7 @@ valid, but the linter reports `nmae`:
 ```
 
 ```text
-1:38-1:53 warning The schema doesn't describe 'nmae'  unknown-value  json-schema-lint
+1:38-1:53 warning The schema doesn't describe 'nmae'. Did you mean 'name'?  unknown-value  json-schema-lint
 ```
 
 The same linter lints both, and it reads `$schema` the way editors do to

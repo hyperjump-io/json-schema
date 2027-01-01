@@ -4,7 +4,8 @@
 
 // Suggesting a keyword for a name that isn't one, for the resolver's error
 // in a dialect where unknown keywords are errors, and `unknown-keyword`'s
-// warning in the others. It isn't part of the API.
+// warning in the others, and a property's name for one a schema doesn't
+// describe, for `unknown-value`. It isn't part of the API.
 
 /**
  * The number of insertions, deletions, substitutions, and swaps of
@@ -59,24 +60,24 @@ const otherNames = {
  */
 export const didYouMean = (name, dialect) => {
   const renamed = Object.hasOwn(otherNames, name) ? otherNames[name].filter((other) => Object.hasOwn(dialect.keywords, other)) : [];
-  const closest = closestKeyword(name, dialect);
+  const closest = closestName(name, ["$schema", ...Object.keys(dialect.keywords)]);
   const suggestions = renamed.length === 0 && closest !== undefined ? [closest] : renamed;
   return suggestions.length === 0 ? "" : `. Did you mean ${suggestions.map((suggestion) => `'${suggestion}'`).join(" or ")}?`;
 };
 
 /**
- * The dialect's keyword a name is most likely a misspelling of, if any
+ * The one of `names` that a name is most likely a misspelling of, if any
  *
- * @type (name: string, dialect: Dialect) => string | undefined
+ * @type (name: string, names: string[]) => string | undefined
  */
-const closestKeyword = (name, dialect) => {
+export const closestName = (name, names) => {
   const allowed = name.length < 5 ? 1 : 2;
   let result;
   let best = Infinity;
-  for (const keywordName of ["$schema", ...Object.keys(dialect.keywords)]) {
-    const candidate = distance(name.toLowerCase(), keywordName.toLowerCase());
+  for (const other of names) {
+    const candidate = distance(name.toLowerCase(), other.toLowerCase());
     if (candidate <= allowed && candidate < best) {
-      result = keywordName;
+      result = other;
       best = candidate;
     }
   }
