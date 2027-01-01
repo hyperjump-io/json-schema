@@ -9,6 +9,7 @@ import { didYouMean } from "./closest-keyword.js";
 import { locationOf } from "./location-of.js";
 import { siblingValues } from "../keywords/utilities.js";
 import { getDialect } from "../session.js";
+import { defaultDialectFor } from "../default-dialects.js";
 
 /**
  * @import { Node } from "unist"
@@ -75,7 +76,8 @@ export function jsonSchemaResolve(options) {
     // Lint rules find other schemas in the same session
     file.data.jsonSchemaSession = options.session;
 
-    const { document, messages } = await resolveSchema(tree, { ...options, uri });
+    const dialectUri = options.dialectUri ?? defaultDialectFor(options.session, tree.url);
+    const { document, messages } = await resolveSchema(tree, { ...options, uri, dialectUri });
     for (const { message, place, ruleId, source, cause } of messages) {
       // A schema with a problem can't be used, so every problem is an error.
       // It's not thrown, so the rest of the document is still checked.

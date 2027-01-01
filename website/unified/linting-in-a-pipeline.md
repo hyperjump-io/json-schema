@@ -68,7 +68,7 @@ Because these problems aren't thrown, you see every problem in the file.
 | Option | Description |
 | --- | --- |
 | `session` | A session from your config. It has the dialects and keywords. Rules use it to find the schemas the document references, so it decides what they can see. See [Controlling retrieval](../guides/retrieval.md). |
-| `dialectUri` | The dialect to use if the schema doesn't have `$schema`. Without it, a schema without `$schema` is an error. |
+| `dialectUri` | The dialect to use if the schema doesn't have `$schema`. Without it, the config's [`defaultDialects`](../guides/dialects.md#schemas-without-schema) can give the file one. If neither does, a schema without `$schema` is an error. |
 
 It's asynchronous because a custom dialect's meta-schema might have to be
 retrieved first.
@@ -80,7 +80,8 @@ file's path, or `rejsonParse`'s `url` option for text that isn't a file, like
 Outside a pipeline, `resolveSchema(tree, options)` does the same, for a
 JSON AST from browser's `fromJson`. It takes the same options, with a `uri`
 for the base URI, and returns the schema AST and its problems as data
-(`{ document, messages }`) instead of adding them to a file.
+(`{ document, messages }`) instead of adding them to a file. It doesn't use
+`defaultDialects`, so give it a `dialectUri` for a schema without `$schema`.
 
 ## Rules
 

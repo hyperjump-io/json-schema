@@ -24,7 +24,7 @@ import { definitionsOf } from "../definition-of.js";
 
 /**
  * @import { JsonParseStatus } from "@hyperjump/browser"
- * @import { JsonSchemaConfig, JsonSchemaOptions } from "../json-schema.d.ts"
+ * @import { JsonSchemaConfig, JsonSchemaConfigOptions } from "../json-schema.d.ts"
  * @import { DialectConfig, DialectExtension } from "../dialect.d.ts"
  * @import { Keyword } from "../keyword.d.ts"
  * @import { JsonSchemaResolveOptions } from "./resolve.d.ts"
@@ -777,6 +777,38 @@ describe("jsonSchemaResolve", () => {
       expect(root).to.include({ type: "json-schema", dialectUri: dialectUri });
     });
 
+    describe("defaultDialects", () => {
+      const folder = "https://example.com/schemas/";
+      const uri = `${folder}a`;
+
+      test("a key gives a schema without $schema its dialect", async () => {
+        const { document, file } = await resolve(testJsonSchema({ config: { defaultDialects: { [folder]: dialectUri } } }), `{ "type": "string" }`, { uri });
+        expect(file.messages).to.eql([]);
+        expect(document.dialectUri).to.equal(dialectUri);
+      });
+
+      test("a relative key and a file's path", async () => {
+        const { document, file } = await resolve(testJsonSchema({ config: { defaultDialects: { "./schemas/": dialectUri } } }), `{ "type": "string" }`, { path: "schemas/a.json" });
+        expect(file.messages).to.eql([]);
+        expect(document.dialectUri).to.equal(dialectUri);
+      });
+
+      test("the dialectUri option wins", async () => {
+        const { document } = await resolve(testJsonSchema({ config: { defaultDialects: { [folder]: legacyDialectUri } } }), `{ "type": "string" }`, { uri, dialectUri });
+        expect(document.dialectUri).to.equal(dialectUri);
+      });
+
+      test("$schema wins", async () => {
+        const { document } = await resolve(testJsonSchema({ config: { defaultDialects: { [folder]: legacyDialectUri } } }), `{ "$schema": "${dialectUri}", "type": "string" }`, { uri });
+        expect(document.dialectUri).to.equal(dialectUri);
+      });
+
+      test("a schema no key matches still needs a dialect", async () => {
+        const { file } = await resolve(testJsonSchema({ config: { defaultDialects: { [folder]: dialectUri } } }), `{ "type": "string" }`, { uri: "https://example.com/other/a" });
+        expect(file.messages.map((message) => message.ruleId)).to.eql(["missing-dialect"]);
+      });
+    });
+
     test("$schema takes precedence over the dialect option", async () => {
       const { root } = await resolve(jsonSchema, `{ "$schema": "${legacyDialectUri}" }`, { dialectUri });
 
@@ -1491,7 +1523,7 @@ const strictDialect = {
  * A config with the test dialects, which can also retrieve `test:` URIs.
  * `extension` adds keywords to the main test dialect.
  *
- * @type (options?: { dialects?: DialectConfig[]; keywords?: Keyword<any, any, any>[]; extension?: DialectExtension; config?: JsonSchemaOptions }) => JsonSchemaConfig
+ * @type (options?: { dialects?: DialectConfig[]; keywords?: Keyword<any, any, any>[]; extension?: DialectExtension; config?: Partial<JsonSchemaConfigOptions> }) => JsonSchemaConfig
  */
 const testJsonSchema = ({ dialects = [], keywords = [], extension, config } = {}) => {
   const jsonSchema = jsonSchemaConfig({

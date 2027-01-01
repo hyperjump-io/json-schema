@@ -14,9 +14,10 @@ export type JsonSchemaResolveOptions = {
 
   /**
    * The dialect to use if the document doesn't have `$schema`, such as the
-   * `schema` parameter of a `Content-Type` header, or the config's
-   * `defaultDialects` for its URL. Without one, a schema without `$schema`
-   * is an error.
+   * `schema` parameter of a `Content-Type` header. Without it,
+   * `jsonSchemaResolve` uses the one the config's `defaultDialects` gives
+   * the document's URL, and `resolveSchema` leaves that to its caller. If
+   * there's none, a schema without `$schema` is an error.
    */
   dialectUri?: string;
 };

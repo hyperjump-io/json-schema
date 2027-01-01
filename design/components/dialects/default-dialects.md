@@ -8,6 +8,9 @@
   3. Its `Content-Type`'s `schema`/`profile` parameter, which the server
      says about that one document
   4. `defaultDialects`
+- `jsonSchemaResolve` looks up its document's URL, as the media type
+  plugins do. `resolveSchema` only takes a `dialectUri`, because registry
+  entries use it too.
 - `defaultDialects` is a config and a session option, and a session's
   replaces the config's, so a tool with settings per folder, like the CLI,
   needs no config per folder.
