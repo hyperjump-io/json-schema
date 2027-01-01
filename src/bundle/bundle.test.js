@@ -263,6 +263,17 @@ describe("bundle", () => {
         await expect(promise).rejects.toThrow(`because it's in the '${draft202012DialectUri}' dialect, and '${draft07DialectUri}' only allows '$schema' at the document's root`);
       });
 
+      test("a schema in another dialect can't be embedded in a custom dialect based on draft-07", async () => {
+        const customUri = `${testDomain}/dialect`;
+        const config = jsonSchemaConfig({ dialects: [draft202012Dialect, { ...draft07Dialect, uri: customUri }], allowRetrieval: [] });
+        const registry = new SchemaRegistry([
+          { schema: { items: { $ref: "/modern" } }, retrievalUri: mainUri, dialectUri: customUri },
+          { schema: { type: "string" }, retrievalUri: `${testDomain}/modern`, dialectUri: draft202012DialectUri }
+        ]);
+
+        await expect(bundle(config, mainUri, { registry })).rejects.toThrow(`'${customUri}' only allows '$schema' at the document's root`);
+      });
+
       test("an embedded schema's own $schema is removed in draft-04 through draft-07", async () => {
         const bundled = await bundleOfEntries([
           [mainUri, { items: { $ref: "/string" } }, draft07DialectUri],

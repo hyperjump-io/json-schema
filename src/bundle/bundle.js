@@ -24,18 +24,6 @@ const legacyIdUri = "https://json-schema.org/keyword/draft-07/id";
 const notUri = "https://json-schema.org/keyword/not";
 
 /**
- * The dialects that only allow `$schema` at the document's root. 2019-09
- * allows it at an embedded resource's root, and says resources in a
- * document should have the same dialect, which `embedded-dialect-change`
- * reports. 2020-12 and later allow any dialect there.
- */
-const rootOnlyDialects = new Set([
-  "http://json-schema.org/draft-04/schema",
-  "http://json-schema.org/draft-06/schema",
-  "http://json-schema.org/draft-07/schema"
-]);
-
-/**
  * See `bundle` in `src/operations/bundle.d.ts`. Everything that's retrieved
  * is retrieved first: the main document, the documents it references, and
  * their dialects. The bundle is made from them without retrieving anything.
@@ -108,9 +96,13 @@ const bundleDocuments = (main, documents, dialects, options, generated) => {
 
   const existing = /** @type Record<string, Json> | undefined */ (bundled[definitionsName]);
 
-  // In these, an embedded schema can't say its dialect. Another
-  // implementation would read one in another dialect as the main schema's.
-  const rootOnlyDialect = rootOnlyDialects.has(mainDialect.uri);
+  // Draft-04 through draft-07, and custom dialects based on them, only allow
+  // `$schema` at the document's root, so an embedded schema can't say its
+  // dialect. Another implementation would read one in another dialect as the
+  // main schema's. 2019-09 allows it, but says a document's resources should
+  // have the same dialect, which `embedded-dialect-change` reports. 2020-12
+  // and later allow any dialect there.
+  const rootOnlyDialect = keywordName(mainDialect, legacyIdUri) !== undefined;
 
   /** @type Record<string, Json> */
   const definitions = { ...existing };

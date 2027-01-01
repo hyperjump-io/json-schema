@@ -172,7 +172,8 @@ Two more are only for draft-04 to draft-07:
   applies to the main schema and to the ones it references.
 - **The main schema is in one of those drafts, and a referenced schema is in
   another dialect.** Those drafts only allow `$schema` at the document's
-  root, so the embedded schema couldn't say its dialect.
+  root, so the embedded schema couldn't say its dialect. This includes custom
+  dialects based on them.
 
 `bundle` also throws a [`SchemaError`](invalid-schemas.md) for an invalid
 schema, and
