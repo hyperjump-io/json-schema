@@ -85,10 +85,6 @@ Upgrading from version 1.x? See [Migrate from v1](migrate-from-v1.md). The
   - [Configuration comments](linting/configuration-comments.md): turning
     rules off in a schema
   - [Rules](linting/rules/README.md): every rule with examples
-- [Using unified](unified/README.md)
-  - [Validating JSON files](unified/validating-json-files.md)
-  - [Linting in a pipeline](unified/linting-in-a-pipeline.md)
-  - [Reporting errors](unified/reporting-errors.md)
 - [Extending](extending/README.md)
   - [Custom keywords](extending/keywords.md)
   - [Custom formats](extending/formats.md)
@@ -97,5 +93,9 @@ Upgrading from version 1.x? See [Migrate from v1](migrate-from-v1.md). The
   - [Lint rules](extending/lint-rules.md)
   - [Evaluation plugins](extending/plugins.md)
   - [Sessions](extending/sessions.md)
+- [Using unified](unified/README.md)
+  - [Validating JSON files](unified/validating-json-files.md)
+  - [Linting in a pipeline](unified/linting-in-a-pipeline.md)
+  - [Reporting errors](unified/reporting-errors.md)
 - [Migrate from v1](migrate-from-v1.md): what changed and what to do about
   it
