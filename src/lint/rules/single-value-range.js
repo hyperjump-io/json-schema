@@ -1,5 +1,6 @@
 import { typeIsOf } from "../analysis.js";
-import { boundsOf, second, tightestMax, tightestMin } from "../bounds.js";
+import { boundsOf, tightestMax, tightestMin } from "../bounds.js";
+import { lastInDocument } from "../document-order.js";
 import { documentForLint } from "../document.js";
 import { evaluatorForLint } from "../evaluate.js";
 import { lintRule } from "../lint-rule.js";
@@ -59,7 +60,7 @@ const singleValueRange = lintRule({ origin: "json-schema-lint:single-value-range
     }
 
     const written = replacement.uri === constUri ? value : `[${value}]`;
-    file.message(`${min.label} and ${max.label} are both ${value}, so they can be '${replacement.name}': ${written} instead`, { ancestors: [second(min.keywordNode, max.keywordNode)] });
+    file.message(`${min.label} and ${max.label} are both ${value}, so they can be '${replacement.name}': ${written} instead`, { ancestors: [lastInDocument(tree, [min.keywordNode, max.keywordNode])] });
   }
 });
 

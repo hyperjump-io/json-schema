@@ -1,7 +1,8 @@
 import { isErrorNode } from "../../keywords/checks.js";
 import { operationsOf, typeIsOf } from "../analysis.js";
-import { nameInPlace, second } from "../bounds.js";
+import { nameInPlace } from "../bounds.js";
 import { constOrEnumKeywords, valuesOf } from "../const-or-enum-keywords.js";
+import { lastInDocument } from "../document-order.js";
 import { documentForLint } from "../document.js";
 import { evaluatorForLint } from "../evaluate.js";
 import { branchesInPlace, keywordsThatMustPass } from "../in-place.js";
@@ -67,7 +68,7 @@ const impossibleValue = lintRule({ origin: "json-schema-lint:impossible-value", 
     const what = values.isConst ? "the value of" : "every value of";
     const result = branch === undefined ? "nothing is valid" : `${branch.name} never matches`;
     const node = branch?.node
-      ?? [values.entry, ...rejecting].map(({ keyword, applying }) => applying ?? keyword.keywordNode).reduce(second);
+      ?? lastInDocument(tree, [values.entry, ...rejecting].map(({ keyword, applying }) => applying ?? keyword.keywordNode));
     file.message(`${keywords} ${verb} ${what} ${nameInPlace(values.entry)}, so ${result}`, { ancestors: [node] });
   }
 });

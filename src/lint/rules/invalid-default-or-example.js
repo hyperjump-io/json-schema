@@ -1,4 +1,5 @@
 import { evaluatorForLint } from "../evaluate.js";
+import { inDocumentOrder } from "../document-order.js";
 import { documentForLint } from "../document.js";
 import { lintRule } from "../lint-rule.js";
 import { list } from "../list.js";
@@ -61,7 +62,7 @@ const invalidDefaultOrExample = lintRule({ origin: "json-schema-lint:invalid-def
             && through.every((node) => rejecting(node, valueNode).length === 0));
         if (invalid.length > 0) {
           const all = new Set(invalid.flatMap(({ keywordNodes }) => keywordNodes));
-          const keywordNodes = [...all].sort((a, b) => /** @type number */ (a.position?.start.offset) - /** @type number */ (b.position?.start.offset));
+          const keywordNodes = inDocumentOrder(tree, all);
           const examples = invalid.length === 1 ? "an example" : `${invalid.length} examples`;
           const what = values.isDefault ? `the '${values.keywordNode.children[0].value}' value` : examples;
           file.message(`${rejects(keywordNodes)} ${what} from '${linkName(link)}'`, { ancestors: [keywordNodes[0]] });

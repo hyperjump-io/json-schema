@@ -1,4 +1,5 @@
-import { nameInPlace, second } from "../bounds.js";
+import { nameInPlace } from "../bounds.js";
+import { lastInDocument } from "../document-order.js";
 import { documentForLint } from "../document.js";
 import { branchesInPlace, keywordsThatMustPass } from "../in-place.js";
 import { lintRule } from "../lint-rule.js";
@@ -39,7 +40,7 @@ const readOnlyAndWriteOnly = lintRule({ origin: "json-schema-lint:read-only-and-
         return via === undefined || bothTrue(mustPass.filter((entry) => entry.via === via)) === undefined;
       }));
       if (both !== undefined) {
-        const node = both.map(({ keyword, applying }) => applying ?? keyword.keywordNode).reduce(second);
+        const node = lastInDocument(tree, both.map(({ keyword, applying }) => applying ?? keyword.keywordNode));
         file.message(`${reasonFor(both)}, so the value is never retrieved and can't be changed`, { ancestors: [node] });
       }
       continue;

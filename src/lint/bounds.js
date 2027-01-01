@@ -1,7 +1,6 @@
 import { operationsOf } from "./analysis.js";
 
 /**
- * @import { Node } from "unist"
  * @import { Expression } from "../kernel/kernel.d.ts"
  * @import { JsonSchemaKeywordNode } from "../schema/schema-ast.d.ts"
  * @import { LoweredKeyword } from "./lower.d.ts"
@@ -165,16 +164,6 @@ export const namesOf = (keywordNodes) => keywordNodes.map((keywordNode) => `'${k
 export const nameInPlace = ({ keyword: { keywordNode }, applying, branch }) => {
   const where = branch ?? (applying === undefined ? undefined : namesOf([applying]));
   return `${namesOf([keywordNode])}${where === undefined ? "" : ` in ${where}`}`;
-};
-
-/**
- * The second of two nodes in the document, like keywords. A message about
- * both goes on it, because it's the one that contradicts the other.
- *
- * @type <N extends Node>(a: N, b: N) => N
- */
-export const second = (a, b) => {
-  return /** @type number */ (a.position?.start.offset) < /** @type number */ (b.position?.start.offset) ? b : a;
 };
 
 /** @type () => Bounds */

@@ -1,6 +1,6 @@
 import { allowsNothing } from "../allows-nothing.js";
 import { keywordApplying } from "../applied.js";
-import { second } from "../bounds.js";
+import { lastInDocument } from "../document-order.js";
 import { documentForLint } from "../document.js";
 import { lintRule } from "../lint-rule.js";
 
@@ -38,7 +38,7 @@ const falseThenElse = lintRule({ origin: "json-schema-lint:false-then-else", url
 
       if (thenNode && elseNode && isFalse(thenNode, then) && isFalse(elseNode, expression.otherwise)) {
         // On whichever comes second, the one that makes nothing valid
-        file.message(`'${thenNode.children[0].value}' and '${elseNode.children[0].value}' both allow nothing, so nothing is valid`, { ancestors: [second(thenNode, elseNode)] });
+        file.message(`'${thenNode.children[0].value}' and '${elseNode.children[0].value}' both allow nothing, so nothing is valid`, { ancestors: [lastInDocument(tree, [thenNode, elseNode])] });
       } else if (thenNode && expression.otherwise === null && isFalse(thenNode, then)) {
         file.message(`${ifName} with a '${thenNode.children[0].value}' that allows nothing is the same as 'not' with the ${ifName} schema`, { ancestors: [thenNode] });
       } else if (elseNode && then === null && isFalse(elseNode, expression.otherwise)) {

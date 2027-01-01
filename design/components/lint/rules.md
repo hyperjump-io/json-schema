@@ -118,6 +118,9 @@
   effect" in 2019-09 and later, because its annotations count for
   `unevaluated*`, so its message is "'if' without 'then' or 'else' only
   collects annotations".
+- A schema given as a value has no positions, so rules don't compare them.
+  `inDocumentOrder` and `lastInDocument` (`src/lint/document-order.js`)
+  order nodes in either.
 - Each rule gets a `.d.ts` with a one-sentence summary and an `@see` link
   to its page, tests (including a dialect without the keyword and a
   property with the keyword's name), a page in `website/linting/rules/`

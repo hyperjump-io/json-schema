@@ -7,6 +7,13 @@ import { jsonSchemaConfig } from "../json-schema.js";
 import { SchemaRegistry } from "../registry/schema-registry.js";
 import { v1Dialect, v1DialectUri } from "../dialects/v1/index.js";
 import recommended from "./recommended.js";
+import contradictoryLimits from "./rules/contradictory-limits.js";
+import contradictoryTypes from "./rules/contradictory-types.js";
+import falseThenElse from "./rules/false-then-else.js";
+import impossibleValue from "./rules/impossible-value.js";
+import invalidDefaultOrExample from "./rules/invalid-default-or-example.js";
+import readOnlyAndWriteOnly from "./rules/read-only-and-write-only.js";
+import singleValueRange from "./rules/single-value-range.js";
 import missingSibling from "./rules/missing-sibling.js";
 import referenceWithoutTarget from "./rules/reference-without-target.js";
 import unknownValue from "./rules/unknown-value.js";
@@ -158,6 +165,35 @@ describe("lint", () => {
       const results = await lint(jsonSchemaWith(a), { $schema: v1DialectUri, ...schema }, { plugins });
       return results.map(({ ruleId, valueLocation }) => [ruleId, valueLocation?.replace(/^urn:uuid:[^#]*/, "")]);
     };
+
+    /** @type [string, import("unified").Plugin<any, any>, object, string][] */
+    const inOrder = [
+      ["contradictory-limits", contradictoryLimits, { minimum: 5, maximum: 1 }, "#/maximum"],
+      ["contradictory-limits", contradictoryLimits, { maximum: 1, minimum: 5 }, "#/minimum"],
+      ["contradictory-limits", contradictoryLimits, { contains: true, minContains: 2, maxContains: 1 }, "#/maxContains"],
+      ["contradictory-limits", contradictoryLimits, { maxContains: 1, minContains: 2, contains: true }, "#/minContains"],
+      ["contradictory-types", contradictoryTypes, { type: "string", $ref: "#/$defs/a", $defs: { a: { type: "number" } } }, "#/$ref"],
+      ["contradictory-types", contradictoryTypes, { $ref: "#/$defs/a", type: "string", $defs: { a: { type: "number" } } }, "#/type"],
+      ["false-then-else", falseThenElse, { if: { type: "string" }, then: false, else: false }, "#/else"],
+      ["false-then-else", falseThenElse, { if: { type: "string" }, else: false, then: false }, "#/then"],
+      ["impossible-value", impossibleValue, { type: "string", $ref: "#/$defs/a", $defs: { a: { const: 1 } } }, "#/$ref"],
+      ["impossible-value", impossibleValue, { $ref: "#/$defs/a", type: "string", $defs: { a: { const: 1 } } }, "#/type"],
+      // The first example is rejected by the second keyword
+      ["invalid-default-or-example", invalidDefaultOrExample, { $ref: "#/$defs/a", minLength: 2, maxLength: 2, $defs: { a: { examples: ["abc", "a"] } } }, "#/minLength"],
+      ["read-only-and-write-only", readOnlyAndWriteOnly, { readOnly: true, writeOnly: true }, "#/writeOnly"],
+      ["read-only-and-write-only", readOnlyAndWriteOnly, { writeOnly: true, readOnly: true }, "#/readOnly"],
+      ["single-value-range", singleValueRange, { type: "number", minimum: 2, maximum: 2 }, "#/maximum"],
+      ["single-value-range", singleValueRange, { type: "number", maximum: 2, minimum: 2 }, "#/minimum"]
+    ];
+
+    test.each(inOrder)("%s reports the same place as it does in text", async (ruleId, rule, schema, place) => {
+      expect(await lintValue(schema, [rule])).to.eql([[ruleId, place]]);
+
+      const text = JSON.stringify({ $schema: v1DialectUri, ...schema });
+      const registry = new SchemaRegistry([{ schema: text, retrievalUri: "https://example.com/text" }]);
+      const results = await lint(jsonSchemaWith(a), "https://example.com/text", { plugins: [rule], registry });
+      expect(results.map(({ valueLocation }) => valueLocation?.replace(/^[^#]*/, ""))).to.eql([place]);
+    });
 
     test("a configuration comment applies to its schema and what's in it", async () => {
       expect(await lintValue({ $comment: disable, then: true })).to.eql([]);

@@ -1,7 +1,9 @@
+import { inDocumentOrder } from "./document-order.js";
+
 /**
  * @import { Expression } from "../kernel/kernel.d.ts"
  * @import { LoweredKeyword } from "../kernel/lower.js"
- * @import { JsonSchemaKeywordNode } from "../schema/schema-ast.d.ts"
+ * @import { JsonSchemaDocumentNode, JsonSchemaKeywordNode } from "../schema/schema-ast.d.ts"
  * @import { CameFrom } from "./lower.d.ts"
  */
 
@@ -17,11 +19,12 @@ const structural = new Set(["of", "cases", "otherwise", "other", "absent", "none
  * from (`design/specs/kernel/lowering-for-lint.md`). The keyword was lowered again
  * without each sibling it read. A field that's different without a sibling
  * came from the sibling, and an operation that isn't there without it came
- * from both. The rest came from the keyword.
+ * from both. The rest came from the keyword. `tree` is the document the
+ * keyword is in.
  *
- * @type (lowered: LoweredKeyword) => CameFrom
+ * @type (lowered: LoweredKeyword, tree: JsonSchemaDocumentNode) => CameFrom
  */
-export const provenance = ({ group, keywordNode, sourceNodes, withoutSiblings = [] }) => {
+export const provenance = ({ group, keywordNode, sourceNodes, withoutSiblings = [] }, tree) => {
   /** @type Map<object, Set<JsonSchemaKeywordNode>> */
   const operations = new Map();
   /** @type Map<object, Map<string, Set<JsonSchemaKeywordNode>>> */
@@ -133,12 +136,9 @@ export const provenance = ({ group, keywordNode, sourceNodes, withoutSiblings = 
     }
   });
 
-  /** @type (nodes: Iterable<JsonSchemaKeywordNode>) => JsonSchemaKeywordNode[] */
-  const inDocumentOrder = (nodes) => [...nodes].sort((a, b) => /** @type number */ (a.position?.start.offset) - /** @type number */ (b.position?.start.offset));
-
   return (operation, field) => {
     const nodes = (field === undefined ? undefined : fields.get(operation)?.get(field)) ?? operations.get(operation);
-    return nodes === undefined ? [keywordNode] : inDocumentOrder(nodes);
+    return nodes === undefined ? [keywordNode] : inDocumentOrder(tree, nodes);
   };
 };
 

@@ -1,5 +1,6 @@
 import { operationsOf, selects, typeIsOf } from "../analysis.js";
-import { nameInPlace, second } from "../bounds.js";
+import { nameInPlace } from "../bounds.js";
+import { lastInDocument } from "../document-order.js";
 import { documentForLint } from "../document.js";
 import { branchesInPlace, keywordsThatMustPass } from "../in-place.js";
 import { lintRule } from "../lint-rule.js";
@@ -89,7 +90,7 @@ const contradictoryTypes = lintRule({ origin: "json-schema-lint:contradictory-ty
     const typed = typedKeywords(mustPass);
     const contradicting = contradiction(typed);
     if (contradicting !== undefined) {
-      const node = contradicting.map(({ entry }) => entry.applying ?? entry.keyword.keywordNode).reduce(second);
+      const node = lastInDocument(tree, contradicting.map(({ entry }) => entry.applying ?? entry.keyword.keywordNode));
       file.message(`${reasonFor(contradicting.map(typesText))}, so nothing is valid`, { ancestors: [node] });
     }
 
@@ -102,9 +103,9 @@ const contradictoryTypes = lintRule({ origin: "json-schema-lint:contradictory-ty
       }
 
       const result = required.has(name) ? "no object is valid" : `'${name}' is never valid`;
-      const node = contradicting
-        .map(({ entry: { keyword: { keywordNode }, applying } }) => applying ?? nodeFor(keywordNode, name) ?? keywordNode)
-        .reduce(second);
+      const nodes = contradicting
+        .map(({ entry: { keyword: { keywordNode }, applying } }) => applying ?? nodeFor(keywordNode, name) ?? keywordNode);
+      const node = lastInDocument(tree, nodes);
       file.message(`${reasonForProperty(contradicting, name)}, so ${result}`, { ancestors: [node] });
     }
 

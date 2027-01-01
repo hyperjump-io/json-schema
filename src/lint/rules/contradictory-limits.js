@@ -1,7 +1,8 @@
 import { hasMultiple } from "../../kernel/limits.js";
 import { atMostItems, atMostProperties, itemsAllowed, matchingItemsRequired, propertiesAllowed } from "../allowed-counts.js";
 import { operationsOf, typeIsOf } from "../analysis.js";
-import { boundsInPlace, nameInPlace, namesOf, second, tightestMax, tightestMin } from "../bounds.js";
+import { boundsInPlace, nameInPlace, namesOf, tightestMax, tightestMin } from "../bounds.js";
+import { lastInDocument } from "../document-order.js";
 import { documentForLint } from "../document.js";
 import { branchesInPlace, keywordsThatMustPass } from "../in-place.js";
 import { lintRule } from "../lint-rule.js";
@@ -79,7 +80,7 @@ const contradictoryLimits = lintRule({ origin: "json-schema-lint:contradictory-l
           const maxNodes = cameFrom(operation, "max");
           const maxNode = /** @type JsonSchemaKeywordNode */ (maxNodes.at(-1));
           if (!minNodes.includes(keywordNode) && !maxNodes.includes(keywordNode)) {
-            const node = second(/** @type JsonSchemaKeywordNode */ (minNodes.at(-1)), maxNode);
+            const node = lastInDocument(document.tree, [/** @type JsonSchemaKeywordNode */ (minNodes.at(-1)), maxNode]);
             containsMessages.push([`${namesOf(minNodes)} is greater than ${namesOf(maxNodes)}, so no array is valid`, node]);
           } else if (!maxNodes.includes(keywordNode)) {
             const items = operation.min === 1 ? "item" : "items";
@@ -188,7 +189,7 @@ const contradictionsIn = (document, mustPass) => {
   const min = tightestMin(bounds.number.min);
   const max = tightestMax(bounds.number.max);
   if (min && max) {
-    const node = second(min.keywordNode, max.keywordNode);
+    const node = lastInDocument(document.tree, [min.keywordNode, max.keywordNode]);
     if (min.value > max.value || (min.value === max.value && (min.exclusive || max.exclusive))) {
       const comparison = min.value > max.value ? "greater than" : "equal to";
       result.push({ reason: `${min.label} is ${comparison} ${max.label}`, type: "number", kind: "number", node, from: [min, max] });
@@ -214,7 +215,7 @@ const contradictionsIn = (document, mustPass) => {
     const countMin = tightestMin(bounds[type].min);
     const countMax = tightestMax(bounds[type].max);
     if (countMin && countMax && countMin.value > countMax.value) {
-      const node = second(countMin.keywordNode, countMax.keywordNode);
+      const node = lastInDocument(document.tree, [countMin.keywordNode, countMax.keywordNode]);
       result.push({ reason: `${countMin.label} is greater than ${countMax.label}`, type, kind: type, node, from: [countMin, countMax] });
     }
   }
@@ -223,7 +224,7 @@ const contradictionsIn = (document, mustPass) => {
   const maxFromItems = tightestMax(mustPass.flatMap((entry) => itemsAllowed(document, entry)));
   if (minItems && maxFromItems && minItems.value > maxFromItems.value) {
     const { value, label } = maxFromItems;
-    const node = second(minItems.keywordNode, maxFromItems.keywordNode);
+    const node = lastInDocument(document.tree, [minItems.keywordNode, maxFromItems.keywordNode]);
     result.push({ reason: `${minItems.label} is ${minItems.value}, but ${label} allows ${atMostItems(value)}`, type: "array", kind: "array", node, from: [minItems, maxFromItems] });
   }
 
@@ -232,7 +233,7 @@ const contradictionsIn = (document, mustPass) => {
   if (minMatching && maxItems && minMatching.value > maxItems.value) {
     const requires = `requires at least ${minMatching.value} matching ${minMatching.value === 1 ? "item" : "items"}`;
     const allows = maxItems.value === 0 ? "no items" : `at most ${maxItems.value}`;
-    const node = second(minMatching.keywordNode, maxItems.keywordNode);
+    const node = lastInDocument(document.tree, [minMatching.keywordNode, maxItems.keywordNode]);
     result.push({ reason: `${minMatching.label} ${requires}, but ${maxItems.label} allows ${allows}`, type: "array", kind: "array", node, from: [minMatching, maxItems] });
   }
 
@@ -242,7 +243,7 @@ const contradictionsIn = (document, mustPass) => {
     const { count, rejecting } = allowedProperties;
     const labels = [...new Set(rejecting.map(nameInPlace))];
     const allow = labels.length === 1 ? "allows" : "allow";
-    const node = second(minProperties.keywordNode, rejecting[0].applying ?? rejecting[0].keyword.keywordNode);
+    const node = lastInDocument(document.tree, [minProperties.keywordNode, rejecting[0].applying ?? rejecting[0].keyword.keywordNode]);
     result.push({ reason: `${minProperties.label} is ${minProperties.value}, but ${list(labels)} ${allow} ${atMostProperties(count)}`, type: "object", kind: "object", node, from: [minProperties, ...rejecting] });
   }
 

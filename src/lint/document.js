@@ -285,7 +285,7 @@ const lower = async (session, tree) => {
           keywordNode: keyword.keywordNode,
           sourceNodes: keyword.sourceNodes,
           sourcesWithoutEffect: sourcesWithoutEffect(keyword),
-          cameFrom: provenance(keyword)
+          cameFrom: provenance(keyword, tree)
         }));
       const order = new Map(schemaNode.children.map((keywordNode, index) => [keywordNode, index]));
       lowered.sort((a, b) => /** @type number */ (order.get(a.keywordNode)) - /** @type number */ (order.get(b.keywordNode)));
