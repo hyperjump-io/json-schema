@@ -142,6 +142,11 @@ describe("impossible-value", () => {
     expect(await inSchema(`"minLength": 2, "pattern": "^b", "allOf": [{ "enum": ["b", "aa"] }]`)).to.eql(["'minLength' and 'pattern' reject every value of 'enum' in 'allOf', so nothing is valid"]);
   });
 
+  test("verb agreement when rejecting keywords share a label", async () => {
+    expect(await reasons(`{ "$schema": "${draft202012}", "allOf": [{ "enum": [1, 2] }, { "minimum": 10 }, { "minimum": 20 }] }`)).to.eql(["'minimum' in 'allOf' rejects every value of 'enum' in 'allOf', so nothing is valid"]);
+    expect(await reasons(`{ "$schema": "${draft202012}", "allOf": [{ "enum": [1, 2] }, { "minimum": 10 }, { "minimum": 20 }, { "maximum": 0 }] }`)).to.eql(["'minimum' in 'allOf' and 'maximum' in 'allOf' reject every value of 'enum' in 'allOf', so nothing is valid"]);
+  });
+
   test("an enum in an applied schema with a value that's allowed", async () => {
     expect(await reasons(`{ "$schema": "${draft202012}", "allOf": [{ "enum": ["a", "b"] }, { "enum": ["b", "c"] }] }`)).to.eql([]);
     expect(await reasons(`{ "$schema": "${draft202012}", "anyOf": [{ "const": "a" }, { "const": "b" }] }`)).to.eql([]);

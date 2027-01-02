@@ -63,13 +63,13 @@ const impossibleValue = lintRule({ origin: "json-schema-lint:impossible-value", 
   }
 
   for (const { values, rejecting, branch } of rejectedInPlace(document)) {
-    const keywords = list([...new Set(rejecting.map(nameInPlace))]);
-    const verb = rejecting.length === 1 ? "rejects" : "reject";
+    const labels = [...new Set(rejecting.map(nameInPlace))];
+    const verb = labels.length === 1 ? "rejects" : "reject";
     const what = values.isConst ? "the value of" : "every value of";
     const result = branch === undefined ? "nothing is valid" : `${branch.name} never matches`;
     const node = branch?.node
       ?? lastInDocument(tree, [values.entry, ...rejecting].map(({ keyword, applying }) => applying ?? keyword.keywordNode));
-    file.message(`${keywords} ${verb} ${what} ${nameInPlace(values.entry)}, so ${result}`, { ancestors: [node] });
+    file.message(`${list(labels)} ${verb} ${what} ${nameInPlace(values.entry)}, so ${result}`, { ancestors: [node] });
   }
 });
 
