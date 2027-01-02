@@ -10,6 +10,7 @@ import formatMetaSchema from "./meta/format.js";
 import contentMetaSchema from "./meta/content.js";
 
 import additionalItems from "../draft-04/additionalItems.js";
+import contains from "./contains.js";
 import items from "../draft-04/items.js";
 import formatAssertion from "./format-assertion.js";
 import format from "./format.js";
@@ -18,6 +19,7 @@ import recursiveRef from "../draft-2020-12/dynamicRef.js";
 
 
 addKeyword(additionalItems);
+addKeyword(contains);
 addKeyword(items);
 addKeyword(formatAssertion);
 addKeyword(format);
@@ -40,7 +42,7 @@ defineVocabulary("https://json-schema.org/draft/2019-09/vocab/applicator", {
   "additionalProperties": "https://json-schema.org/keyword/additionalProperties",
   "allOf": "https://json-schema.org/keyword/allOf",
   "anyOf": "https://json-schema.org/keyword/anyOf",
-  "contains": "https://json-schema.org/keyword/contains",
+  "contains": "https://json-schema.org/keyword/draft-2019-09/contains",
   "dependentSchemas": "https://json-schema.org/keyword/dependentSchemas",
   "if": "https://json-schema.org/keyword/if",
   "then": "https://json-schema.org/keyword/then",

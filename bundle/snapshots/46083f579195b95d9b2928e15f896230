@@ -2,7 +2,7 @@
   "valid": false,
   "errors": [
     {
-      "keyword": "https://json-schema.org/keyword/contains",
+      "keyword": "https://json-schema.org/keyword/draft-2019-09/contains",
       "absoluteKeywordLocation": "https://bundler.hyperjump.io/main#/contains",
       "instanceLocation": "#",
       "errors": [
